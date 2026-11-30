@@ -67,11 +67,13 @@ const positionRolePriority: Record<(typeof schema.personRoleTypesEnum)[number], 
 	national_coordination_staff: 2,
 	national_representative: 3,
 	national_representative_deputy: 4,
-	is_chair_of: 5,
-	is_vice_chair_of: 6,
-	is_member_of: 7,
-	is_contact_for: 8,
-	is_affiliated_with: 9,
+	institutional_representative: 5,
+	institutional_representative_deputy: 6,
+	is_chair_of: 7,
+	is_vice_chair_of: 8,
+	is_member_of: 9,
+	is_contact_for: 10,
+	is_affiliated_with: 11,
 };
 
 function comparePositions(a: PersonPosition, b: PersonPosition): number {
