@@ -3477,14 +3477,7 @@ async function getEntityRefs(
 	}
 
 	const result = await db.execute<{ id: string; label: string | null; slug: string | null }>(sql`
-		select e.id::text, e.label,
-			(
-				select s.value from slugs s
-				join locales l on l.id = s.locale_id
-				where s.entity_id = e.id and s.is_published
-				order by l.is_default desc, s.value
-				limit 1
-			) as slug
+		select e.id::text, e.label, e.slug
 		from entities e
 		where e.id in (${sql.join(
 			documentIds.map((id) => sql`${id}::uuid`),
