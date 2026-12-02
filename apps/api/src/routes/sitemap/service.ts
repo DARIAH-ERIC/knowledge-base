@@ -30,16 +30,27 @@ function isDocumentEntityType(type: string): type is (typeof documentEntityTypes
 	return (documentEntityTypes as ReadonlyArray<string>).includes(type);
 }
 
+/**
+ * Types whose url lists all their documents rather than showing one: every document and policy is
+ * surfaced on `/about/documents`. Such a url has no title of its own, even with only one document.
+ */
+const listingEntityTypes = new Set<SitemapEntityType>(["documents_policies"]);
+
 interface SitemapSource {
 	type: SitemapEntityType;
 	slug: string;
+	/**
+	 * The published version's title or name, as the database's triggers keep it in `entities.label`:
+	 * with the acronym for projects and organisational units, e.g. `Name (ACRONYM)`.
+	 */
+	title: string | null;
 	lastModified: Date;
 }
 
 /**
  * Every website url that can be derived from published content, one entry per url.
  *
- * Deliberately unpaginated: the payload is one href and one timestamp per public document (a few
+ * Deliberately unpaginated: the payload is one href, title and timestamp per public document (a few
  * thousand today, far below the 50.000-url sitemap limit), and a sitemap that arrives in pages is a
  * sitemap the consumer can assemble incorrectly.
  */
@@ -55,7 +66,7 @@ export async function getSitemap(db: Database | Transaction) {
 	 * Keyed by href, not by document: several documents can share a url — every document and policy
 	 * is surfaced on `/about/documents` — and such a url is only as old as its newest document.
 	 */
-	const entries = new Map<string, SitemapSource & { href: string }>();
+	const entries = new Map<string, SitemapSource & { href: string; isShared: boolean }>();
 	let unresolved = 0;
 
 	const sources = [
@@ -77,9 +88,13 @@ export async function getSitemap(db: Database | Transaction) {
 		const entry = entries.get(href);
 
 		if (entry == null) {
-			entries.set(href, { ...source, href });
-		} else if (source.lastModified > entry.lastModified) {
-			entry.lastModified = source.lastModified;
+			entries.set(href, { ...source, href, isShared: false });
+		} else {
+			entry.isShared = true;
+
+			if (source.lastModified > entry.lastModified) {
+				entry.lastModified = source.lastModified;
+			}
 		}
 	}
 
@@ -89,6 +104,8 @@ export async function getSitemap(db: Database | Transaction) {
 			return {
 				href: entry.href,
 				type: entry.type,
+				/** Only urls which show a single document have its title. */
+				title: entry.isShared || listingEntityTypes.has(entry.type) ? null : entry.title,
 				lastModified: entry.lastModified.toISOString(),
 			};
 		});
@@ -106,6 +123,7 @@ async function getPublishedDocuments(db: Database | Transaction): Promise<Array<
 		.select({
 			type: schema.entityTypes.type,
 			slug: schema.entities.slug,
+			title: schema.entities.label,
 			lastModified: schema.documentLifecycle.publishedUpdatedAt,
 		})
 		.from(schema.entities)
@@ -127,7 +145,7 @@ async function getPublishedDocuments(db: Database | Transaction): Promise<Array<
 			return [];
 		}
 
-		return [{ type: row.type, slug: row.slug, lastModified: row.lastModified }];
+		return [{ type: row.type, slug: row.slug, title: row.title, lastModified: row.lastModified }];
 	});
 }
 
@@ -150,7 +168,7 @@ async function getPublishedWorkingGroups(
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { slug: true },
+						columns: { slug: true, label: true },
 					},
 				},
 			},
@@ -161,6 +179,7 @@ async function getPublishedWorkingGroups(
 		return {
 			type: "working_group",
 			slug: item.entityVersion.entity.slug,
+			title: item.entityVersion.entity.label,
 			lastModified: item.entityVersion.updatedAt,
 		};
 	});
@@ -188,7 +207,7 @@ async function getPublishedGovernanceBodies(
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { slug: true },
+						columns: { slug: true, label: true },
 					},
 				},
 			},
@@ -199,6 +218,7 @@ async function getPublishedGovernanceBodies(
 		return {
 			type: "governance_body",
 			slug: item.entityVersion.entity.slug,
+			title: item.entityVersion.entity.label,
 			lastModified: item.entityVersion.updatedAt,
 		};
 	});
@@ -221,6 +241,7 @@ function getWorkingGroupsGovernanceBody(workingGroups: Array<SitemapSource>): Si
 	return {
 		type: "governance_body",
 		slug: hardcodedWorkingGroupsGovernanceBody.entity.slug,
+		title: hardcodedWorkingGroupsGovernanceBody.name,
 		lastModified,
 	};
 }
@@ -247,7 +268,7 @@ async function getPublishedCountries(db: Database | Transaction): Promise<Array<
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { slug: true },
+						columns: { slug: true, label: true },
 					},
 				},
 			},
@@ -258,6 +279,7 @@ async function getPublishedCountries(db: Database | Transaction): Promise<Array<
 		return {
 			type: "country",
 			slug: item.entityVersion.entity.slug,
+			title: item.entityVersion.entity.label,
 			lastModified: item.entityVersion.updatedAt,
 		};
 	});
