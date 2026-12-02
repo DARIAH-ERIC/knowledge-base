@@ -2,7 +2,6 @@
 
 import * as schema from "@dariah-eric/database/schema";
 
-import { getEntityRefsByDocumentId } from "@/lib/relations";
 import { getWebsiteHref } from "@/lib/website-routes";
 import type { Database, Transaction } from "@/middlewares/db";
 import { hardcodedWorkingGroupsGovernanceBody } from "@/routes/governance-bodies/hardcoded-working-groups";
@@ -38,12 +37,14 @@ function isDocumentEntityType(type: string): type is (typeof documentEntityTypes
 const listingEntityTypes = new Set<SitemapEntityType>(["documents_policies"]);
 
 interface SitemapSource {
-	/** `entities.id`. `null` for an entity the api synthesises, which carries its `title` instead. */
-	documentId: string | null;
 	type: SitemapEntityType;
 	slug: string;
+	/**
+	 * The published version's title or name, as the database's triggers keep it in `entities.label`:
+	 * with the acronym for projects and organisational units, e.g. `Name (ACRONYM)`.
+	 */
+	title: string | null;
 	lastModified: Date;
-	title?: string;
 }
 
 /**
@@ -97,28 +98,14 @@ export async function getSitemap(db: Database | Transaction) {
 		}
 	}
 
-	/** Only for urls which show a single document: one query for all of them. */
-	const titledEntries = Array.from(entries.values()).filter(
-		(entry) => !entry.isShared && !listingEntityTypes.has(entry.type),
-	);
-	const refs = await getEntityRefsByDocumentId(
-		db,
-		titledEntries.flatMap((entry) => (entry.documentId != null ? [entry.documentId] : [])),
-	);
-	const titles = new Map(
-		titledEntries.map((entry) => [
-			entry.href,
-			entry.title ?? (entry.documentId != null ? refs.get(entry.documentId)?.label : undefined),
-		]),
-	);
-
 	const data = Array.from(entries.values())
 		.toSorted((a, z) => (a.href < z.href ? -1 : a.href > z.href ? 1 : 0))
 		.map((entry) => {
 			return {
 				href: entry.href,
 				type: entry.type,
-				title: titles.get(entry.href) ?? null,
+				/** Only urls which show a single document have its title. */
+				title: entry.isShared || listingEntityTypes.has(entry.type) ? null : entry.title,
 				lastModified: entry.lastModified.toISOString(),
 			};
 		});
@@ -134,9 +121,9 @@ export async function getSitemap(db: Database | Transaction) {
 async function getPublishedDocuments(db: Database | Transaction): Promise<Array<SitemapSource>> {
 	const rows = await db
 		.select({
-			documentId: schema.entities.id,
 			type: schema.entityTypes.type,
 			slug: schema.entities.slug,
+			title: schema.entities.label,
 			lastModified: schema.documentLifecycle.publishedUpdatedAt,
 		})
 		.from(schema.entities)
@@ -158,14 +145,7 @@ async function getPublishedDocuments(db: Database | Transaction): Promise<Array<
 			return [];
 		}
 
-		return [
-			{
-				documentId: row.documentId,
-				type: row.type,
-				slug: row.slug,
-				lastModified: row.lastModified,
-			},
-		];
+		return [{ type: row.type, slug: row.slug, title: row.title, lastModified: row.lastModified }];
 	});
 }
 
@@ -188,7 +168,7 @@ async function getPublishedWorkingGroups(
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { id: true, slug: true },
+						columns: { slug: true, label: true },
 					},
 				},
 			},
@@ -197,9 +177,9 @@ async function getPublishedWorkingGroups(
 
 	return items.map((item) => {
 		return {
-			documentId: item.entityVersion.entity.id,
 			type: "working_group",
 			slug: item.entityVersion.entity.slug,
+			title: item.entityVersion.entity.label,
 			lastModified: item.entityVersion.updatedAt,
 		};
 	});
@@ -227,7 +207,7 @@ async function getPublishedGovernanceBodies(
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { id: true, slug: true },
+						columns: { slug: true, label: true },
 					},
 				},
 			},
@@ -236,9 +216,9 @@ async function getPublishedGovernanceBodies(
 
 	return items.map((item) => {
 		return {
-			documentId: item.entityVersion.entity.id,
 			type: "governance_body",
 			slug: item.entityVersion.entity.slug,
+			title: item.entityVersion.entity.label,
 			lastModified: item.entityVersion.updatedAt,
 		};
 	});
@@ -259,11 +239,10 @@ function getWorkingGroupsGovernanceBody(workingGroups: Array<SitemapSource>): Si
 	}
 
 	return {
-		documentId: null,
 		type: "governance_body",
 		slug: hardcodedWorkingGroupsGovernanceBody.entity.slug,
-		lastModified,
 		title: hardcodedWorkingGroupsGovernanceBody.name,
+		lastModified,
 	};
 }
 
@@ -289,7 +268,7 @@ async function getPublishedCountries(db: Database | Transaction): Promise<Array<
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { id: true, slug: true },
+						columns: { slug: true, label: true },
 					},
 				},
 			},
@@ -298,9 +277,9 @@ async function getPublishedCountries(db: Database | Transaction): Promise<Array<
 
 	return items.map((item) => {
 		return {
-			documentId: item.entityVersion.entity.id,
 			type: "country",
 			slug: item.entityVersion.entity.slug,
+			title: item.entityVersion.entity.label,
 			lastModified: item.entityVersion.updatedAt,
 		};
 	});

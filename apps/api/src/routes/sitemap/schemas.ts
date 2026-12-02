@@ -46,7 +46,7 @@ export const SitemapEntrySchema = v.pipe(
 		title: v.pipe(
 			v.nullable(v.string()),
 			v.description(
-				"Title of the document shown at this url. `null` for urls which list several documents, e.g. `/about/documents`, whose title is the website's own.",
+				"Title of the document shown at this url, as in relation pickers: with the acronym for projects and organisational units, e.g. `Name (ACRONYM)`. `null` for urls which list several documents, e.g. `/about/documents`, whose title is the website's own.",
 			),
 		),
 		lastModified: v.pipe(
