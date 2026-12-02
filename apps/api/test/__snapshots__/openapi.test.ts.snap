@@ -19842,6 +19842,17 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
             "format": "date-time",
             "type": "string",
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "Title of the document shown at this url, as in relation pickers: with the acronym for projects and organisational units, e.g. \`Name (ACRONYM)\`. \`null\` for urls which list several documents, e.g. \`/about/documents\`, whose title is the website's own.",
+          },
           "type": {
             "description": "Entity type this url was derived from",
             "enum": [
@@ -19865,6 +19876,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
         "required": [
           "href",
           "type",
+          "title",
           "lastModified",
         ],
         "type": "object",
