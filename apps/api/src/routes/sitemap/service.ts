@@ -2,6 +2,7 @@
 
 import * as schema from "@dariah-eric/database/schema";
 
+import { getEntityRefsByDocumentId } from "@/lib/relations";
 import { getWebsiteHref } from "@/lib/website-routes";
 import type { Database, Transaction } from "@/middlewares/db";
 import { hardcodedWorkingGroupsGovernanceBody } from "@/routes/governance-bodies/hardcoded-working-groups";
@@ -30,16 +31,25 @@ function isDocumentEntityType(type: string): type is (typeof documentEntityTypes
 	return (documentEntityTypes as ReadonlyArray<string>).includes(type);
 }
 
+/**
+ * Types whose url lists all their documents rather than showing one: every document and policy is
+ * surfaced on `/about/documents`. Such a url has no title of its own, even with only one document.
+ */
+const listingEntityTypes = new Set<SitemapEntityType>(["documents_policies"]);
+
 interface SitemapSource {
+	/** `entities.id`. `null` for an entity the api synthesises, which carries its `title` instead. */
+	documentId: string | null;
 	type: SitemapEntityType;
 	slug: string;
 	lastModified: Date;
+	title?: string;
 }
 
 /**
  * Every website url that can be derived from published content, one entry per url.
  *
- * Deliberately unpaginated: the payload is one href and one timestamp per public document (a few
+ * Deliberately unpaginated: the payload is one href, title and timestamp per public document (a few
  * thousand today, far below the 50.000-url sitemap limit), and a sitemap that arrives in pages is a
  * sitemap the consumer can assemble incorrectly.
  */
@@ -55,7 +65,7 @@ export async function getSitemap(db: Database | Transaction) {
 	 * Keyed by href, not by document: several documents can share a url — every document and policy
 	 * is surfaced on `/about/documents` — and such a url is only as old as its newest document.
 	 */
-	const entries = new Map<string, SitemapSource & { href: string }>();
+	const entries = new Map<string, SitemapSource & { href: string; isShared: boolean }>();
 	let unresolved = 0;
 
 	const sources = [
@@ -77,11 +87,30 @@ export async function getSitemap(db: Database | Transaction) {
 		const entry = entries.get(href);
 
 		if (entry == null) {
-			entries.set(href, { ...source, href });
-		} else if (source.lastModified > entry.lastModified) {
-			entry.lastModified = source.lastModified;
+			entries.set(href, { ...source, href, isShared: false });
+		} else {
+			entry.isShared = true;
+
+			if (source.lastModified > entry.lastModified) {
+				entry.lastModified = source.lastModified;
+			}
 		}
 	}
+
+	/** Only for urls which show a single document: one query for all of them. */
+	const titledEntries = Array.from(entries.values()).filter(
+		(entry) => !entry.isShared && !listingEntityTypes.has(entry.type),
+	);
+	const refs = await getEntityRefsByDocumentId(
+		db,
+		titledEntries.flatMap((entry) => (entry.documentId != null ? [entry.documentId] : [])),
+	);
+	const titles = new Map(
+		titledEntries.map((entry) => [
+			entry.href,
+			entry.title ?? (entry.documentId != null ? refs.get(entry.documentId)?.label : undefined),
+		]),
+	);
 
 	const data = Array.from(entries.values())
 		.toSorted((a, z) => (a.href < z.href ? -1 : a.href > z.href ? 1 : 0))
@@ -89,6 +118,7 @@ export async function getSitemap(db: Database | Transaction) {
 			return {
 				href: entry.href,
 				type: entry.type,
+				title: titles.get(entry.href) ?? null,
 				lastModified: entry.lastModified.toISOString(),
 			};
 		});
@@ -104,6 +134,7 @@ export async function getSitemap(db: Database | Transaction) {
 async function getPublishedDocuments(db: Database | Transaction): Promise<Array<SitemapSource>> {
 	const rows = await db
 		.select({
+			documentId: schema.entities.id,
 			type: schema.entityTypes.type,
 			slug: schema.entities.slug,
 			lastModified: schema.documentLifecycle.publishedUpdatedAt,
@@ -127,7 +158,14 @@ async function getPublishedDocuments(db: Database | Transaction): Promise<Array<
 			return [];
 		}
 
-		return [{ type: row.type, slug: row.slug, lastModified: row.lastModified }];
+		return [
+			{
+				documentId: row.documentId,
+				type: row.type,
+				slug: row.slug,
+				lastModified: row.lastModified,
+			},
+		];
 	});
 }
 
@@ -150,7 +188,7 @@ async function getPublishedWorkingGroups(
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { slug: true },
+						columns: { id: true, slug: true },
 					},
 				},
 			},
@@ -159,6 +197,7 @@ async function getPublishedWorkingGroups(
 
 	return items.map((item) => {
 		return {
+			documentId: item.entityVersion.entity.id,
 			type: "working_group",
 			slug: item.entityVersion.entity.slug,
 			lastModified: item.entityVersion.updatedAt,
@@ -188,7 +227,7 @@ async function getPublishedGovernanceBodies(
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { slug: true },
+						columns: { id: true, slug: true },
 					},
 				},
 			},
@@ -197,6 +236,7 @@ async function getPublishedGovernanceBodies(
 
 	return items.map((item) => {
 		return {
+			documentId: item.entityVersion.entity.id,
 			type: "governance_body",
 			slug: item.entityVersion.entity.slug,
 			lastModified: item.entityVersion.updatedAt,
@@ -219,9 +259,11 @@ function getWorkingGroupsGovernanceBody(workingGroups: Array<SitemapSource>): Si
 	}
 
 	return {
+		documentId: null,
 		type: "governance_body",
 		slug: hardcodedWorkingGroupsGovernanceBody.entity.slug,
 		lastModified,
+		title: hardcodedWorkingGroupsGovernanceBody.name,
 	};
 }
 
@@ -247,7 +289,7 @@ async function getPublishedCountries(db: Database | Transaction): Promise<Array<
 				columns: { updatedAt: true },
 				with: {
 					entity: {
-						columns: { slug: true },
+						columns: { id: true, slug: true },
 					},
 				},
 			},
@@ -256,6 +298,7 @@ async function getPublishedCountries(db: Database | Transaction): Promise<Array<
 
 	return items.map((item) => {
 		return {
+			documentId: item.entityVersion.entity.id,
 			type: "country",
 			slug: item.entityVersion.entity.slug,
 			lastModified: item.entityVersion.updatedAt,

@@ -43,6 +43,12 @@ export const SitemapEntrySchema = v.pipe(
 			v.picklist(sitemapEntityTypesEnum),
 			v.description("Entity type this url was derived from"),
 		),
+		title: v.pipe(
+			v.nullable(v.string()),
+			v.description(
+				"Title of the document shown at this url. `null` for urls which list several documents, e.g. `/about/documents`, whose title is the website's own.",
+			),
+		),
 		lastModified: v.pipe(
 			v.string(),
 			v.isoTimestamp(),
