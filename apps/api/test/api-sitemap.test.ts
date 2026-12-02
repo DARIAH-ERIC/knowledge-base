@@ -48,25 +48,31 @@ async function seedDocument(
 
 async function seedNewsItem(db: Database, slug: string, params: SeedParams = {}) {
 	const { versionId, assetId } = await seedDocument(db, "news", slug, params);
+	const title = f.lorem.sentence();
 
 	await db.insert(schema.news).values({
 		id: versionId,
-		title: f.lorem.sentence(),
+		title,
 		summary: f.lorem.paragraph(),
 		publicationDate: f.date.past(),
 		imageId: assetId,
 	});
+
+	return { title };
 }
 
 async function seedPage(db: Database, slug: string, params: SeedParams = {}) {
 	const { versionId } = await seedDocument(db, "pages", slug, params);
+	const title = f.lorem.sentence();
 
 	await db.insert(schema.pages).values({
 		id: versionId,
-		title: f.lorem.sentence(),
+		title,
 		summary: f.lorem.paragraph(),
 		publicationDate: f.date.past(),
 	});
+
+	return { title };
 }
 
 async function seedDocumentOrPolicy(db: Database, slug: string, params: SeedParams = {}) {
@@ -127,11 +133,15 @@ async function seedGovernanceBody(db: Database, slug: string, params: SeedParams
 
 	assert(type, "No organisational unit type in database.");
 
+	const name = f.lorem.words();
+
 	await db.insert(schema.organisationalUnits).values({
 		id: versionId,
-		name: f.lorem.words(),
+		name,
 		typeId: type.id,
 	});
+
+	return { name };
 }
 
 function findEntry(entries: Array<SitemapEntry>, href: string) {
@@ -146,7 +156,7 @@ describe("sitemap", () => {
 
 				const slug = `news-item-${uuidv7()}`;
 				const updatedAt = new Date("2030-01-02T03:04:05.000Z");
-				await seedNewsItem(db, slug, { updatedAt });
+				const { title } = await seedNewsItem(db, slug, { updatedAt });
 
 				const workingGroupSlug = `working-group-${uuidv7()}`;
 				await seedWorkingGroup(db, workingGroupSlug);
@@ -162,6 +172,7 @@ describe("sitemap", () => {
 						{
 							href: `/news/${slug}`,
 							type: "news",
+							title,
 							lastModified: updatedAt.toISOString(),
 						},
 						expect.objectContaining({
@@ -214,7 +225,9 @@ describe("sitemap", () => {
 					{
 						href: "/about/documents",
 						type: "documents_policies",
-						/** ... which is only as old as its newest document. */
+						/** ... which is no single document's, so has no title ... */
+						title: null,
+						/** ... and is only as old as its newest document. */
 						lastModified: newer.toISOString(),
 					},
 				]);
@@ -227,7 +240,7 @@ describe("sitemap", () => {
 
 				const slug = `governance-body-${uuidv7()}`;
 				const updatedAt = new Date("2030-01-02T03:04:05.000Z");
-				await seedGovernanceBody(db, slug, { updatedAt });
+				const { name } = await seedGovernanceBody(db, slug, { updatedAt });
 
 				const draftSlug = `governance-body-${uuidv7()}`;
 				await seedGovernanceBody(db, draftSlug, { status: "draft" });
@@ -242,13 +255,14 @@ describe("sitemap", () => {
 					{
 						href: `/about/organisation-and-governance/${slug}`,
 						type: "governance_body",
+						title: name,
 						lastModified: updatedAt.toISOString(),
 					},
 				]);
 				expect(findEntry(data.data, `/about/organisation-and-governance/${draftSlug}`)).toEqual([]);
 				/** The working groups governance body is synthesised by the api, not stored. */
 				expect(findEntry(data.data, "/about/organisation-and-governance/working-groups")).toEqual([
-					expect.objectContaining({ type: "governance_body" }),
+					expect.objectContaining({ type: "governance_body", title: "Working groups" }),
 				]);
 			});
 		});
@@ -257,7 +271,7 @@ describe("sitemap", () => {
 			await withTransaction(async (db) => {
 				const client = createTestClient(db);
 
-				await seedPage(db, "strategy");
+				const { title } = await seedPage(db, "strategy");
 
 				const response = await client.sitemap.$get();
 
@@ -266,7 +280,7 @@ describe("sitemap", () => {
 				const data = await response.json();
 
 				expect(findEntry(data.data, "/about/strategy")).toEqual([
-					expect.objectContaining({ href: "/about/strategy", type: "pages" }),
+					expect.objectContaining({ href: "/about/strategy", type: "pages", title }),
 				]);
 			});
 		});
