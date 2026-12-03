@@ -1545,6 +1545,18 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 		const importedAt = params?.importedAt ?? Date.now();
 		const website: Array<WebsiteDocument> = [];
 
+		/** Resolves the ids first, without delaying the other queries in `Promise.all()`. */
+		async function getPlainTextFieldContentByEntityIds(
+			entities: PromiseLike<Array<{ id: string }>>,
+			fieldName: string,
+		): Promise<Map<string, string>> {
+			return getPlainTextFieldContentByVersionId(
+				db,
+				(await entities).map((item) => item.id),
+				fieldName,
+			);
+		}
+
 		const [
 			countryDescriptions,
 			newsContent,
@@ -1555,76 +1567,36 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 			spotlightContent,
 			workingGroupDescriptions,
 		] = await Promise.all([
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.membersAndPartners.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.membersAndPartners.findMany({ columns: { id: true } }),
 				"description",
 			),
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.news.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.news.findMany({ columns: { id: true } }),
 				"content",
 			),
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.opportunities.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.opportunities.findMany({ columns: { id: true } }),
 				"content",
 			),
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.pages.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.pages.findMany({ columns: { id: true } }),
 				"content",
 			),
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.persons.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.persons.findMany({ columns: { id: true } }),
 				"biography",
 			),
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.dariahProjects.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.dariahProjects.findMany({ columns: { id: true } }),
 				"description",
 			),
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.spotlightArticles.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.spotlightArticles.findMany({ columns: { id: true } }),
 				"content",
 			),
-			getPlainTextFieldContentByVersionId(
-				db,
-				(
-					await db.query.workingGroups.findMany({
-						columns: { id: true },
-					})
-				).map((item) => item.id),
+			getPlainTextFieldContentByEntityIds(
+				db.query.workingGroups.findMany({ columns: { id: true } }),
 				"description",
 			),
 		]);

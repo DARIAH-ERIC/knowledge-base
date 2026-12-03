@@ -92,7 +92,7 @@ jobs:
           set -euo pipefail
           version="$(
             pnpm list @playwright/test --json --depth 0 --lockfile-only \
-              | jq -r '.[0].devDependencies["@playwright/test"].version // empty'
+              | jq -r 'first(.[] | .devDependencies["@playwright/test"].version // empty)'
           )"
 
           if [ -z "$version" ]; then
