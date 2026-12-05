@@ -224,8 +224,8 @@ catalogs:
       specifier: ^2.1.11
       version: 2.1.11
     '@hono/swagger-ui':
-      specifier: ^0.6.2
-      version: 0.6.2
+      specifier: ^0.6.3
+      version: 0.6.3
     '@imgproxy/imgproxy-js-core':
       specifier: ^1.7.0
       version: 1.9.0
@@ -338,11 +338,11 @@ catalogs:
       specifier: ^19.2.5
       version: 19.3.0
     '@valibot/i18n':
-      specifier: ^1.0.0
-      version: 1.3.0
+      specifier: ^1.4.0
+      version: 1.4.0
     '@valibot/to-json-schema':
-      specifier: ^1.7.1
-      version: 1.8.0
+      specifier: ^1.8.1
+      version: 1.8.1
     '@vercel/otel':
       specifier: ^2.3.0
       version: 2.3.0
@@ -560,8 +560,8 @@ catalogs:
       specifier: ^14.0.2
       version: 14.0.3
     valibot:
-      specifier: ^1.4.2
-      version: 1.5.0
+      specifier: ^1.6.0
+      version: 1.6.0
     vite:
       specifier: ^8.4.1
       version: 8.4.1
@@ -659,7 +659,7 @@ importers:
         version: 2.1.11(hono@4.13.23)
       '@hono/swagger-ui':
         specifier: 'catalog:'
-        version: 0.6.2(hono@4.13.23)
+        version: 0.6.3(hono@4.13.23)
       '@imgproxy/imgproxy-js-core':
         specifier: 'catalog:'
         version: 1.9.0
@@ -680,7 +680,7 @@ importers:
         version: 2.12.1(@opentelemetry/api@1.9.1)
       '@valibot/to-json-schema':
         specifier: 'catalog:'
-        version: 1.8.0(valibot@1.5.0(typescript@7.0.2))
+        version: 1.8.1(valibot@1.6.0(typescript@7.0.2))
       better-result:
         specifier: 'catalog:'
         version: 3.0.1
@@ -689,7 +689,7 @@ importers:
         version: 4.13.23
       hono-openapi:
         specifier: 'catalog:'
-        version: 1.6.0(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2)))(hono@4.13.23)(valibot@1.5.0(typescript@7.0.2))
+        version: 1.6.0(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2)))(hono@4.13.23)(valibot@1.6.0(typescript@7.0.2))
       hono-pino:
         specifier: 'catalog:'
         version: 0.10.3(hono@4.13.23)(pino@10.4.0)
@@ -707,7 +707,7 @@ importers:
         version: 3.3.0(@babel/runtime@7.29.10)(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
     devDependencies:
       '@dariah-eric/configs':
         specifier: workspace:^
@@ -855,7 +855,7 @@ importers:
         version: 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@valibot/i18n':
         specifier: 'catalog:'
-        version: 1.3.0(valibot@1.5.0(typescript@7.0.2))
+        version: 1.4.0(valibot@1.6.0(typescript@7.0.2))
       '@vercel/otel':
         specifier: 'catalog:'
         version: 2.3.0(@opentelemetry/api-logs@0.223.2)(@opentelemetry/api@1.9.1)(@opentelemetry/instrumentation@0.223.2(@opentelemetry/api@1.9.1)(supports-color@11.0.0))(@opentelemetry/resources@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-logs@0.223.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-metrics@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1))
@@ -918,7 +918,7 @@ importers:
         version: 14.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
     devDependencies:
       '@dariah-eric/configs':
         specifier: workspace:^
@@ -1308,13 +1308,13 @@ importers:
         version: 3.0.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2))
+        version: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2))
       pg:
         specifier: 'catalog:'
         version: 8.23.1
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
     devDependencies:
       '@dariah-eric/configs':
         specifier: workspace:^
@@ -1336,10 +1336,10 @@ importers:
         version: 8.23.1
       drizzle-kit:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2)))
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2)))
       drizzle-seed:
         specifier: 'catalog:'
-        version: 1.0.0-rc.5(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2)))
+        version: 1.0.0-rc.5(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2)))
       tsdown:
         specifier: 'catalog:'
         version: 0.23.8(oxc-resolver@11.21.2)(tsrs@7.1.0-beta.tsrs9)(tsx@4.23.15)(typescript@7.0.2)
@@ -1396,7 +1396,7 @@ importers:
         version: 7.0.2
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
 
   packages/images:
     devDependencies:
@@ -1465,7 +1465,7 @@ importers:
         version: 7.0.2
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
 
   packages/rate-limiter:
     devDependencies:
@@ -1537,7 +1537,7 @@ importers:
         version: 3.3.0(@babel/runtime@7.29.10)(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
 
   packages/search-resources:
     devDependencies:
@@ -1679,7 +1679,7 @@ importers:
         version: 14.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
     devDependencies:
       '@dariah-eric/configs':
         specifier: workspace:^
@@ -1897,7 +1897,7 @@ importers:
         version: 26.6.11
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2))
+        version: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2))
       tsx:
         specifier: 'catalog:'
         version: 4.23.15
@@ -1906,7 +1906,7 @@ importers:
         version: 7.0.2
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
 
   scripts/ingest:
     devDependencies:
@@ -1984,7 +1984,7 @@ importers:
         version: 11.0.5
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
 
   scripts/maintenance:
     devDependencies:
@@ -2029,7 +2029,7 @@ importers:
         version: 7.0.2
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@20.14.6)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -2077,7 +2077,7 @@ importers:
         version: 7.0.2
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
+        version: 1.6.0(typescript@7.0.2)
 
 packages:
 
@@ -2201,11 +2201,11 @@ packages:
       '@csstools/css-parser-algorithms': ^4.0.3
       '@csstools/css-tokenizer': ^4.0.3
 
-  '@csstools/css-parser-algorithms@4.0.2':
-    resolution: {integrity: sha512-40cSKyMvK+tq4qz6Awrlye2WGuOKt3FwPgtGg6KTfbHOWNw+Rk1rzbAtZnZ6IBhsY491HLRnDXwoyBAijmmILA==}
+  '@csstools/css-parser-algorithms@4.0.3':
+    resolution: {integrity: sha512-EpCfUDaJtwohPHC7egoXxPGT/R1/WyyAhw87MKB/7BPPZvZU+IcEqo4er5FpLnby2Gvwt9Lpxy+WNEDyFjoXtA==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
-      '@csstools/css-tokenizer': ^4.0.2
+      '@csstools/css-tokenizer': ^4.0.3
 
   '@csstools/css-syntax-patches-for-csstree@1.1.17':
     resolution: {integrity: sha512-IPx9W33+t0Yt5TVb+Y7oICrThOIry0TY6GuXfSHOatxA0uiHqbzi98Gai905lpBAX1m/LH7iI96e9jcI7Dkvxw==}
@@ -2215,8 +2215,8 @@ packages:
       css-tree:
         optional: true
 
-  '@csstools/css-tokenizer@4.0.2':
-    resolution: {integrity: sha512-OoKoR0f76dCY666JlcbhmVTs2drYj1GUXZTYTcbUgJjh9Nv41aFfZ21bPQTERm5+L5cBDo466NltB2lplS5GBw==}
+  '@csstools/css-tokenizer@4.0.3':
+    resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
     engines: {node: '>=20.19.0'}
 
   '@csstools/media-query-list-parser@5.0.3':
@@ -2557,8 +2557,8 @@ packages:
       '@standard-schema/spec': ^1.0.0
       hono: '>=4.11.2'
 
-  '@hono/swagger-ui@0.6.2':
-    resolution: {integrity: sha512-EDLlBS+LwpAhhh5K45YH85Yyk9GJuD2E7rKdjTZsBObksXaBz+8jPsen5XZqOS9unw6H1CDq0LKzp0c51K6lsA==}
+  '@hono/swagger-ui@0.6.3':
+    resolution: {integrity: sha512-shRXUV9E71kIdjF8+1xK/ocPrHNngy+mLA7ZlKmZ0wJxPeA2Lv60z1iIlV8fjJgz4qVtZty/Dzh5DolhmG//JA==}
     peerDependencies:
       hono: '>=4.0.0'
 
@@ -4985,13 +4985,13 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@valibot/i18n@1.3.0':
-    resolution: {integrity: sha512-BAhIIBgF1sBVCXXxbUkdza85vA8s4Jr17YsWNMoE6fKU6mjiMvj478d7sk87cuxdxBPI+qRVtjnxkhafZbt2Zg==}
+  '@valibot/i18n@1.4.0':
+    resolution: {integrity: sha512-eiJDiYFj3DiuUn1cBTr3OcbVzruGc90c4WyWs+MR8bMGBv74moLz6hFUi6zQL89A9NNWchaAW8cgHK8z3TVgLw==}
     peerDependencies:
-      valibot: ^1.5.0
+      valibot: ^1.6.0
 
-  '@valibot/to-json-schema@1.8.0':
-    resolution: {integrity: sha512-a0M+uwCuQZEPAo65NYkFSJ14O5c213KoSZmPdoCfuFvUhfULi4T2Z6Tpjv6lTVMW9RoLm74RpRAjNEa43KcN+g==}
+  '@valibot/to-json-schema@1.8.1':
+    resolution: {integrity: sha512-7/3ZZ22mE29z7Y+TPg0xW5/KhvZtTEhgRDBwA4PfxUKRaJBXH+01UO5yJci7YdSlN4Pkej4sehQPaZgEnoDq+A==}
     peerDependencies:
       valibot: ^1.5.0
 
@@ -7518,8 +7518,8 @@ packages:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
-  valibot@1.5.0:
-    resolution: {integrity: sha512-nil6AkP2TChWL43Z5uJ6GTxX01CUA+g8LWUM+N/rB9NBbkUMaUsi9PUNzlUPgoKASgmx9f7eGOYpJ04/fSa6FQ==}
+  valibot@1.6.0:
+    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
     peerDependencies:
       typescript: '>=5'
     peerDependenciesMeta:
@@ -7920,25 +7920,25 @@ snapshots:
       - '@chromatic-com/playwright'
       - '@chromatic-com/vitest'
 
-  '@csstools/css-calc@3.4.4(@csstools/css-parser-algorithms@4.0.2(@csstools/css-tokenizer@4.0.2))(@csstools/css-tokenizer@4.0.2)':
+  '@csstools/css-calc@3.4.4(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)':
     dependencies:
-      '@csstools/css-parser-algorithms': 4.0.2(@csstools/css-tokenizer@4.0.2)
-      '@csstools/css-tokenizer': 4.0.2
+      '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
+      '@csstools/css-tokenizer': 4.0.3
 
-  '@csstools/css-parser-algorithms@4.0.2(@csstools/css-tokenizer@4.0.2)':
+  '@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3)':
     dependencies:
-      '@csstools/css-tokenizer': 4.0.2
+      '@csstools/css-tokenizer': 4.0.3
 
   '@csstools/css-syntax-patches-for-csstree@1.1.17(css-tree@3.2.1)':
     optionalDependencies:
       css-tree: 3.2.1
 
-  '@csstools/css-tokenizer@4.0.2': {}
+  '@csstools/css-tokenizer@4.0.3': {}
 
-  '@csstools/media-query-list-parser@5.0.3(@csstools/css-parser-algorithms@4.0.2(@csstools/css-tokenizer@4.0.2))(@csstools/css-tokenizer@4.0.2)':
+  '@csstools/media-query-list-parser@5.0.3(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)':
     dependencies:
-      '@csstools/css-parser-algorithms': 4.0.2(@csstools/css-tokenizer@4.0.2)
-      '@csstools/css-tokenizer': 4.0.2
+      '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
+      '@csstools/css-tokenizer': 4.0.3
 
   '@csstools/selector-resolve-nested@4.0.2(postcss-selector-parser@7.2.1)':
     dependencies:
@@ -8226,7 +8226,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       hono: 4.13.23
 
-  '@hono/swagger-ui@0.6.2(hono@4.13.23)':
+  '@hono/swagger-ui@0.6.3(hono@4.13.23)':
     dependencies:
       hono: 4.13.23
 
@@ -9359,22 +9359,22 @@ snapshots:
 
   '@sindresorhus/transliterate@3.0.0': {}
 
-  '@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2)))(valibot@1.5.0(typescript@7.0.2))':
+  '@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2)))(valibot@1.6.0(typescript@7.0.2))':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
       quansync: 0.2.11
     optionalDependencies:
-      '@valibot/to-json-schema': 1.8.0(valibot@1.5.0(typescript@7.0.2))
-      valibot: 1.5.0(typescript@7.0.2)
+      '@valibot/to-json-schema': 1.8.1(valibot@1.6.0(typescript@7.0.2))
+      valibot: 1.6.0(typescript@7.0.2)
 
-  '@standard-community/standard-openapi@0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2)))(valibot@1.5.0(typescript@7.0.2)))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(valibot@1.5.0(typescript@7.0.2))':
+  '@standard-community/standard-openapi@0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2)))(valibot@1.6.0(typescript@7.0.2)))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(valibot@1.6.0(typescript@7.0.2))':
     dependencies:
-      '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2)))(valibot@1.5.0(typescript@7.0.2))
+      '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2)))(valibot@1.6.0(typescript@7.0.2))
       '@standard-schema/spec': 1.1.0
       openapi-types: 12.1.3
     optionalDependencies:
-      valibot: 1.5.0(typescript@7.0.2)
+      valibot: 1.6.0(typescript@7.0.2)
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -10094,13 +10094,13 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@valibot/i18n@1.3.0(valibot@1.5.0(typescript@7.0.2))':
+  '@valibot/i18n@1.4.0(valibot@1.6.0(typescript@7.0.2))':
     dependencies:
-      valibot: 1.5.0(typescript@7.0.2)
+      valibot: 1.6.0(typescript@7.0.2)
 
-  '@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2))':
+  '@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2))':
     dependencies:
-      valibot: 1.5.0(typescript@7.0.2)
+      valibot: 1.6.0(typescript@7.0.2)
 
   '@vercel/otel@2.3.0(@opentelemetry/api-logs@0.223.2)(@opentelemetry/api@1.9.1)(@opentelemetry/instrumentation@0.223.2(@opentelemetry/api@1.9.1)(supports-color@11.0.0))(@opentelemetry/resources@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-logs@0.223.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-metrics@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1))':
     dependencies:
@@ -10544,22 +10544,22 @@ snapshots:
 
   dotenv@16.0.3: {}
 
-  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2))):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2))):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2))
+      drizzle-orm: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2))
 
-  drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2)):
+  drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2)):
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@types/pg': 8.23.1
       pg: 8.23.1
-      valibot: 1.5.0(typescript@7.0.2)
+      valibot: 1.6.0(typescript@7.0.2)
 
-  drizzle-seed@1.0.0-rc.5(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2))):
+  drizzle-seed@1.0.0-rc.5(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2))):
     dependencies:
       pure-rand: 6.1.0
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.0.2))
+      drizzle-orm: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@7.0.2))
 
   dts-resolver@3.0.0(oxc-resolver@11.21.2):
     optionalDependencies:
@@ -10651,14 +10651,14 @@ snapshots:
   eslint-plugin-better-tailwindcss@4.11.0(eslint@10.12.0(jiti@2.7.0)(supports-color@11.0.0))(oxlint@1.96.0)(tailwindcss@4.3.5)(typescript@7.0.2):
     dependencies:
       '@eslint/css-tree': 4.1.1
-      '@valibot/to-json-schema': 1.8.0(valibot@1.5.0(typescript@7.0.2))
+      '@valibot/to-json-schema': 1.8.1(valibot@1.6.0(typescript@7.0.2))
       enhanced-resolve: 5.26.0
       jiti: 2.7.0
       synckit: 0.12.3
       tailwind-csstree: 0.3.3
       tailwindcss: 4.3.5
       tsconfig-paths-webpack-plugin: 4.2.0
-      valibot: 1.5.0(typescript@7.0.2)
+      valibot: 1.6.0(typescript@7.0.2)
     optionalDependencies:
       eslint: 10.12.0(jiti@2.7.0)(supports-color@11.0.0)
       oxlint: 1.96.0
@@ -10971,11 +10971,11 @@ snapshots:
 
   help-me@5.0.0: {}
 
-  hono-openapi@1.6.0(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2)))(hono@4.13.23)(valibot@1.5.0(typescript@7.0.2)):
+  hono-openapi@1.6.0(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2)))(hono@4.13.23)(valibot@1.6.0(typescript@7.0.2)):
     dependencies:
       '@hono/standard-validator': 0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.23)
-      '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2)))(valibot@1.5.0(typescript@7.0.2))
-      '@standard-community/standard-openapi': 0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.0.2)))(valibot@1.5.0(typescript@7.0.2)))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(valibot@1.5.0(typescript@7.0.2))
+      '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2)))(valibot@1.6.0(typescript@7.0.2))
+      '@standard-community/standard-openapi': 0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.0.2)))(valibot@1.6.0(typescript@7.0.2)))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(valibot@1.6.0(typescript@7.0.2))
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
       hono: 4.13.23
@@ -12408,11 +12408,11 @@ snapshots:
 
   stylelint@18.2.0:
     dependencies:
-      '@csstools/css-calc': 3.4.4(@csstools/css-parser-algorithms@4.0.2(@csstools/css-tokenizer@4.0.2))(@csstools/css-tokenizer@4.0.2)
-      '@csstools/css-parser-algorithms': 4.0.2(@csstools/css-tokenizer@4.0.2)
+      '@csstools/css-calc': 3.4.4(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)
+      '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-syntax-patches-for-csstree': 1.1.17(css-tree@3.2.1)
-      '@csstools/css-tokenizer': 4.0.2
-      '@csstools/media-query-list-parser': 5.0.3(@csstools/css-parser-algorithms@4.0.2(@csstools/css-tokenizer@4.0.2))(@csstools/css-tokenizer@4.0.2)
+      '@csstools/css-tokenizer': 4.0.3
+      '@csstools/media-query-list-parser': 5.0.3(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)
       '@csstools/selector-resolve-nested': 4.0.2(postcss-selector-parser@7.2.1)
       '@csstools/selector-specificity': 6.0.1(postcss-selector-parser@7.2.1)
       colord: 2.14.1
@@ -12688,7 +12688,7 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  valibot@1.5.0(typescript@7.0.2):
+  valibot@1.6.0(typescript@7.0.2):
     optionalDependencies:
       typescript: 7.0.2
 
