@@ -12,12 +12,27 @@ export function validator<
 	TValidationTargets extends keyof ValidationTargets,
 	TSchema extends v.GenericSchema | v.GenericSchemaAsync,
 >(target: TValidationTargets, schema: TSchema) {
-	return openApiValidator(target, schema, (result) => {
-		if (!result.success) {
-			const status = 400;
-			throw new HTTPException(status, { cause: result.error, message: STATUS_CODES[status] });
-		}
-	});
+	return openApiValidator(
+		target,
+		schema,
+		(result) => {
+			if (!result.success) {
+				const status = 400;
+				throw new HTTPException(status, { cause: result.error, message: STATUS_CODES[status] });
+			}
+		},
+		{
+			options: {
+				/**
+				 * `@standard-community/standard-json` defaults valibot schemas to `typeMode: "input"`,
+				 * which stops at the first transformation in a pipe, dropping e.g. integer bounds of query
+				 * params parsed from strings, enums of repeated query params, and descriptions after
+				 * `v.trim()`.
+				 */
+				typeMode: "ignore",
+			},
+		},
+	);
 }
 
 export async function validate<TValidationSchema extends v.GenericSchema | v.GenericSchemaAsync>(

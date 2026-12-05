@@ -3,6 +3,18 @@ import PDFDocument from "pdfkit";
 
 import { loadDariahWordmark } from "@/app/api/reporting/_lib/report-logo";
 
+declare global {
+	namespace PDFKit.Mixins {
+		interface ImageOption {
+			/**
+			 * Like `fit`, but never enlarges an image smaller than the box. Added in pdfkit 0.21.0; not
+			 * yet in `@types/pdfkit`.
+			 */
+			scaleDown?: [number, number] | undefined;
+		}
+	}
+}
+
 /**
  * Branding shown in the top-right of the first page: a rasterized logo, or — when the unit has no
  * logo — its name (and acronym) rendered as text.
@@ -166,7 +178,7 @@ function drawHeader(document: Doc, header: ReportPdfHeader, dariahLogo: Buffer |
 		try {
 			document.image(header.brand.logoPng, right(document) - boxWidth, top, {
 				align: "right",
-				fit: [boxWidth, boxHeight],
+				scaleDown: [boxWidth, boxHeight],
 			});
 		} catch {
 			// A corrupt image must not abort the document; fall through to no top-right mark.
