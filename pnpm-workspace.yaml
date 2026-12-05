@@ -17,6 +17,7 @@ catalog:
   "@acdh-oeaw/style-variants": ^0.1.0
   "@acdh-oeaw/tsconfig": ^1.5.1
   "@chromatic-com/storybook": ^5.6.1
+  "@dbml/core": ^13.1.0
   "@dotenvx/dotenvx": ^2.38.2
   "@faker-js/faker": ^10.6.0
   "@fontsource-variable/fira-code": ^5.3.0
@@ -74,7 +75,6 @@ catalog:
   client-only: ^0.0.1
   clsx: ^2.1.1
   concurrently: ^10.1.0
-  drizzle-dbml-generator: ^0.10.0
   drizzle-kit: rc
   drizzle-orm: rc
   drizzle-seed: rc

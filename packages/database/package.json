@@ -61,11 +61,11 @@
 	},
 	"devDependencies": {
 		"@dariah-eric/configs": "workspace:^",
+		"@dbml/core": "catalog:",
 		"@faker-js/faker": "catalog:",
 		"@sindresorhus/slugify": "catalog:",
 		"@types/node": "catalog:",
 		"@types/pg": "catalog:",
-		"drizzle-dbml-generator": "catalog:",
 		"drizzle-kit": "catalog:",
 		"drizzle-seed": "catalog:",
 		"tsdown": "catalog:",
