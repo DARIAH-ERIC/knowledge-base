@@ -1562,35 +1562,27 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
           "metadata": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                      },
-                      {
-                        "type": "number",
-                      },
-                      {
-                        "type": "boolean",
-                      },
-                      {
-                        "type": "null",
-                      },
-                    ],
-                  },
-                  {
-                    "items": {},
-                    "type": "array",
-                  },
-                  {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
-                    },
-                    "type": "object",
-                  },
-                ],
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "null",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
               },
               {
                 "type": "null",
@@ -9137,35 +9129,27 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
           "metadata": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                      },
-                      {
-                        "type": "number",
-                      },
-                      {
-                        "type": "boolean",
-                      },
-                      {
-                        "type": "null",
-                      },
-                    ],
-                  },
-                  {
-                    "items": {},
-                    "type": "array",
-                  },
-                  {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
-                    },
-                    "type": "object",
-                  },
-                ],
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "null",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
               },
               {
                 "type": "null",
@@ -9555,35 +9539,27 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
           "metadata": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                      },
-                      {
-                        "type": "number",
-                      },
-                      {
-                        "type": "boolean",
-                      },
-                      {
-                        "type": "null",
-                      },
-                    ],
-                  },
-                  {
-                    "items": {},
-                    "type": "array",
-                  },
-                  {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
-                    },
-                    "type": "object",
-                  },
-                ],
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "null",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
               },
               {
                 "type": "null",
@@ -12328,35 +12304,27 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
           "metadata": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                      },
-                      {
-                        "type": "number",
-                      },
-                      {
-                        "type": "boolean",
-                      },
-                      {
-                        "type": "null",
-                      },
-                    ],
-                  },
-                  {
-                    "items": {},
-                    "type": "array",
-                  },
-                  {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
-                    },
-                    "type": "object",
-                  },
-                ],
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "null",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
               },
               {
                 "type": "null",
@@ -12643,35 +12611,27 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
           "metadata": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                      },
-                      {
-                        "type": "number",
-                      },
-                      {
-                        "type": "boolean",
-                      },
-                      {
-                        "type": "null",
-                      },
-                    ],
-                  },
-                  {
-                    "items": {},
-                    "type": "array",
-                  },
-                  {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
-                    },
-                    "type": "object",
-                  },
-                ],
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "null",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
               },
               {
                 "type": "null",
@@ -22340,35 +22300,27 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
           "metadata": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                      },
-                      {
-                        "type": "number",
-                      },
-                      {
-                        "type": "boolean",
-                      },
-                      {
-                        "type": "null",
-                      },
-                    ],
-                  },
-                  {
-                    "items": {},
-                    "type": "array",
-                  },
-                  {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
-                    },
-                    "type": "object",
-                  },
-                ],
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "null",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
               },
               {
                 "type": "null",
@@ -22615,35 +22567,27 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
           "metadata": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                      },
-                      {
-                        "type": "number",
-                      },
-                      {
-                        "type": "boolean",
-                      },
-                      {
-                        "type": "null",
-                      },
-                    ],
-                  },
-                  {
-                    "items": {},
-                    "type": "array",
-                  },
-                  {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
-                    },
-                    "type": "object",
-                  },
-                ],
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "null",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
               },
               {
                 "type": "null",
