@@ -1,68 +1,31 @@
+import { execFileSync } from "node:child_process";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { log } from "@acdh-oeaw/lib";
-import { pgGenerate } from "drizzle-dbml-generator";
+import { importer } from "@dbml/core";
 
-import * as schema from "../lib/schema";
-
-// eslint-disable-next-line @typescript-eslint/require-await
+/**
+ * Generates a dbml schema from the drizzle schema, without requiring a database connection.
+ *
+ * Exports the drizzle schema as postgres ddl with `drizzle-kit export`, then converts that to dbml
+ * with `@dbml/core`. All tables exported from `lib/schema.ts` are picked up automatically.
+ */
 async function main() {
 	const { positionals } = parseArgs({ allowPositionals: true });
 	const out = positionals.at(0);
 
-	const dbml = pgGenerate({
-		// FIXME: need to manually provide schema because `drizzle-dbml-generator`
-		// does not support drizzle beta yet.
-		schema: {
-			accordionContentBlocks: schema.accordionContentBlocks,
-			assets: schema.assets,
-			contentBlocks: schema.contentBlocks,
-			countryReportContributions: schema.countryReportContributions,
-			countryReportProjectContributions: schema.countryReportProjectContributions,
-			countryReportServiceKpis: schema.countryReportServiceKpis,
-			countryReportServices: schema.countryReportServices,
-			countryReportSocialMediaKpis: schema.countryReportSocialMediaKpis,
-			countryReports: schema.countryReports,
-			dataContentBlocks: schema.dataContentBlocks,
-			documentationPages: schema.documentationPages,
-			embedContentBlocks: schema.embedContentBlocks,
-			calloutContentBlocks: schema.calloutContentBlocks,
-			entities: schema.entities,
-			entitiesToEntities: schema.entitiesToEntities,
-			entitiesToResources: schema.entitiesToResources,
-			events: schema.events,
-			fields: schema.fields,
-			fundingCalls: schema.fundingCalls,
-			galleryContentBlockItems: schema.galleryContentBlockItems,
-			galleryContentBlocks: schema.galleryContentBlocks,
-			heroContentBlocks: schema.heroContentBlocks,
-			imageContentBlocks: schema.imageContentBlocks,
-			impactCaseStudies: schema.impactCaseStudies,
-			impactCaseStudiesToPersons: schema.impactCaseStudiesToPersons,
-			licenses: schema.licenses,
-			news: schema.news,
-			opportunities: schema.opportunities,
-			organisationalUnits: schema.organisationalUnits,
-			organisationalUnitsRelations: schema.organisationalUnitsRelations,
-			pages: schema.pages,
-			persons: schema.persons,
-			richTextContentBlocks: schema.richTextContentBlocks,
-			reportExternalResourceSnapshotItems: schema.reportExternalResourceSnapshotItems,
-			reportExternalResourceSnapshots: schema.reportExternalResourceSnapshots,
-			spotlightArticles: schema.spotlightArticles,
-			users: schema.users,
-			workingGroupReports: schema.workingGroupReports,
-			workingGroupReportAnswers: schema.workingGroupReportAnswers,
-			workingGroupReportChairs: schema.workingGroupReportChairs,
-			workingGroupReportEvents: schema.workingGroupReportEvents,
-			workingGroupReportQuestions: schema.workingGroupReportQuestions,
-			workingGroupReportSocialMedia: schema.workingGroupReportSocialMedia,
-		},
-		out,
-		relational: false,
-	});
+	const sql = execFileSync(
+		join(import.meta.dirname, "..", "node_modules", ".bin", "drizzle-kit"),
+		["export", "--dialect=postgresql", "--schema=./lib/schema.ts"],
+		{ cwd: join(import.meta.dirname, ".."), encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
+	);
+
+	const dbml = importer.import(sql, "postgres");
 
 	if (out != null) {
+		await writeFile(out, dbml, { encoding: "utf-8" });
 		log.success(`Successfully written dbml schema to "${out}".`);
 	} else {
 		log.success("Successfully generated dbml schema.\n", dbml);
