@@ -83,7 +83,7 @@ export function UserMenu(props: Readonly<UserMenuProps>): ReactNode {
 					<Fragment>
 						<MenuItem onAction={onOpenCommandMenu}>
 							<IconCommandMenu />
-							<MenuLabel>{t("Command menu")}</MenuLabel>
+							<MenuLabel>{t("Quick search")}</MenuLabel>
 						</MenuItem>
 
 						<MenuSeparator />

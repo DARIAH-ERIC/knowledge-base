@@ -527,8 +527,9 @@ msgid "Account settings"
 msgstr ""
 
 #: app/(app)/[locale]/_components/user-menu.tsx
-msgctxt "tCOYpl"
-msgid "Command menu"
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/command-palette.tsx
+msgctxt "49vo8t"
+msgid "Quick search"
 msgstr ""
 
 #: app/(app)/[locale]/_components/user-menu.tsx
@@ -2027,8 +2028,9 @@ msgid "Delete"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar-nav.tsx
-msgctxt "h7ympN"
-msgid "Open command menu"
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar.tsx
+msgctxt "ShOrju"
+msgid "Open quick search"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar.tsx
@@ -2304,11 +2306,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/working-groups/[slug]/(tabs)/reports/(index)/page.tsx
 msgctxt "2k5El8"
 msgid "Working group reports"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar.tsx
-msgctxt "ShOrju"
-msgid "Open quick search"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/draft-badge.tsx
@@ -5212,6 +5209,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/service-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/services-page.tsx
 msgctxt "M7VlaO"
 msgid "Service owners"
 msgstr ""
@@ -5219,6 +5217,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/service-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/services-page.tsx
 msgctxt "An9l_F"
 msgid "Service providers"
 msgstr ""
