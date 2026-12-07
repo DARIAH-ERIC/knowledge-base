@@ -2,6 +2,7 @@ import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 import { getLocale } from "next-intl/server";
 
+import { jointResearchCommitteeSlug } from "@/lib/data/governance-body-slugs";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { and, eq, inArray, sql } from "@/lib/db/sql";
 import { redirect } from "@/lib/navigation/navigation";
@@ -98,6 +99,83 @@ async function hasActiveRelation(
 	return rows.length > 0;
 }
 
+/**
+ * Whether the user's person currently chairs or is a member of the Joint Research Committee (JRC).
+ * The JRC is the `governance_body` with the JRC slug: both are checked, so a unit of another type
+ * that happens to carry the slug grants nothing.
+ */
+export async function isActiveJrcMember(user: User, executor: Executor = db): Promise<boolean> {
+	if (user.personDocumentId == null) {
+		return false;
+	}
+
+	const rows = await executor
+		.select({ id: schema.personsToOrganisationalUnits.id })
+		.from(schema.personsToOrganisationalUnits)
+		.innerJoin(
+			schema.personRoleTypes,
+			eq(schema.personRoleTypes.id, schema.personsToOrganisationalUnits.roleTypeId),
+		)
+		.innerJoin(
+			schema.entities,
+			eq(schema.entities.id, schema.personsToOrganisationalUnits.organisationalUnitDocumentId),
+		)
+		.innerJoin(
+			schema.documentLifecycle,
+			eq(schema.documentLifecycle.documentId, schema.entities.id),
+		)
+		.innerJoin(
+			schema.organisationalUnits,
+			sql`${schema.organisationalUnits.id} = COALESCE(${schema.documentLifecycle.draftId}, ${schema.documentLifecycle.publishedId})`,
+		)
+		.innerJoin(
+			schema.organisationalUnitTypes,
+			eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
+		)
+		.where(
+			and(
+				eq(schema.personsToOrganisationalUnits.personDocumentId, user.personDocumentId),
+				eq(schema.entities.slug, jointResearchCommitteeSlug),
+				eq(schema.organisationalUnitTypes.type, "governance_body"),
+				inArray(schema.personRoleTypes.type, [...chairRoles, ...memberRoles]),
+				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+			),
+		)
+		.limit(1);
+
+	return rows.length > 0;
+}
+
+/**
+ * Whether the user may read every working group's reports, current and past, regardless of their
+ * own working group roles: admins, and the JRC, which oversees working group activities. Read only:
+ * editing and confirming stay with the working group's own chairs and members.
+ */
+export async function canReadAllWorkingGroupReports(
+	user: User,
+	executor: Executor = db,
+): Promise<boolean> {
+	if (user.role === "admin") {
+		return true;
+	}
+
+	return isActiveJrcMember(user, executor);
+}
+
+/**
+ * Dashboard-wide capabilities that are not tied to a specific organisational unit, so the
+ * navigation can offer the matching entry points.
+ */
+export interface DashboardCapabilities {
+	canReadAllWorkingGroupReports: boolean;
+}
+
+export async function getDashboardCapabilities(user: User): Promise<DashboardCapabilities> {
+	return {
+		canReadAllWorkingGroupReports: await canReadAllWorkingGroupReports(user),
+	};
+}
+
 export async function can(
 	user: User,
 	action: Action,
@@ -172,15 +250,16 @@ export async function can(
 			);
 		}
 
-		return (
-			(await hasActiveRelation(
-				executor,
-				user.personDocumentId,
-				report.workingGroupDocumentId,
-				chairRoles,
-			)) ||
-			hasActiveRelation(executor, user.personDocumentId, report.workingGroupDocumentId, memberRoles)
-		);
+		if (
+			await hasActiveRelation(executor, user.personDocumentId, report.workingGroupDocumentId, [
+				...chairRoles,
+				...memberRoles,
+			])
+		) {
+			return true;
+		}
+
+		return action === "read" && canReadAllWorkingGroupReports(user, executor);
 	}
 
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition

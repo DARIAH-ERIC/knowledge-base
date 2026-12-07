@@ -32,6 +32,7 @@ import { Fragment, type ReactNode, useEffect, useRef } from "react";
 import { useDashboardCommandPalette } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-command-palette-context";
 import { ColorSchemeToggle } from "@/app/(app)/[locale]/_components/color-scheme-toggle";
 import { Logo } from "@/components/logo";
+import type { DashboardCapabilities } from "@/lib/auth/permissions";
 import type { UserOrganisationalUnitScopes } from "@/lib/data/user-organisational-units";
 import { useMetadata } from "@/lib/i18n/metadata";
 import { usePathname } from "@/lib/navigation/navigation";
@@ -51,6 +52,7 @@ interface SidebarMenuSection {
 export function useSidebarMenu(
 	isAdmin: boolean,
 	organisationalUnitScopes: UserOrganisationalUnitScopes,
+	capabilities: DashboardCapabilities,
 ): Array<SidebarMenuSection> {
 	const t = useExtracted();
 
@@ -363,7 +365,25 @@ export function useSidebarMenu(
 			}),
 		};
 
-		return [countriesSection, workingGroupsSection].filter((section) => section.items.length > 0);
+		// Cross-cutting access that is not tied to a unit the user holds a role in, e.g. the JRC
+		// overseeing every working group's reports.
+		const reportingSection: SidebarMenuSection = {
+			title: t("Reporting"),
+			items: capabilities.canReadAllWorkingGroupReports
+				? [
+						{
+							href: "/dashboard/reporting/working-group-reports",
+							tooltip: t("Working group reports"),
+							label: t("Working group reports"),
+							icon: <ListBulletIcon />,
+						},
+					]
+				: [],
+		};
+
+		return [countriesSection, workingGroupsSection, reportingSection].filter(
+			(section) => section.items.length > 0,
+		);
 	}
 
 	return [
@@ -401,6 +421,7 @@ function getCurrentSidebarHref(
 }
 
 interface DashboardSidebarProps extends SidebarProps {
+	capabilities: DashboardCapabilities;
 	/** Whether the account is linked to a person, whose details the user may then edit. */
 	hasPerson: boolean;
 	isAdmin: boolean;
@@ -408,11 +429,11 @@ interface DashboardSidebarProps extends SidebarProps {
 }
 
 export function DashboardSidebar(props: Readonly<DashboardSidebarProps>): ReactNode {
-	const { hasPerson, isAdmin, organisationalUnitScopes, ...sidebarProps } = props;
+	const { capabilities, hasPerson, isAdmin, organisationalUnitScopes, ...sidebarProps } = props;
 	const { state, isMobile, setIsOpenOnMobile } = useSidebar();
 	const { openCommandPalette } = useDashboardCommandPalette();
 	const pathname = usePathname();
-	const sidebarMenu = useSidebarMenu(isAdmin, organisationalUnitScopes);
+	const sidebarMenu = useSidebarMenu(isAdmin, organisationalUnitScopes, capabilities);
 	const currentHref = getCurrentSidebarHref(pathname, sidebarMenu);
 	const meta = useMetadata();
 	const t = useExtracted();

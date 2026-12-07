@@ -6,6 +6,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Transaction } from "@/lib/db";
+import { eq } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
 
 // The delegated edit guards redirect (next navigation) + read the locale on the deny path. Replace both
@@ -24,13 +25,15 @@ vi.mock("next-intl/server", () => {
 	};
 });
 
-const { can } = await import("@/lib/auth/permissions");
+const { can, canReadAllWorkingGroupReports, isActiveJrcMember } =
+	await import("@/lib/auth/permissions");
 const { assertCanEditPerson } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/_lib/authorize-delegated-person");
 const { assertCanManageCountryInstitutionRelation, assertCanEditCountryInstitution } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_lib/authorize-country-institution-relation");
 const { createDraftDocument } = await import("@/lib/data/entity-lifecycle");
 const { getDariahEricDocumentId } = await import("@/lib/data/unit-relations");
+const { jointResearchCommitteeSlug } = await import("@/lib/data/governance-body-slugs");
 
 type Tx = Transaction;
 
@@ -62,7 +65,7 @@ async function entityTypeId(tx: Tx, type: "organisational_units" | "persons"): P
 
 async function orgUnitTypeId(
 	tx: Tx,
-	type: "country" | "working_group" | "national_consortium" | "institution",
+	type: (typeof schema.organisationalUnitTypesEnum)[number],
 ): Promise<string> {
 	const row = await tx.query.organisationalUnitTypes.findFirst({
 		where: { type },
@@ -96,12 +99,13 @@ async function statusId(
 /** Seeds a (draft) organisational unit of the given type and returns its document id. */
 async function seedUnit(
 	tx: Tx,
-	type: "country" | "working_group" | "national_consortium" | "institution",
+	type: (typeof schema.organisationalUnitTypesEnum)[number],
+	slug = `e2e-${type}-${randomUUID()}`,
 ): Promise<string> {
 	const { documentId, versionId } = await createDraftDocument(
 		tx,
 		await entityTypeId(tx, "organisational_units"),
-		`e2e-${type}-${randomUUID()}`,
+		slug,
 	);
 	await tx.insert(schema.organisationalUnits).values({
 		id: versionId,
@@ -263,6 +267,323 @@ describe("can() — organisational_unit update/read gate", () => {
 			expect(await can(makeUser({ personDocumentId: stranger }), "update", resource, tx)).toBe(
 				false,
 			);
+		});
+	});
+});
+
+/**
+ * The JRC is identified by slug, and slugs are unique per entity type: reuse the seeded JRC when
+ * the database has one, else create it.
+ */
+async function getOrSeedJrc(tx: Tx): Promise<string> {
+	const existing = await tx.query.entities.findFirst({
+		where: {
+			slug: jointResearchCommitteeSlug,
+			typeId: await entityTypeId(tx, "organisational_units"),
+		},
+		columns: { id: true },
+	});
+	return existing?.id ?? seedUnit(tx, "governance_body", jointResearchCommitteeSlug);
+}
+
+async function seedCampaign(tx: Tx): Promise<string> {
+	const [campaign] = await tx
+		.insert(schema.reportingCampaigns)
+		.values({ year: 9000 + Math.floor(Math.random() * 999), status: "open" })
+		.returning({ id: schema.reportingCampaigns.id });
+	assert(campaign);
+	return campaign.id;
+}
+
+describe("can() — working group reports for the JRC", () => {
+	it("active JRC members and chairs may read every working group report, but not edit, confirm, or read country reports", async () => {
+		await withTransaction(async (tx) => {
+			const jrc = await getOrSeedJrc(tx);
+			const wg = await seedUnit(tx, "working_group");
+			const country = await seedUnit(tx, "country");
+			const campaignId = await seedCampaign(tx);
+
+			const [wgReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: wg })
+				.returning({ id: schema.workingGroupReports.id });
+			const [countryReport] = await tx
+				.insert(schema.countryReports)
+				.values({ campaignId, countryDocumentId: country })
+				.returning({ id: schema.countryReports.id });
+			assert(wgReport);
+			assert(countryReport);
+
+			const member = await seedPersonDocument(tx);
+			const chair = await seedPersonDocument(tx);
+			const viceChair = await seedPersonDocument(tx);
+			const stranger = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: member,
+				organisationalUnitDocumentId: jrc,
+				role: "is_member_of",
+			});
+			await seedPersonRelation(tx, {
+				personDocumentId: chair,
+				organisationalUnitDocumentId: jrc,
+				role: "is_chair_of",
+			});
+			await seedPersonRelation(tx, {
+				personDocumentId: viceChair,
+				organisationalUnitDocumentId: jrc,
+				role: "is_vice_chair_of",
+			});
+
+			const wgResource = { type: "working_group_report", id: wgReport.id } as const;
+			const countryResource = { type: "country_report", id: countryReport.id } as const;
+
+			for (const personDocumentId of [member, chair, viceChair]) {
+				const user = makeUser({ personDocumentId });
+				expect(await isActiveJrcMember(user, tx)).toBe(true);
+				expect(await canReadAllWorkingGroupReports(user, tx)).toBe(true);
+				expect(await can(user, "read", wgResource, tx)).toBe(true);
+				expect(await can(user, "update", wgResource, tx)).toBe(false);
+				expect(await can(user, "confirm", wgResource, tx)).toBe(false);
+				expect(await can(user, "read", countryResource, tx)).toBe(false);
+				// Report access does not extend to the working group itself.
+				expect(await can(user, "read", { type: "organisational_unit", id: wg }, tx)).toBe(false);
+			}
+
+			const strangerUser = makeUser({ personDocumentId: stranger });
+			expect(await canReadAllWorkingGroupReports(strangerUser, tx)).toBe(false);
+			expect(await can(strangerUser, "read", wgResource, tx)).toBe(false);
+		});
+	});
+
+	it("former JRC members, other roles, and a JRC-slug unit that is not a governance body grant nothing", async () => {
+		await withTransaction(async (tx) => {
+			const jrc = await getOrSeedJrc(tx);
+			const wg = await seedUnit(tx, "working_group");
+			const campaignId = await seedCampaign(tx);
+			const [wgReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: wg })
+				.returning({ id: schema.workingGroupReports.id });
+			assert(wgReport);
+			const wgResource = { type: "working_group_report", id: wgReport.id } as const;
+
+			const formerMember = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: formerMember,
+				organisationalUnitDocumentId: jrc,
+				role: "is_member_of",
+				duration: ENDED_DURATION,
+			});
+
+			const contact = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: contact,
+				organisationalUnitDocumentId: jrc,
+				role: "is_contact_for",
+			});
+
+			for (const personDocumentId of [formerMember, contact]) {
+				const user = makeUser({ personDocumentId });
+				expect(await isActiveJrcMember(user, tx)).toBe(false);
+				expect(await can(user, "read", wgResource, tx)).toBe(false);
+			}
+
+			// The slug alone is not enough: a unit carrying it must also be a governance body.
+			const member = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: member,
+				organisationalUnitDocumentId: jrc,
+				role: "is_member_of",
+			});
+			const memberUser = makeUser({ personDocumentId: member });
+			expect(await isActiveJrcMember(memberUser, tx)).toBe(true);
+
+			const lifecycle = await tx.query.documentLifecycle.findFirst({
+				where: { documentId: jrc },
+				columns: { draftId: true, publishedId: true },
+			});
+			const jrcVersionId = lifecycle?.draftId ?? lifecycle?.publishedId;
+			assert(jrcVersionId);
+			await tx
+				.update(schema.organisationalUnits)
+				.set({ typeId: await orgUnitTypeId(tx, "working_group") })
+				.where(eq(schema.organisationalUnits.id, jrcVersionId));
+
+			expect(await isActiveJrcMember(memberUser, tx)).toBe(false);
+			expect(await can(memberUser, "read", wgResource, tx)).toBe(false);
+		});
+	});
+
+	it("a JRC member who is also national coordinator keeps full rights on their country's report", async () => {
+		await withTransaction(async (tx) => {
+			const jrc = await getOrSeedJrc(tx);
+			const wg = await seedUnit(tx, "working_group");
+			const ownCountry = await seedUnit(tx, "country");
+			const otherCountry = await seedUnit(tx, "country");
+			const campaignId = await seedCampaign(tx);
+
+			const [wgReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: wg })
+				.returning({ id: schema.workingGroupReports.id });
+			const [ownCountryReport] = await tx
+				.insert(schema.countryReports)
+				.values({ campaignId, countryDocumentId: ownCountry })
+				.returning({ id: schema.countryReports.id });
+			const [otherCountryReport] = await tx
+				.insert(schema.countryReports)
+				.values({ campaignId, countryDocumentId: otherCountry })
+				.returning({ id: schema.countryReports.id });
+			assert(wgReport);
+			assert(ownCountryReport);
+			assert(otherCountryReport);
+
+			const person = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: person,
+				organisationalUnitDocumentId: jrc,
+				role: "is_member_of",
+			});
+			await seedPersonRelation(tx, {
+				personDocumentId: person,
+				organisationalUnitDocumentId: ownCountry,
+				role: "national_coordinator",
+			});
+			const user = makeUser({ personDocumentId: person });
+
+			const wgResource = { type: "working_group_report", id: wgReport.id } as const;
+			const ownCountryResource = { type: "country_report", id: ownCountryReport.id } as const;
+			const otherCountryResource = { type: "country_report", id: otherCountryReport.id } as const;
+
+			// National coordinator rights on their own country, unaffected by the JRC role.
+			expect(await can(user, "read", ownCountryResource, tx)).toBe(true);
+			expect(await can(user, "update", ownCountryResource, tx)).toBe(true);
+			expect(await can(user, "confirm", ownCountryResource, tx)).toBe(true);
+			expect(await can(user, "update", { type: "organisational_unit", id: ownCountry }, tx)).toBe(
+				true,
+			);
+
+			// The JRC role adds read access to working group reports only, not to other countries.
+			expect(await can(user, "read", wgResource, tx)).toBe(true);
+			expect(await can(user, "update", wgResource, tx)).toBe(false);
+			expect(await can(user, "read", otherCountryResource, tx)).toBe(false);
+		});
+	});
+
+	it("a JRC member who is also chair of a working group keeps full rights on that group's report", async () => {
+		await withTransaction(async (tx) => {
+			const jrc = await getOrSeedJrc(tx);
+			const ownWg = await seedUnit(tx, "working_group");
+			const otherWg = await seedUnit(tx, "working_group");
+			const campaignId = await seedCampaign(tx);
+
+			const [ownReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: ownWg })
+				.returning({ id: schema.workingGroupReports.id });
+			const [otherReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: otherWg })
+				.returning({ id: schema.workingGroupReports.id });
+			assert(ownReport);
+			assert(otherReport);
+
+			const person = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: person,
+				organisationalUnitDocumentId: jrc,
+				role: "is_chair_of",
+			});
+			await seedPersonRelation(tx, {
+				personDocumentId: person,
+				organisationalUnitDocumentId: ownWg,
+				role: "is_chair_of",
+			});
+			const user = makeUser({ personDocumentId: person });
+
+			const ownResource = { type: "working_group_report", id: ownReport.id } as const;
+			const otherResource = { type: "working_group_report", id: otherReport.id } as const;
+
+			expect(await can(user, "read", ownResource, tx)).toBe(true);
+			expect(await can(user, "update", ownResource, tx)).toBe(true);
+			expect(await can(user, "confirm", ownResource, tx)).toBe(true);
+			expect(await can(user, "update", { type: "organisational_unit", id: ownWg }, tx)).toBe(true);
+
+			expect(await can(user, "read", otherResource, tx)).toBe(true);
+			expect(await can(user, "update", otherResource, tx)).toBe(false);
+			expect(await can(user, "confirm", otherResource, tx)).toBe(false);
+			expect(await can(user, "read", { type: "organisational_unit", id: otherWg }, tx)).toBe(false);
+		});
+	});
+
+	it("an ended JRC membership removes the extra read access but keeps the person's other roles", async () => {
+		await withTransaction(async (tx) => {
+			const jrc = await getOrSeedJrc(tx);
+			const ownWg = await seedUnit(tx, "working_group");
+			const otherWg = await seedUnit(tx, "working_group");
+			const campaignId = await seedCampaign(tx);
+
+			const [ownReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: ownWg })
+				.returning({ id: schema.workingGroupReports.id });
+			const [otherReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: otherWg })
+				.returning({ id: schema.workingGroupReports.id });
+			assert(ownReport);
+			assert(otherReport);
+
+			const person = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: person,
+				organisationalUnitDocumentId: jrc,
+				role: "is_member_of",
+				duration: ENDED_DURATION,
+			});
+			await seedPersonRelation(tx, {
+				personDocumentId: person,
+				organisationalUnitDocumentId: ownWg,
+				role: "is_chair_of",
+			});
+			const user = makeUser({ personDocumentId: person });
+
+			const ownResource = { type: "working_group_report", id: ownReport.id } as const;
+			const otherResource = { type: "working_group_report", id: otherReport.id } as const;
+
+			expect(await isActiveJrcMember(user, tx)).toBe(false);
+			expect(await canReadAllWorkingGroupReports(user, tx)).toBe(false);
+
+			expect(await can(user, "read", ownResource, tx)).toBe(true);
+			expect(await can(user, "update", ownResource, tx)).toBe(true);
+			expect(await can(user, "confirm", ownResource, tx)).toBe(true);
+
+			expect(await can(user, "read", otherResource, tx)).toBe(false);
+		});
+	});
+
+	it("working group chairs keep read, update, and confirm rights on their own report", async () => {
+		await withTransaction(async (tx) => {
+			const wg = await seedUnit(tx, "working_group");
+			const campaignId = await seedCampaign(tx);
+			const [wgReport] = await tx
+				.insert(schema.workingGroupReports)
+				.values({ campaignId, workingGroupDocumentId: wg })
+				.returning({ id: schema.workingGroupReports.id });
+			assert(wgReport);
+			const wgResource = { type: "working_group_report", id: wgReport.id } as const;
+
+			const chair = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: chair,
+				organisationalUnitDocumentId: wg,
+				role: "is_chair_of",
+			});
+			const user = makeUser({ personDocumentId: chair });
+
+			expect(await can(user, "read", wgResource, tx)).toBe(true);
+			expect(await can(user, "update", wgResource, tx)).toBe(true);
+			expect(await can(user, "confirm", wgResource, tx)).toBe(true);
 		});
 	});
 });
