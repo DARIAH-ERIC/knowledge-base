@@ -34,7 +34,7 @@ export function DashboardSidebarNav(props: Readonly<DashboardSidebarNavProps>): 
 			<div className="ms-auto flex shrink-0 items-center gap-x-2">
 				{isMobile ? (
 					<Button
-						aria-label={t("Open command menu")}
+						aria-label={t("Open quick search")}
 						intent="plain"
 						isCircle={true}
 						onPress={openCommandPalette}
