@@ -1,6 +1,7 @@
 import { Result } from "better-result";
 import { Client } from "typesense";
 
+import { metadata } from "../config/metadata.config";
 import { type ResourceDocument, resourcesCollection } from "./collections/resources";
 import { type WebsiteDocument, websiteCollection } from "./collections/website";
 import {
@@ -10,6 +11,7 @@ import {
 	SearchDocumentUpsertError,
 	SearchImportError,
 } from "./errors";
+import type { CollectionMetadata } from "./schema";
 
 export type { ResourceDocument } from "./collections/resources";
 export type { WebsiteDocument } from "./collections/website";
@@ -21,11 +23,16 @@ export interface CreateSearchAdminServiceParams {
 		resources: string;
 		website: string;
 	};
+	/** Service id stored in the collection metadata. Only needed to create collections. */
+	serviceId?: number;
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export function createSearchAdminService(params: CreateSearchAdminServiceParams) {
-	const { apiKey, collections, nodes } = params;
+	const { apiKey, collections, nodes, serviceId } = params;
+
+	const collectionMetadata: CollectionMetadata =
+		serviceId != null ? { ...metadata, service_ids: [serviceId] } : metadata;
 
 	const client = new Client({
 		apiKey,
@@ -71,7 +78,9 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 								return;
 							}
 
-							await client.collections().create(resourcesCollection.schema(collections.resources));
+							await client
+								.collections()
+								.create(resourcesCollection.schema(collections.resources, collectionMetadata));
 						},
 						catch(cause) {
 							return new SearchCollectionError({ cause });
@@ -86,7 +95,9 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 								await client.collections(collections.resources).delete();
 							}
 
-							await client.collections().create(resourcesCollection.schema(collections.resources));
+							await client
+								.collections()
+								.create(resourcesCollection.schema(collections.resources, collectionMetadata));
 						},
 						catch(cause) {
 							return new SearchCollectionError({ cause });
@@ -145,7 +156,9 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 								return;
 							}
 
-							await client.collections().create(websiteCollection.schema(collections.website));
+							await client
+								.collections()
+								.create(websiteCollection.schema(collections.website, collectionMetadata));
 						},
 						catch(cause) {
 							return new SearchCollectionError({ cause });
@@ -160,7 +173,9 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 								await client.collections(collections.website).delete();
 							}
 
-							await client.collections().create(websiteCollection.schema(collections.website));
+							await client
+								.collections()
+								.create(websiteCollection.schema(collections.website, collectionMetadata));
 						},
 						catch(cause) {
 							return new SearchCollectionError({ cause });

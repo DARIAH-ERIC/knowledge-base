@@ -116,6 +116,9 @@ export type CollectionFacetableFieldName<
 	C extends { fields: ReadonlyArray<CollectionFieldSchema> },
 > = FacetableFieldNames<C["fields"][number]>;
 
+/** Arbitrary metadata stored alongside the typesense collection schema. */
+export type CollectionMetadata = NonNullable<CollectionCreateSchema["metadata"]>;
+
 export interface Collection<F extends ReadonlyArray<CollectionFieldSchema>> {
 	fields: F;
 	queryableFields: ReadonlyArray<QueryableFieldNames<F[number]>>;
@@ -123,7 +126,7 @@ export interface Collection<F extends ReadonlyArray<CollectionFieldSchema>> {
 	filterableFields: ReadonlyArray<FilterableFieldNames<F[number]>>;
 	sortableFields: ReadonlyArray<SortableFieldNames<F[number]>>;
 	facetableFields: ReadonlyArray<FacetableFieldNames<F[number]>>;
-	schema: (name: string) => CollectionCreateSchema;
+	schema: (name: string, metadata?: CollectionMetadata) => CollectionCreateSchema;
 }
 
 export function defineCollection<F extends ReadonlyArray<StrictFieldSchema>>(config: {
@@ -136,8 +139,14 @@ export function defineCollection<F extends ReadonlyArray<StrictFieldSchema>>(con
 		filterableFields: getFilterableFields(config.fields),
 		sortableFields: getSortableFields(config.fields),
 		facetableFields: getFacetableFields(config.fields),
-		schema(name: string): CollectionCreateSchema {
-			return { name, fields: [...config.fields] };
+		schema(name: string, metadata?: CollectionMetadata): CollectionCreateSchema {
+			const schema: CollectionCreateSchema = { name, fields: [...config.fields] };
+
+			if (metadata != null) {
+				schema.metadata = metadata;
+			}
+
+			return schema;
 		},
 	};
 }
