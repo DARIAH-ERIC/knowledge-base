@@ -55,14 +55,7 @@ export async function getDocumentsPolicies(
 					},
 				},
 			},
-			orderBy(t, { asc, sql }) {
-				return [
-					asc(sql`CASE WHEN "group"."r" IS NULL THEN 1 ELSE 0 END`),
-					asc(sql`("group"."r" ->> 'position')::integer`),
-					asc(t.position),
-					asc(t.id),
-				];
-			},
+			orderBy: { group: { position: "asc" }, position: "asc", id: "asc" },
 			limit,
 			offset,
 		}),
@@ -266,9 +259,7 @@ export async function getDocumentOrPolicySlugs(
 					},
 				},
 			},
-			orderBy(t, { desc, sql }) {
-				return [desc(sql`"entityVersion"."r" ->> 'updatedAt'`)];
-			},
+			orderBy: { entityVersion: { updatedAt: "desc" } },
 			limit,
 			offset,
 		}),
@@ -426,4 +417,63 @@ export async function getDocumentOrPolicyBySlug(
 	const fields = await getContentBlocks(db, item.id);
 
 	return { ...flattenEntityVersion(item), ...fields };
+}
+
+//
+
+interface GetDocumentOrPolicyByAliasParams {
+	key: schema.DocumentPolicyAliasKey;
+}
+
+/**
+ * The published version of the entry the alias points to. `null` when the alias is not set, or the
+ * entry has no published version.
+ */
+export async function getDocumentOrPolicyByAlias(
+	db: Database | Transaction,
+	params: GetDocumentOrPolicyByAliasParams,
+) {
+	const { key } = params;
+
+	const item = await db.query.documentPolicyAliases.findFirst({
+		where: { key },
+		columns: { key: true, entityId: true },
+	});
+
+	if (item == null) {
+		return null;
+	}
+
+	const documentOrPolicy = await db.query.documentsPolicies.findFirst({
+		where: {
+			entityVersion: {
+				status: {
+					type: "published",
+				},
+				entityId: item.entityId,
+			},
+		},
+		columns: {
+			documentId: true,
+			linkUrl: true,
+		},
+		with: {
+			entityVersion: {
+				columns: {},
+				with: {
+					entity: {
+						columns: { slug: true },
+					},
+				},
+			},
+		},
+	});
+
+	if (documentOrPolicy == null) {
+		return null;
+	}
+
+	const { entityVersion, ...rest } = documentOrPolicy;
+
+	return { key: item.key, ...rest, entity: entityVersion.entity };
 }

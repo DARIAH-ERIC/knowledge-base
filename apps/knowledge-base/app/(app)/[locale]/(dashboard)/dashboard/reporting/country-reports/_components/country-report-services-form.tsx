@@ -2,10 +2,19 @@
 
 import { createActionStateInitial } from "@dariah-eric/next-lib/actions";
 import { Button } from "@dariah-eric/ui/button";
+import { Checkbox } from "@dariah-eric/ui/checkbox";
 import { FieldError, Label } from "@dariah-eric/ui/field";
 import { Form } from "@dariah-eric/ui/form";
 import { FormStatus } from "@dariah-eric/ui/form-status";
+import { Input } from "@dariah-eric/ui/input";
+import { NumberField } from "@dariah-eric/ui/number-field";
 import { ProgressCircle } from "@dariah-eric/ui/progress-circle";
+import {
+	SearchableSelect,
+	SearchableSelectContent,
+	SearchableSelectInput,
+	SearchableSelectItem,
+} from "@dariah-eric/ui/searchable-select";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@dariah-eric/ui/select";
 import { useExtracted } from "next-intl";
 import { Fragment, type ReactNode, useActionState, useState } from "react";
@@ -16,9 +25,10 @@ import type {
 	ReportServiceWithKpis,
 	ServiceKpiCategory,
 } from "@/lib/data/report-services";
+import { countFormatOptions } from "@/lib/number-format-options";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
-/** Id linking the per-service KPI inputs (rendered inside service cards) to the single Save form. */
+/** Id linking the per-service inputs (rendered inside service cards) to the single Save form. */
 const KPI_FORM_ID = "country-report-service-kpis-form";
 
 function formatKpi(kpi: string): string {
@@ -63,6 +73,11 @@ export function CountryReportServicesForm(
 						"The services this report covers. Add the relevant metrics per service — you only need to fill in the numbers you have.",
 					)}
 				</p>
+				<p className="text-sm text-muted-fg max-inline-md">
+					{t(
+						"Small, medium and large services are counted by their number of visits. Mark a service as important when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold.",
+					)}
+				</p>
 			</div>
 
 			{services.length > 0 ? (
@@ -99,7 +114,7 @@ export function CountryReportServicesForm(
 								<span aria-hidden={true}>{t("Saving...")}</span>
 							</Fragment>
 						) : (
-							t("Save metrics")
+							t("Save services")
 						)}
 					</Button>
 					<FormStatus className="self-start" state={saveState} />
@@ -133,6 +148,7 @@ function ServiceCard(props: Readonly<ServiceCardProps>): ReactNode {
 	const { service, reportId, kpiCategories, deleteAction } = props;
 
 	const t = useExtracted();
+	const [isImportant, setIsImportant] = useState(service.isImportant);
 	const [metrics, setMetrics] = useState<Array<MetricRow>>(() =>
 		service.kpis.map((kpi) => {
 			return { kpi: kpi.kpi, value: String(kpi.value) };
@@ -179,6 +195,21 @@ function ServiceCard(props: Readonly<ServiceCardProps>): ReactNode {
 				</ActionForm>
 			</div>
 
+			{service.isCore ? (
+				<p className="text-sm text-muted-fg">
+					{t("Core service: counted with the core service amount.")}
+				</p>
+			) : (
+				<Fragment>
+					<Checkbox isSelected={isImportant} onChange={setIsImportant}>
+						{t("Resource-intensive service")}
+					</Checkbox>
+					{isImportant && (
+						<input form={KPI_FORM_ID} name={`important.${service.id}`} type="hidden" value="on" />
+					)}
+				</Fragment>
+			)}
+
 			{metrics.length > 0 && (
 				<ul className="flex flex-col gap-y-2">
 					{metrics.map((metric) => (
@@ -186,21 +217,25 @@ function ServiceCard(props: Readonly<ServiceCardProps>): ReactNode {
 							<label
 								className="shrink-0 text-sm text-fg inline-40"
 								htmlFor={`${service.id}-${metric.kpi}`}
+								id={`${service.id}-${metric.kpi}-label`}
 							>
 								{formatKpi(metric.kpi)}
 							</label>
-							<input
-								className="rounded-md border border-border bg-bg px-2 py-1 text-sm text-fg inline-32"
+							<NumberField
+								aria-labelledby={`${service.id}-${metric.kpi}-label`}
+								className="shrink-0 inline-40"
 								form={KPI_FORM_ID}
+								formatOptions={countFormatOptions}
 								id={`${service.id}-${metric.kpi}`}
-								min={0}
+								minValue={0}
 								name={`kpis.${service.id}.${metric.kpi}`}
-								onChange={(event) => {
-									setValue(metric.kpi, event.target.value);
+								onChange={(value) => {
+									setValue(metric.kpi, Number.isNaN(value) ? "" : String(value));
 								}}
-								type="number"
-								value={metric.value}
-							/>
+								value={metric.value === "" ? Number.NaN : Number(metric.value)}
+							>
+								<Input />
+							</NumberField>
 							<Button
 								intent="plain"
 								onPress={() => {
@@ -260,10 +295,15 @@ function AddExistingServiceForm(props: Readonly<AddExistingServiceFormProps>): R
 	return (
 		<section className="flex flex-col gap-y-3">
 			<h3 className="text-sm font-semibold text-fg">{t("Add an existing service")}</h3>
-			<Form action={action} className="flex flex-col gap-y-4 max-inline-sm" state={state}>
+			<Form
+				action={action}
+				className="flex flex-col gap-y-4 max-inline-sm"
+				resetOnSuccess={true}
+				state={state}
+			>
 				<input name="countryReportId" type="hidden" value={reportId} />
 
-				<Select
+				<SearchableSelect
 					isRequired={true}
 					onChange={(key) => {
 						setSelectedId(key == null ? "" : String(key));
@@ -271,16 +311,16 @@ function AddExistingServiceForm(props: Readonly<AddExistingServiceFormProps>): R
 					value={selectedId || null}
 				>
 					<Label>{t("Service")}</Label>
-					<SelectTrigger />
+					<SearchableSelectInput placeholder={t("Search services...")} />
 					<FieldError />
-					<SelectContent>
+					<SearchableSelectContent>
 						{availableServices.map((service) => (
-							<SelectItem key={service.id} id={service.id}>
+							<SearchableSelectItem key={service.id} id={service.id} textValue={service.name}>
 								{service.name}
-							</SelectItem>
+							</SearchableSelectItem>
 						))}
-					</SelectContent>
-				</Select>
+					</SearchableSelectContent>
+				</SearchableSelect>
 				<input name="serviceId" type="hidden" value={selectedId} />
 
 				<Button className="self-start" isPending={isPending} type="submit">

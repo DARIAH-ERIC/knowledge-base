@@ -11,14 +11,15 @@ import {
 	collectPlaceholderValueKinds,
 } from "@dariah-eric/database/placeholder-values";
 import { getPlaceholderValues } from "@dariah-eric/database/placeholder-values-service";
+import { collectQuoteAuthorReferences, mapQuoteAuthors } from "@dariah-eric/database/quote-authors";
 import * as schema from "@dariah-eric/database/schema";
 import type { JSONContent } from "@tiptap/core";
 import * as v from "valibot";
 
 import { getAssetDownloadUrl, getDownloadFilename } from "@/lib/asset-download";
 import { getEmbedUrl } from "@/lib/embed-url";
-import { generateImageUrl, toImageAsset } from "@/lib/images";
-import { getEntityRefsByDocumentId } from "@/lib/relations";
+import { type Image, generateImageUrl, toImageAsset } from "@/lib/images";
+import { getEntityImagesByDocumentId, getEntityRefsByDocumentId } from "@/lib/relations";
 import { ImageObjectSchema } from "@/lib/schemas";
 import type { Database, Transaction } from "@/middlewares/db";
 import { alias, eq, inArray } from "@/services/db/sql";
@@ -52,7 +53,7 @@ export const RichTextContentBlockSchema = v.object({
 		// Every other node maps onto one element, so it needs no explanation here. A footnote does not:
 		// rendering it takes assembling something the payload does not spell out.
 		v.description(
-			"Richtext as Tiptap JSON. The inline `footnote` node is a marker carrying its own note in `attrs.content` (richtext of the same shape): it holds no number, so a renderer numbers the markers by their order across all of an item's content blocks and lists the notes, in that order, at the end of the item.",
+			'Richtext as Tiptap JSON. The inline `footnote` node is a marker carrying its own note in `attrs.content` (richtext of the same shape): it holds no number, so a renderer numbers the markers by their order across all of an item\'s content blocks and lists the notes, in that order, at the end of the item. The block `quoteBlock` node is a quotation (its content: paragraphs) with a byline in its attributes: `attrs.authors`, in order, each either `{ kind: "person", entityId, name, entity: EntityRef | null, image: Image | null }` or `{ kind: "text", name, image: Image | null }`, images at avatar width, and `attrs.description`, richtext of the caption shape saying who they are (may be null).',
 		),
 	),
 });
@@ -70,6 +71,14 @@ export const EmbedContentBlockSchema = v.object({
 	 */
 	title: v.string(),
 	caption: v.nullable(v.any()),
+	/**
+	 * The slot the frame claims: content-column width, or broken out `wide` / `full` (see
+	 * `embedLayoutEnum`). Unlike an image, a frame has no natural width, so it always fills its
+	 * slot.
+	 */
+	layout: v.picklist(schema.embedLayoutEnum),
+	/** The frame's shape, as width:height — an iframe has no intrinsic size the page could read. */
+	aspectRatio: v.picklist(schema.embedAspectRatioEnum),
 });
 
 export const ImageContentBlockSchema = v.object({
@@ -208,6 +217,8 @@ export async function getContentBlocks(db: Database | Transaction, entityId: str
 			embedUrl: schema.embedContentBlocks.url,
 			embedTitle: schema.embedContentBlocks.title,
 			embedCaption: schema.embedContentBlocks.caption,
+			embedLayout: schema.embedContentBlocks.layout,
+			embedAspectRatio: schema.embedContentBlocks.aspectRatio,
 			imageCaption: schema.imageContentBlocks.caption,
 			imageCaptionMode: schema.imageContentBlocks.captionMode,
 			imageLayout: schema.imageContentBlocks.layout,
@@ -415,7 +426,11 @@ export async function getContentBlocks(db: Database | Transaction, entityId: str
 
 	// Entity-targeted links store only a document id; attach the page it currently lives at, so a
 	// renamed slug moves every link to it.
-	return annotateEntityLinks(db, withAssetLinks);
+	const withEntityLinks = await annotateEntityLinks(db, withAssetLinks);
+
+	// Quote authors store a person's document id or a picture's asset key; attach the person's current
+	// name, page and portrait, and the picture itself.
+	return annotateQuoteAuthors(db, withEntityLinks);
 }
 
 /**
@@ -512,6 +527,81 @@ async function annotateEntityLinks<T>(db: Database | Transaction, value: T): Pro
 }
 
 /**
+ * Resolves the authors of every `quoteBlock` node. Each comes out as
+ *
+ * - `{ kind: "person", entityId, name, entity, image }` — `entity` is the person's `EntityRef` (null
+ *   once they are no longer published, in which case `name` falls back to the one stored when they
+ *   were credited), `image` their portrait.
+ * - `{ kind: "text", name, image }` — `image` is the picture the editor gave them, if any.
+ *
+ * Images are signed at avatar width: a byline shows faces, not illustrations.
+ */
+async function annotateQuoteAuthors<T>(db: Database | Transaction, value: T): Promise<T> {
+	const { entityIds, imageKeys } = collectQuoteAuthorReferences(value);
+	if (entityIds.size === 0 && imageKeys.size === 0) {
+		return value;
+	}
+
+	const ids = [...entityIds];
+	const [refs, portraits, pictures] = await Promise.all([
+		getEntityRefsByDocumentId(db, ids),
+		getEntityImagesByDocumentId(db, ids, imageWidth.avatar),
+		getImagesByAssetKey(db, [...imageKeys], imageWidth.avatar),
+	]);
+
+	return mapQuoteAuthors(value, (author) => {
+		if (author.kind === "person") {
+			const entity = refs.get(author.entityId) ?? null;
+
+			return {
+				kind: "person",
+				entityId: author.entityId,
+				name: entity?.label ?? author.name,
+				entity,
+				image: entity != null ? (portraits.get(author.entityId) ?? null) : null,
+			};
+		}
+
+		return {
+			kind: "text",
+			name: author.name,
+			image: author.imageKey != null ? (pictures.get(author.imageKey) ?? null) : null,
+		};
+	});
+}
+
+/** Images for the given asset keys, keyed by asset key. A key whose asset is gone has no entry. */
+async function getImagesByAssetKey(
+	db: Database | Transaction,
+	keys: Array<string>,
+	width: number,
+): Promise<Map<string, Image>> {
+	if (keys.length === 0) {
+		return new Map();
+	}
+
+	const rows = await db
+		.select({
+			key: schema.assets.key,
+			alt: schema.assets.alt,
+			caption: schema.assets.caption,
+			mimeType: schema.assets.mimeType,
+			width: schema.assets.width,
+			height: schema.assets.height,
+			aspectRatio: schema.assets.aspectRatio,
+			focalPointX: schema.assets.focalPointX,
+			focalPointY: schema.assets.focalPointY,
+			licenseName: schema.licenses.name,
+			licenseUrl: schema.licenses.url,
+		})
+		.from(schema.assets)
+		.leftJoin(schema.licenses, eq(schema.licenses.id, schema.assets.licenseId))
+		.where(inArray(schema.assets.key, keys));
+
+	return new Map(rows.map((row) => [row.key, generateImageUrl(toImageAsset(row), width)]));
+}
+
+/**
  * Resolves `asset`-targeted link marks anywhere in the given structure. A key whose asset has been
  * deleted stays unresolved — the link keeps no href, and renderers degrade to plain text rather
  * than emitting a dead download.
@@ -599,6 +689,8 @@ function normalizeRow(row: {
 	embedUrl: string | null;
 	embedTitle: string | null;
 	embedCaption: JSONContent | null;
+	embedLayout: (typeof schema.embedLayoutEnum)[number] | null;
+	embedAspectRatio: (typeof schema.embedAspectRatioEnum)[number] | null;
 	imageCaption: JSONContent | null;
 	imageCaptionMode: ImageCaptionMode | null;
 	imageLayout: (typeof schema.imageLayoutEnum)[number] | null;
@@ -672,6 +764,8 @@ function normalizeRow(row: {
 				embedUrl,
 				title: getEmbedTitle(row.embedTitle, row.embedUrl!, embedUrl),
 				caption: row.embedCaption,
+				layout: row.embedLayout ?? "default",
+				aspectRatio: row.embedAspectRatio ?? "16:9",
 			};
 		}
 		case "image": {

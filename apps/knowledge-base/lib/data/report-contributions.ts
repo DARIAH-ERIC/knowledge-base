@@ -1,6 +1,6 @@
 import * as schema from "@dariah-eric/database/schema";
 
-import { db } from "@/lib/db";
+import { type Database, type Transaction, db } from "@/lib/db";
 import { alias, and, eq, inArray, or, sql } from "@/lib/db/sql";
 
 /** A compensated contribution role (`reportingCampaignContributionAmounts` keys € amounts by these). */
@@ -71,22 +71,25 @@ export interface ContributionCandidate {
 	personToOrgUnitId: string;
 	personName: string;
 	personSlug: string;
+	/** Never published: the person does not appear on the website yet. */
+	personIsDraft: boolean;
 	organisationalUnitName: string;
 	compensationRole: CompensationRole;
 }
 
 /** Shared select + joins resolving a person↔org relation to its current person/org versions + slugs. */
-function selectContributionRows() {
+function selectContributionRows(queryDb: Database | Transaction = db) {
 	const personLifecycle = alias(schema.documentLifecycle, "contribution_person_lifecycle");
 	const orgLifecycle = alias(schema.documentLifecycle, "contribution_org_lifecycle");
 	const personEntities = alias(schema.entities, "contribution_person_entities");
 	const orgEntities = alias(schema.entities, "contribution_org_entities");
 
-	return db
+	return queryDb
 		.select({
 			personToOrgUnitId: schema.personsToOrganisationalUnits.id,
 			personName: schema.persons.name,
 			personSlug: personEntities.slug,
+			personIsDraft: sql<boolean>`${personLifecycle.publishedId} IS NULL`,
 			organisationalUnitName: schema.organisationalUnits.name,
 			organisationalUnitSlug: orgEntities.slug,
 			organisationalUnitType: schema.organisationalUnitTypes.type,
@@ -138,8 +141,9 @@ function durationOverlapsYear(year: number) {
 export async function getSnapshotContributionCandidates(
 	countryDocumentId: string,
 	year: number,
+	queryDb: Database | Transaction = db,
 ): Promise<Array<ContributionCandidate>> {
-	const rows = await selectContributionRows()
+	const rows = await selectContributionRows(queryDb)
 		.where(
 			and(
 				inArray(schema.personRoleTypes.type, [...snapshotCompensationRoles]),
@@ -204,8 +208,9 @@ export async function getManualContributionCandidates(
 export async function getCarriedOverManualContributions(
 	previousReportId: string,
 	year: number,
+	queryDb: Database | Transaction = db,
 ): Promise<Array<{ personToOrgUnitId: string; contributionRole: CompensationRole }>> {
-	const rows = await db
+	const rows = await queryDb
 		.select({
 			personToOrgUnitId: schema.countryReportContributions.personToOrgUnitId,
 			contributionRole: schema.countryReportContributions.contributionRole,
@@ -238,6 +243,8 @@ export interface ReportContribution {
 	personToOrgUnitId: string;
 	personName: string;
 	personSlug: string;
+	/** Never published: the person does not appear on the website yet. */
+	personIsDraft: boolean;
 	organisationalUnitName: string;
 	/** Stored role, or classified from the relation for legacy rows captured before it was tracked. */
 	compensationRole: CompensationRole | null;
@@ -263,6 +270,7 @@ export async function getCountryReportContributions(
 			storedRole: schema.countryReportContributions.contributionRole,
 			personName: schema.persons.name,
 			personSlug: personEntities.slug,
+			personIsDraft: sql<boolean>`${personLifecycle.publishedId} IS NULL`,
 			organisationalUnitName: schema.organisationalUnits.name,
 			organisationalUnitSlug: orgEntities.slug,
 			organisationalUnitType: schema.organisationalUnitTypes.type,
@@ -318,6 +326,7 @@ export async function getCountryReportContributions(
 			personToOrgUnitId: row.personToOrgUnitId,
 			personName: row.personName,
 			personSlug: row.personSlug,
+			personIsDraft: row.personIsDraft,
 			organisationalUnitName: row.organisationalUnitName,
 			compensationRole,
 		};
@@ -383,12 +392,14 @@ function toCandidate(row: {
 	personToOrgUnitId: string;
 	personName: string;
 	personSlug: string;
+	personIsDraft: boolean;
 	organisationalUnitName: string;
 }): Omit<ContributionCandidate, "compensationRole"> {
 	return {
 		personToOrgUnitId: row.personToOrgUnitId,
 		personName: row.personName,
 		personSlug: row.personSlug,
+		personIsDraft: row.personIsDraft,
 		organisationalUnitName: row.organisationalUnitName,
 	};
 }

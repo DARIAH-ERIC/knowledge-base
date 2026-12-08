@@ -177,12 +177,6 @@ msgstr ""
 
 #: ../../packages/ui/lib/inline-rich-text-editor.tsx
 #: ../../packages/ui/lib/rich-text-actions.tsx
-msgctxt "ui.Dkkmwm"
-msgid "Bold"
-msgstr ""
-
-#: ../../packages/ui/lib/inline-rich-text-editor.tsx
-#: ../../packages/ui/lib/rich-text-actions.tsx
 msgctxt "ui.g2V-es"
 msgid "Italic"
 msgstr ""
@@ -218,6 +212,11 @@ msgstr ""
 #: ../../packages/ui/lib/pagination.tsx
 msgctxt "ui.N8BBfe"
 msgid "Last page"
+msgstr ""
+
+#: ../../packages/ui/lib/rich-text-actions.tsx
+msgctxt "ui.Dkkmwm"
+msgid "Bold"
 msgstr ""
 
 #: ../../packages/ui/lib/rich-text-actions.tsx
@@ -291,6 +290,11 @@ msgstr ""
 msgctxt "ui.fErjHU"
 msgid "Callout"
 msgstr ""
+
+#: ../../packages/ui/lib/rich-text-actions.tsx
+msgctxt "ui.eJXiLH"
+msgid "Quote with attribution"
+msgstr "Quote with attribution"
 
 #: ../../packages/ui/lib/rich-text-actions.tsx
 msgctxt "ui.ryK3qR"
@@ -523,8 +527,9 @@ msgid "Account settings"
 msgstr ""
 
 #: app/(app)/[locale]/_components/user-menu.tsx
-msgctxt "tCOYpl"
-msgid "Command menu"
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/command-palette.tsx
+msgctxt "49vo8t"
+msgid "Quick search"
 msgstr ""
 
 #: app/(app)/[locale]/_components/user-menu.tsx
@@ -1060,6 +1065,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/navigation/_components/navigation-menu-create-dialog.tsx
 #: app/(app)/[locale]/(default)/contact/_components/contact-form.tsx
 msgctxt "HAlOn1"
@@ -1151,6 +1157,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-data-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-questions-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/assets/_components/edit-asset-metadata-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-group-edit-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/featured/_components/featured-items-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
@@ -1406,6 +1413,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-bar.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-link-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-picker-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
@@ -1423,6 +1431,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/report-action-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/assets/_components/edit-asset-metadata-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/assets/_components/upload-image-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-or-policy-form-dialog.tsx
@@ -1441,7 +1450,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-events-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-social-media-form.tsx
 msgctxt "G_yZLu"
 msgid "Remove"
 msgstr ""
@@ -1577,7 +1585,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/website/impact-case-studies/_components/impact-case-studies-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/impact-case-studies/_components/impact-case-study-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/impact-case-studies/_components/impact-case-study-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/news/_components/news-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/news/_components/news-item-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/news/_components/news-page.tsx
@@ -1679,6 +1686,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-kpis-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/service-details.tsx
@@ -1937,6 +1945,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-questions-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/_components/article-contributors-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/assets/_components/edit-asset-metadata-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-group-edit-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/featured/_components/featured-items-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
@@ -2019,8 +2028,9 @@ msgid "Delete"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar-nav.tsx
-msgctxt "h7ympN"
-msgid "Open command menu"
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar.tsx
+msgctxt "ShOrju"
+msgid "Open quick search"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar.tsx
@@ -2184,7 +2194,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-step-nav.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-summary.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
 #: app/(app)/[locale]/(default)/_components/default-footer.tsx
 msgctxt "ZEEVQX"
 msgid "Social media"
@@ -2299,9 +2308,14 @@ msgctxt "2k5El8"
 msgid "Working group reports"
 msgstr ""
 
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar.tsx
-msgctxt "ShOrju"
-msgid "Open quick search"
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/draft-badge.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-bar.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-status-badge.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/version-selector.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/entity-option-item.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-shell.tsx
+msgctxt "W6nwjo"
+msgid "Draft"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/draft-form-submit-buttons.tsx
@@ -2384,15 +2398,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/version-selector.tsx
 msgctxt "w7tf2z"
 msgid "Published"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-bar.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-status-badge.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/version-selector.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/entity-option-item.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-shell.tsx
-msgctxt "W6nwjo"
-msgid "Draft"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-bar.tsx
@@ -2846,26 +2851,17 @@ msgctxt "iS7BYy"
 msgid "Showing <strong>{start, number}</strong> to <strong>{end, number}</strong> of <strong>{total, number}</strong> results"
 msgstr ""
 
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
-msgctxt "mGKpXh"
-msgid "Could not load the current person details. Please try again."
-msgstr "Could not load the current person details. Please try again."
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-picker-dialog.tsx
+msgctxt "5NGtVk"
+msgid "The byline shows the person's current name and portrait."
+msgstr "The byline shows the person's current name and portrait."
 
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/country-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/country-edit-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-body-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-body-edit-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-edit-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-edit-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_components/delegated-country-edit-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/working-groups/[slug]/edit/_components/delegated-working-group-edit-form.tsx
-msgctxt "Tpy00S"
-msgid "People"
-msgstr ""
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-picker-dialog.tsx
+msgctxt "KCZtz-"
+msgid "Add a person"
+msgstr "Add a person"
 
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-picker-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
@@ -2878,6 +2874,43 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/website/_components/article-contributors-section.tsx
 msgctxt "1mnmBr"
 msgid "Person"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-picker-dialog.tsx
+msgctxt "n8dAw3"
+msgid "Search for a person…"
+msgstr "Search for a person…"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-picker-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-questions-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-claimed-contributors-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
+msgctxt "2_2yg-"
+msgid "Add"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
+msgctxt "mGKpXh"
+msgid "Could not load the current person details. Please try again."
+msgstr "Could not load the current person details. Please try again."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/country-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/country-edit-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-body-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-body-edit-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-edit-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-edit-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_components/delegated-country-edit-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/working-groups/[slug]/edit/_components/delegated-working-group-edit-form.tsx
+msgctxt "Tpy00S"
+msgid "People"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
@@ -2928,9 +2961,9 @@ msgid "No person selected"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
-msgctxt "8iUqdG"
-msgid "Add new person"
-msgstr ""
+msgctxt "qTU2Gh"
+msgid "Create new person"
+msgstr "Create new person"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 msgctxt "vSuRKQ"
@@ -2959,9 +2992,9 @@ msgid "Could not delete person relation. Please try again."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
-msgctxt "VZy055"
-msgid "Create a new person, then select them above. The person is saved as a draft until an administrator publishes it."
-msgstr "Create a new person, then select them above. The person is saved as a draft until an administrator publishes it."
+msgctxt "610X6l"
+msgid "The new person is selected above. Press \"Add person\" to relate them. The person is saved as a draft until an administrator publishes it."
+msgstr "The new person is selected above. Press \"Add person\" to relate them. The person is saved as a draft until an administrator publishes it."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 msgctxt "SyhZVW"
@@ -3056,9 +3089,9 @@ msgid "Could not delete relation. Please try again."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
-msgctxt "x4XIQg"
-msgid "Create a new entry, then select it above. The entry is saved as a draft until an administrator publishes it."
-msgstr "Create a new entry, then select it above. The entry is saved as a draft until an administrator publishes it."
+msgctxt "AE9uzq"
+msgid "The new entry is selected above. Press \"{addButton}\" to relate it. The entry is saved as a draft until an administrator publishes it."
+msgstr "The new entry is selected above. Press \"{addButton}\" to relate it. The entry is saved as a draft until an administrator publishes it."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
 msgctxt "YH30ru"
@@ -3221,7 +3254,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/newsletters/_components/newsletters-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/persons-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/projects-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/reporting-campaign-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/reporting-campaigns-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/[id]/edit/settings/page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-kpis-page.tsx
@@ -3340,6 +3372,11 @@ msgid "{count} reports"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/(index)/_components/current-campaign-overview.tsx
+msgctxt "PlhxTg"
+msgid "You can view this report."
+msgstr "You can view this report."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/(index)/_components/current-campaign-overview.tsx
 msgctxt "cIkGwi"
 msgid "You can confirm this report."
 msgstr ""
@@ -3353,6 +3390,33 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/administrator/page.tsx
 msgctxt "JfG49w"
 msgid "Open"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/(index)/_components/current-campaign-overview.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/countries-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/_components/country-reports-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/documentation-pages/_components/documentation-pages-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-bodies-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institutions-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-pages/_components/internal-pages-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/services-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/persons-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/projects-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/services-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/_components/working-group-reports-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/report-history-list.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_components/funding-calls-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/impact-case-studies/_components/impact-case-studies-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/news/_components/news-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/opportunities/_components/opportunities-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/pages/_components/pages-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/spotlight-articles/_components/spotlight-articles-page.tsx
+msgctxt "FgydNe"
+msgid "View"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/(index)/_components/current-campaign-overview.tsx
@@ -3385,6 +3449,11 @@ msgstr ""
 msgctxt "wTNySU"
 msgid "by"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/_components/admin-task-card.tsx
+msgctxt "DPJjsI"
+msgid "scheduled"
+msgstr "scheduled"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/_components/admin-task-card.tsx
 msgctxt "EQpfkS"
@@ -3729,32 +3798,6 @@ msgid "Observer"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/countries-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/_components/country-reports-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/documentation-pages/_components/documentation-pages-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-bodies-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institutions-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-pages/_components/internal-pages-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/services-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/persons-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/projects-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/services-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/_components/working-group-reports-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/report-history-list.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_components/funding-calls-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/impact-case-studies/_components/impact-case-studies-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/news/_components/news-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/opportunities/_components/opportunities-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/pages/_components/pages-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/spotlight-articles/_components/spotlight-articles-page.tsx
-msgctxt "FgydNe"
-msgid "View"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/countries-page.tsx
 msgctxt "OUDdOB"
 msgid "country"
 msgstr ""
@@ -3987,6 +4030,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-kpis-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-project-contributions-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-shell.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/users/_components/user-form.tsx
@@ -4023,6 +4067,16 @@ msgstr ""
 msgctxt "P80xx1"
 msgid "Select the campaign and country for this report."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/_components/country-report-create-form.tsx
+msgctxt "37zpJw"
+msgid "Search countries..."
+msgstr "Search countries..."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/_components/country-report-create-form.tsx
+msgctxt "gf-H7u"
+msgid "Every country that reports for this campaign already has a report."
+msgstr "Every country that reports for this campaign already has a report."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/_components/country-report-edit-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/_components/working-group-report-edit-form.tsx
@@ -5155,6 +5209,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/service-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/services-page.tsx
 msgctxt "M7VlaO"
 msgid "Service owners"
 msgstr ""
@@ -5162,6 +5217,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-services/_components/service-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/service-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/services-page.tsx
 msgctxt "An9l_F"
 msgid "Service providers"
 msgstr ""
@@ -6576,17 +6632,6 @@ msgctxt "snh6R6"
 msgid "Label (optional)"
 msgstr ""
 
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-questions-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-claimed-contributors-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-social-media-form.tsx
-msgctxt "2_2yg-"
-msgid "Add"
-msgstr ""
-
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/persons-page.tsx
 msgctxt "ArVBPN"
 msgid "Manage all persons in the DARIAH knowledge base."
@@ -6679,6 +6724,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/projects-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-details.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_components/funding-call-details.tsx
@@ -6800,45 +6846,29 @@ msgctxt "cK0moa"
 msgid "Administrator dashboard - Projects"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-amount-field.tsx
+msgctxt "g2C1JB"
+msgid "{year}: {value}"
+msgstr "{year}: {value}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-amount-field.tsx
+msgctxt "NT2tPk"
+msgid "Copy empty fields from {year}"
+msgstr "Copy empty fields from {year}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-amount-field.tsx
+msgctxt "wewOiW"
+msgid "No empty fields to fill from {year}."
+msgstr "No empty fields to fill from {year}."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-amount-field.tsx
+msgctxt "AYKApG"
+msgid "Filled {count} fields from {year}. Review them, then save."
+msgstr "Filled {count} fields from {year}. Review them, then save."
+
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
 msgctxt "ihs3ng"
 msgid "Contribution amounts"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/contribution-role-labels.ts
-msgctxt "VY1v4U"
-msgid "National coordinator"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
-msgctxt "6u284c"
-msgid "National coordinator deputy"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
-msgctxt "OSpzwh"
-msgid "National representative"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
-msgctxt "iihcsa"
-msgid "National representative deputy"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
-msgctxt "Dn3lpk"
-msgid "WG chair"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
-msgctxt "q4vbYV"
-msgid "WG vice-chair"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-contribution-amounts-form.tsx
-msgctxt "WbmYgl"
-msgid "WG member"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-country-thresholds-form.tsx
@@ -6888,6 +6918,11 @@ msgid "No questions yet."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-questions-form.tsx
+msgctxt "Vv-Pb2"
+msgid "Copy {count} questions from {year}"
+msgstr "Copy {count} questions from {year}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-questions-form.tsx
 msgctxt "kgOBET"
 msgid "Question"
 msgstr ""
@@ -6903,55 +6938,69 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-events-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-social-media-form.tsx
 msgctxt "Nvr5Ce"
 msgid "Adding..."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "Pb5SOL"
-msgid "Tiered service sizes"
-msgstr ""
+msgctxt "TOC5iN"
+msgid "Each threshold is the minimum number of visits for that size: a service counts as the largest size whose threshold it reaches. Services below the small threshold are not counted, so enter 0 to count every service."
+msgstr "Each threshold is the minimum number of visits for that size: a service counts as the largest size whose threshold it reaches. Services below the small threshold are not counted, so enter 0 to count every service."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "NqFJfH"
-msgid "Small — visits threshold"
-msgstr ""
+msgctxt "1u43xp"
+msgid "Visits thresholds"
+msgstr "Visits thresholds"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "URDqe6"
-msgid "Small — amount"
-msgstr ""
+msgctxt "IQbRCI"
+msgid "Small: visits threshold"
+msgstr "Small: visits threshold"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "qfRcGS"
-msgid "Medium — visits threshold"
-msgstr ""
+msgctxt "o6Uhc4"
+msgid "Medium: visits threshold"
+msgstr "Medium: visits threshold"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "0OFKFM"
-msgid "Medium — amount"
-msgstr ""
+msgctxt "iulXuG"
+msgid "Large: visits threshold"
+msgstr "Large: visits threshold"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "ZLMDni"
-msgid "Large — visits threshold"
-msgstr ""
+msgctxt "yvmXEl"
+msgid "Tiered service amounts"
+msgstr "Tiered service amounts"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "sHmzqV"
-msgid "Large — amount"
-msgstr ""
+msgctxt "Pj58sQ"
+msgid "Small: amount"
+msgstr "Small: amount"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "BIPeYV"
-msgid "Very large — visits threshold"
-msgstr ""
+msgctxt "JvUkXQ"
+msgid "Medium: amount"
+msgstr "Medium: amount"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
-msgctxt "dsEwbv"
-msgid "Very large — amount"
-msgstr ""
+msgctxt "NwA4nC"
+msgid "Large: amount"
+msgstr "Large: amount"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
+msgctxt "fF7_-F"
+msgid "Services the country reporter marks as resource-intensive, for example because of the investment in them, whatever their number of visits."
+msgstr "Services the country reporter marks as resource-intensive, for example because of the investment in them, whatever their number of visits."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
+msgctxt "xHKynD"
+msgid "Resource-intensive services"
+msgstr "Resource-intensive services"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
+msgctxt "3iQhNK"
+msgid "Resource-intensive service amount"
+msgstr "Resource-intensive service amount"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-service-sizes-form.tsx
 msgctxt "rnzaqG"
@@ -7037,10 +7086,75 @@ msgctxt "nBgfHI"
 msgid "Could not delete reporting campaign. Please try again."
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "D_TTL8"
+msgid "Events: {count} event amounts are missing."
+msgstr "Events: {count} event amounts are missing."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "K-UKP2"
+msgid "Social media: {count} amounts are missing."
+msgstr "Social media: {count} amounts are missing."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "eCIGs0"
+msgid "Contributions: {count} role amounts are missing."
+msgstr "Contributions: {count} role amounts are missing."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "ah5TeC"
+msgid "Services: {count} service size amounts are missing."
+msgstr "Services: {count} service size amounts are missing."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "4LUn41"
+msgid "Services: {count} visit thresholds are missing."
+msgstr "Services: {count} visit thresholds are missing."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "8y7R59"
+msgid "Services: visit thresholds must increase from small to large."
+msgstr "Services: visit thresholds must increase from small to large."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "1IMzzt"
+msgid "Countries: {count} of {total} countries have no threshold, so their reports cannot be compared against one."
+msgstr "Countries: {count} of {total} countries have no threshold, so their reports cannot be compared against one."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "Fieko1"
+msgid "Questions: working group reports will have no questions to answer."
+msgstr "Questions: working group reports will have no questions to answer."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "hFRwlk"
+msgid "Campaign not found."
+msgstr "Campaign not found."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "z10Tnd"
+msgid "The campaign cannot be opened yet."
+msgstr "The campaign cannot be opened yet."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "55b7IW"
+msgid "This campaign is closed and can no longer be changed."
+msgstr "This campaign is closed and can no longer be changed."
+
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/close-reporting-campaign.action.ts
 msgctxt "q3Ffvs"
 msgid "Campaign cannot be closed."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/copy-working-group-report-questions.action.ts
+msgctxt "Wd0QVR"
+msgid "This campaign already has questions."
+msgstr "This campaign already has questions."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/copy-working-group-report-questions.action.ts
+msgctxt "_CtrWM"
+msgid "Copied {count} questions."
+msgstr "Copied {count} questions."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/create-reporting-campaign.action.ts
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/update-reporting-campaign.action.ts
@@ -7048,11 +7162,10 @@ msgctxt "oP9f_N"
 msgid "A campaign for this year already exists."
 msgstr ""
 
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/create-reporting-campaign.action.ts
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/update-reporting-campaign.action.ts
-msgctxt "iblK8Z"
-msgid "The {year} campaign is still open. Close it before opening another campaign."
-msgstr "The {year} campaign is still open. Close it before opening another campaign."
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/create-working-group-report-question.action.ts
+msgctxt "JNaTgP"
+msgid "Enter a question."
+msgstr "Enter a question."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/create-working-group-report-question.action.ts
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/add-country-report-service.action.ts
@@ -7061,7 +7174,6 @@ msgstr "The {year} campaign is still open. Close it before opening another campa
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-country-report-project-contribution.action.ts
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-country-report-social-media.action.ts
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/create-working-group-report-event.action.ts
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/create-working-group-report-social-media.action.ts
 msgctxt "-_0rdf"
 msgid "Added."
 msgstr ""
@@ -7091,6 +7203,11 @@ msgctxt "jBPD-m"
 msgid "Administrator dashboard - Campaign event amounts"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/[id]/edit/layout.tsx
+msgctxt "jciP4W"
+msgid "This campaign is closed. Its amounts and questions are read-only, because its reports were assessed against them."
+msgstr "This campaign is closed. Its amounts and questions are read-only, because its reports were assessed against them."
+
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/[id]/edit/questions/page.tsx
 msgctxt "TmeIoJ"
 msgid "Administrator dashboard - Campaign questions"
@@ -7105,6 +7222,21 @@ msgstr ""
 msgctxt "wiofrC"
 msgid "Administrator dashboard - Campaign settings"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/[id]/edit/settings/page.tsx
+msgctxt "317bMD"
+msgid "Fix these before launching the campaign:"
+msgstr "Fix these before launching the campaign:"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/[id]/edit/settings/page.tsx
+msgctxt "Pcd_L3"
+msgid "You can launch the campaign, but check these first:"
+msgstr "You can launch the campaign, but check these first:"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/[id]/edit/settings/page.tsx
+msgctxt "5r3Dzg"
+msgid "Launching the campaign creates draft reports for {countries} countries and {workingGroups} working groups."
+msgstr "Launching the campaign creates draft reports for {countries} countries and {workingGroups} working groups."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/[id]/edit/settings/page.tsx
 msgctxt "ncaGLo"
@@ -7205,6 +7337,61 @@ msgstr ""
 msgctxt "IG3dPW"
 msgid "No matching project contributions were found."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-shell.tsx
+msgctxt "-N7MYs"
+msgid "Removed services"
+msgstr "Removed services"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+msgctxt "PPtotF"
+msgid "See which services a country reported in the previous campaign year but no longer reports. Services that are no longer live are not carried over into new reports."
+msgstr "See which services a country reported in the previous campaign year but no longer reports. Services that are no longer live are not carried over into new reports."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/services/page.tsx
+msgctxt "iRxN4D"
+msgid "Search by service"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+msgctxt "DmfMyc"
+msgid "{count} removed services"
+msgstr "{count} removed services"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/services/page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
+msgctxt "n7yYXG"
+msgid "Service"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+msgctxt "wkwYOh"
+msgid "Service status"
+msgstr "Service status"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+msgctxt "O4MJE8"
+msgid "Removed in"
+msgstr "Removed in"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-shell.tsx
+msgctxt "gj_Mzf"
+msgid "Report status"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+msgctxt "Z9NtwL"
+msgid "{previous} → {current}"
+msgstr "{previous} → {current}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-removed-services-page.tsx
+msgctxt "OmVPr0"
+msgid "No removed services were found."
+msgstr "No removed services were found."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-page.tsx
 msgctxt "E3WVSO"
@@ -7396,11 +7583,6 @@ msgid "All countries"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-shell.tsx
-msgctxt "gj_Mzf"
-msgid "Report status"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/_components/reporting-statistics-shell.tsx
 msgctxt "fvK8Qi"
 msgid "All statuses"
 msgstr ""
@@ -7440,6 +7622,11 @@ msgctxt "fZIhor"
 msgid "Administrator dashboard - Reported project contributions"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/removed-services/page.tsx
+msgctxt "f2D7H9"
+msgid "Administrator dashboard - Removed services"
+msgstr "Administrator dashboard - Removed services"
+
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/services/page.tsx
 msgctxt "XEd54C"
 msgid "Administrator dashboard - Reported service KPIs"
@@ -7448,17 +7635,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/services/page.tsx
 msgctxt "crYopk"
 msgid "See which country reported which service in which campaign year, and the values behind each KPI."
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/services/page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
-msgctxt "n7yYXG"
-msgid "Service"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/services/page.tsx
-msgctxt "iRxN4D"
-msgid "Search by service"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/services/page.tsx
@@ -7478,7 +7654,6 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-statistics/social-media/page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-social-media-form.tsx
 msgctxt "TwyMau"
 msgid "Account"
 msgstr ""
@@ -7693,6 +7868,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/users/_components/user-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-or-policy-form-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-or-policy-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
 msgctxt "450Fty"
 msgid "None"
 msgstr ""
@@ -7828,6 +8004,16 @@ msgstr ""
 msgctxt "zW09Ew"
 msgid "Select the campaign and working group for this report."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/_components/working-group-report-create-form.tsx
+msgctxt "7J9GuR"
+msgid "Search working groups..."
+msgstr "Search working groups..."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/_components/working-group-report-create-form.tsx
+msgctxt "XyGmU2"
+msgid "Every working group that reports for this campaign already has a report."
+msgstr "Every working group that reports for this campaign already has a report."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/_components/working-group-reports-page.tsx
 msgctxt "_97qYI"
@@ -7974,9 +8160,9 @@ msgid "No reports yet"
 msgstr "No reports yet"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_components/delegated-country-edit-form.tsx
-msgctxt "BrpGFe"
-msgid "Add new institution"
-msgstr ""
+msgctxt "YJgK6D"
+msgid "Create new institution"
+msgstr "Create new institution"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_components/delegated-country-edit-form.tsx
 msgctxt "G0ROva"
@@ -8034,6 +8220,16 @@ msgstr "You have no current roles."
 msgctxt "Bq9ad5"
 msgid "To change your roles, contact your national coordinator or the DARIAH office."
 msgstr "To change your roles, contact your national coordinator or the DARIAH office."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/accepted-report-edit-warning.tsx
+msgctxt "cLr2pR"
+msgid "This report has already been accepted. Any change you save here alters the accepted report. To have the reporters revise it instead, set its status back to draft on the Status tab."
+msgstr "This report has already been accepted. Any change you save here alters the accepted report. To have the reporters revise it instead, set its status back to draft on the Status tab."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/accepted-report-edit-warning.tsx
+msgctxt "LkI1ab"
+msgid "This report has already been accepted. Any change you save here alters the accepted report. To have the reporters revise it instead, set its status back to draft in the administrator dashboard."
+msgstr "This report has already been accepted. Any change you save here alters the accepted report. To have the reporters revise it instead, set its status back to draft in the administrator dashboard."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/report-comments-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-institutions-form.tsx
@@ -8271,9 +8467,9 @@ msgid "Manage projects"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
-msgctxt "wX34Ef"
-msgid "Total funding amount (EUR)"
-msgstr ""
+msgctxt "rp3xC6"
+msgid "Total funding amount"
+msgstr "Total funding amount"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
 msgctxt "tXaLlr"
@@ -8281,9 +8477,24 @@ msgid "Add project contribution"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
-msgctxt "OPeXEU"
-msgid "No projects available."
-msgstr ""
+msgctxt "Dw9Bae"
+msgid "Search projects..."
+msgstr "Search projects..."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
+msgctxt "a7FtAn"
+msgid "Create new project"
+msgstr "Create new project"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
+msgctxt "nTyRaD"
+msgid "The new project is selected above. Enter the funding amount and press \"Add\" to report it. The project is saved as a draft until an administrator publishes it."
+msgstr "The new project is selected above. Enter the funding amount and press \"Add\" to report it. The project is saved as a draft until an administrator publishes it."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
+msgctxt "VUN1K7"
+msgid "Create project"
+msgstr "Create project"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
 msgctxt "tq-rSI"
@@ -8291,20 +8502,34 @@ msgid "The services this report covers. Add the relevant metrics per service —
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
+msgctxt "Cvwzdz"
+msgid "Small, medium and large services are counted by their number of visits. Mark a service as important when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold."
+msgstr "Small, medium and large services are counted by their number of visits. Mark a service as important when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
 msgctxt "dnUQR8"
 msgid "No services added yet."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
-msgctxt "WzghkD"
-msgid "Save metrics"
-msgstr ""
+msgctxt "R7SdmP"
+msgid "Save services"
+msgstr "Save services"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
 msgctxt "spfr9v"
 msgid "Remove service"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
+msgctxt "1kXeTj"
+msgid "Core service: counted with the core service amount."
+msgstr "Core service: counted with the core service amount."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
+msgctxt "YK7s4Q"
+msgid "Resource-intensive service"
+msgstr "Resource-intensive service"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
@@ -8317,6 +8542,11 @@ msgctxt "P_oSs1"
 msgid "Add an existing service"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
+msgctxt "NEClMF"
+msgid "Search services..."
+msgstr "Search services..."
+
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
 msgctxt "Z4VSlt"
 msgid "The social media accounts this report covers. Add the relevant metrics per account — you only need to fill in the numbers you have."
@@ -8328,9 +8558,19 @@ msgid "No social media accounts added yet."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
+msgctxt "WzghkD"
+msgid "Save metrics"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
 msgctxt "c4Bnfs"
 msgid "Add an existing account"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
+msgctxt "VSmsWL"
+msgid "Search accounts..."
+msgstr "Search accounts..."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-social-media-form.tsx
 msgctxt "6BK1pe"
@@ -8346,6 +8586,12 @@ msgstr ""
 msgctxt "Iwy6Sy"
 msgid "Create and add"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-step-nav.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-step-nav.tsx
+msgctxt "PwaN2o"
+msgid "Welcome"
+msgstr "Welcome"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-step-nav.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-summary.tsx
@@ -8457,6 +8703,18 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-summary-screen.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-summary-screen.tsx
+msgctxt "Ra8QBT"
+msgid "Submit this report?"
+msgstr "Submit this report?"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-summary-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-summary-screen.tsx
+msgctxt "Or2uhh"
+msgid "Once the report is submitted, you can no longer make changes to it. Please check that every section is complete before you submit."
+msgstr "Once the report is submitted, you can no longer make changes to it. Please check that every section is complete before you submit."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-summary-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-summary-screen.tsx
 msgctxt "X4dRES"
 msgid "Submit report"
 msgstr ""
@@ -8473,6 +8731,48 @@ msgctxt "96OHmf"
 msgid "This report has been accepted."
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+msgctxt "77lFjT"
+msgid "Welcome to the {year} country report"
+msgstr "Welcome to the {year} country report"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+msgctxt "ZxWR3V"
+msgid "This report collects the activities of {country} and its national consortium for the reporting campaign. Each tab covers one section of the report, and several sections are prefilled with data from the knowledge base."
+msgstr "This report collects the activities of {country} and its national consortium for the reporting campaign. Each tab covers one section of the report, and several sections are prefilled with data from the knowledge base."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "Rc0Cho"
+msgid "Work through the tabs one by one. When everything is complete, review the report on the Summary tab and submit it from there."
+msgstr "Work through the tabs one by one. When everything is complete, review the report on the Summary tab and submit it from there."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "o9QvTP"
+msgid "Before you start"
+msgstr "Before you start"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+msgctxt "PA4jBB"
+msgid "Parts of this report are based on the details of your national consortium in the knowledge base, such as its people and partner institutions. Please make sure this information is up to date before you fill in the report."
+msgstr "Parts of this report are based on the details of your national consortium in the knowledge base, such as its people and partner institutions. Please make sure this information is up to date before you fill in the report."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+msgctxt "wFcWpZ"
+msgid "Edit national consortium details"
+msgstr "Edit national consortium details"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+msgctxt "TK6Jf1"
+msgid "You cannot edit these details yourself. If something is out of date, please contact your national coordinator."
+msgstr "You cannot edit these details yourself. If something is out of date, please contact your national coordinator."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-welcome-screen.tsx
+msgctxt "3Gsi9I"
+msgid "View national consortium details"
+msgstr "View national consortium details"
+
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/add-country-report-service.action.ts
 msgctxt "zg8BYa"
 msgid "Only live services can be added."
@@ -8484,7 +8784,6 @@ msgid "This service is already listed."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/add-country-report-social-media.action.ts
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/create-working-group-report-social-media.action.ts
 msgctxt "-eQkjv"
 msgid "This account is already listed."
 msgstr ""
@@ -8496,9 +8795,14 @@ msgid "Only a submitted report can be accepted. Refresh the page and try again."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/contribution-role-labels.ts
-msgctxt "mjGMsh"
-msgid "National coordinator (deputy)"
+msgctxt "VY1v4U"
+msgid "National coordinator"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/contribution-role-labels.ts
+msgctxt "6u284c"
+msgid "National coordinator deputy"
+msgstr "National coordinator deputy"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/contribution-role-labels.ts
 msgctxt "BJh-6B"
@@ -8531,14 +8835,19 @@ msgid "This person is not an eligible contributor for this campaign."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-country-report-project-contribution.action.ts
-msgctxt "ng_Kdt"
-msgid "Select a published project."
-msgstr ""
+msgctxt "OD526N"
+msgid "Select a project."
+msgstr "Select a project."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-country-report-project-contribution.action.ts
 msgctxt "Z_bks4"
 msgid "A contribution for this project already exists."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-delegated-project.action.ts
+msgctxt "y6T-9B"
+msgid "Project saved as draft."
+msgstr "Project saved as draft."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/refresh-country-report-contributions.action.ts
 msgctxt "WJ_4rD"
@@ -8619,6 +8928,11 @@ msgctxt "4noL8o"
 msgid "Dashboard - Country report summary"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/[year]/[slug]/edit/welcome/page.tsx
+msgctxt "CZuseU"
+msgid "Dashboard - Country report welcome"
+msgstr "Dashboard - Country report welcome"
+
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/[year]/[slug]/page.tsx
 msgctxt "DtXXAf"
 msgid "Dashboard - Country report"
@@ -8640,6 +8954,36 @@ msgctxt "Xzfuic"
 msgid "No questions have been added for this campaign yet."
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "Ghq25U"
+msgid "Welcome to the {year} working group report"
+msgstr "Welcome to the {year} working group report"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "xtg7GT"
+msgid "This report collects the activities of the {workingGroup} working group for the reporting campaign. Each tab covers one section of the report, and several sections are prefilled with data from the knowledge base."
+msgstr "This report collects the activities of the {workingGroup} working group for the reporting campaign. Each tab covers one section of the report, and several sections are prefilled with data from the knowledge base."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "S9-KLG"
+msgid "Parts of this report are based on the details of your working group in the knowledge base, such as its chairs and members. Please make sure this information is up to date before you fill in the report."
+msgstr "Parts of this report are based on the details of your working group in the knowledge base, such as its chairs and members. Please make sure this information is up to date before you fill in the report."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "vUpQ6p"
+msgid "Edit working group details"
+msgstr "Edit working group details"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "e5d99D"
+msgid "You cannot edit these details yourself. If something is out of date, please contact your working group chairs."
+msgstr "You cannot edit these details yourself. If something is out of date, please contact your working group chairs."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-welcome-screen.tsx
+msgctxt "TbBal4"
+msgid "View working group details"
+msgstr "View working group details"
+
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-chairs-snapshot-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
 msgctxt "3wSbMZ"
@@ -8652,11 +8996,13 @@ msgid "Chairs and vice chairs recorded for this report. Edit the relation on the
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-chairs-snapshot-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
 msgctxt "GoOxtR"
 msgid "Vice chair"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-chairs-snapshot-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
 msgctxt "4O43Pd"
 msgid "Chair"
 msgstr ""
@@ -8693,20 +9039,15 @@ msgctxt "P7PLVj"
 msgid "Date"
 msgstr ""
 
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-social-media-form.tsx
-msgctxt "F-bP20"
-msgid "Social media accounts"
-msgstr ""
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-questions-form.tsx
+msgctxt "kQXPCE"
+msgid "Question {number}"
+msgstr "Question {number}"
 
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-social-media-form.tsx
-msgctxt "sZ6YAZ"
-msgid "Add social media account"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-social-media-form.tsx
-msgctxt "7X1psl"
-msgid "No social media accounts linked to this working group."
-msgstr ""
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-questions-form.tsx
+msgctxt "3BU43Q"
+msgid "Answer to question {number}"
+msgstr "Answer to question {number}"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
 msgctxt "P3sLui"
@@ -8757,6 +9098,11 @@ msgstr ""
 msgctxt "Hv6DBn"
 msgid "Dashboard - Working group report summary"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/[year]/[slug]/edit/welcome/page.tsx
+msgctxt "zBu1Ex"
+msgid "Dashboard - Working group report welcome"
+msgstr "Dashboard - Working group report welcome"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/[year]/[slug]/page.tsx
 msgctxt "EDjyDk"
@@ -8955,6 +9301,32 @@ msgctxt "Sprtdj"
 msgid "Please select a document."
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
+msgctxt "DY7sPf"
+msgid "Current statutes"
+msgstr "Current statutes"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
+msgctxt "ObyQZq"
+msgid "Current internal rules of procedure"
+msgstr "Current internal rules of procedure"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
+msgctxt "XMxm58"
+msgid "The published documents or policies the website serves at its stable statutes and internal rules of procedure urls."
+msgstr "The published documents or policies the website serves at its stable statutes and internal rules of procedure urls."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
+msgctxt "nwYGQF"
+msgid "Stable links"
+msgstr "Stable links"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
+msgctxt "6M75Yq"
+msgid "Search documents and policies..."
+msgstr "Search documents and policies..."
+
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-group-create-dialog.tsx
 msgctxt "7NPc78"
 msgid "Create a new document group."
@@ -9042,6 +9414,11 @@ msgid "New document"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
+msgctxt "vBlT6y"
+msgid "Documents"
+msgstr "Documents"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
 msgctxt "HcYTMM"
 msgid "Ungrouped"
 msgstr ""
@@ -9065,6 +9442,16 @@ msgstr ""
 msgctxt "vJcVs_"
 msgid "Could not delete group. Please try again."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_lib/update-document-policy-aliases.action.ts
+msgctxt "eeqJDf"
+msgid "Stable links must point to published documents or policies."
+msgstr "Stable links must point to published documents or policies."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_lib/update-document-policy-aliases.action.ts
+msgctxt "LC_smN"
+msgid "Stable links saved."
+msgstr "Stable links saved."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/[slug]/details/page.tsx
 msgctxt "r92oVu"
@@ -9370,9 +9757,24 @@ msgid "Website dashboard - Impact case studies"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
-msgctxt "JteUB5"
-msgid "Default title and description for the website."
-msgstr ""
+msgctxt "0s3qKD"
+msgid "Default name and description for the website."
+msgstr "Default name and description for the website."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
+msgctxt "uC6sjb"
+msgid "The full name, shown in the title of the home page and when the website is installed as an app."
+msgstr "The full name, shown in the title of the home page and when the website is installed as an app."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
+msgctxt "1-5343"
+msgid "Short name"
+msgstr "Short name"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
+msgctxt "Z70xwm"
+msgid "Shown after the title of every page, as the site name in search results and link previews, and under the app icon."
+msgstr "Shown after the title of every page, as the site name in search results and link previews, and under the app icon."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
 msgctxt "sDfPR-"
@@ -9390,9 +9792,9 @@ msgid "OG title"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
-msgctxt "akvaaI"
-msgid "Defaults to title"
-msgstr ""
+msgctxt "k922y0"
+msgid "Defaults to name"
+msgstr "Defaults to name"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form.tsx
 msgctxt "iU44zV"
@@ -10001,9 +10403,9 @@ msgid "This user has already accepted their invitation."
 msgstr "This user has already accepted their invitation."
 
 #: lib/server/get-user-facing-error-message.ts
-msgctxt "_q8nPI"
-msgid "The text contains an image that is not in the media library, for example one pasted from another website. Upload it to the media library and add it as an image block, or remove it."
-msgstr ""
+msgctxt "KdI727"
+msgid "The text contains an image or other media that cannot be stored there, for example an image pasted from another website, or media inside a list, quote or table. Upload images to the media library and add media as separate blocks, or remove it."
+msgstr "The text contains an image or other media that cannot be stored there, for example an image pasted from another website, or media inside a list, quote or table. Upload images to the media library and add media as separate blocks, or remove it."
 
 #: lib/server/get-user-facing-error-message.ts
 msgctxt "UxrCFa"

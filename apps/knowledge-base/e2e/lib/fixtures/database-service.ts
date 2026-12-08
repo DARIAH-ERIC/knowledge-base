@@ -2,7 +2,7 @@ import { createCipheriv, createHash, randomBytes } from "node:crypto";
 
 import { type Transaction, createDatabaseService } from "@dariah-eric/database";
 import * as schema from "@dariah-eric/database/schema";
-import { and, eq, exists, inArray, notExists, or, sql } from "@dariah-eric/database/sql";
+import { alias, and, eq, exists, inArray, notExists, or, sql } from "@dariah-eric/database/sql";
 import type { InferOk } from "better-result";
 
 import { env } from "../../../config/env.config";
@@ -188,9 +188,9 @@ export class DatabaseService {
 	}
 
 	/**
-	 * Upserts the singleton site_metadata row, setting `featuredItemIds` (and ensuring title +
-	 * description exist so the form can be saved without filling them). Used to put the page into a
-	 * known state before/after the featured-items tests.
+	 * Upserts the singleton site_metadata row, setting `featuredItemIds` (and ensuring name, short
+	 * name and description exist so the form can be saved without filling them). Used to put the page
+	 * into a known state before/after the featured-items tests.
 	 */
 	async resetSiteMetadataFeaturedItems(
 		featuredItemIds: { news?: Array<string>; events?: Array<string> } = {},
@@ -201,7 +201,8 @@ export class DatabaseService {
 			.insert(schema.siteMetadata)
 			.values({
 				id: 1,
-				title: "E2E Site Title",
+				name: "E2E Site Name",
+				shortName: "E2E Site",
 				description: "E2E Site Description",
 				featuredItemIds: value,
 			})
@@ -988,6 +989,52 @@ export class DatabaseService {
 			.returning({ id: schema.organisationalUnitsRelations.id });
 
 		return created?.id ?? null;
+	}
+
+	/**
+	 * Relates a unit to DARIAH-EU for the calendar `year` only, and returns the relation id so the
+	 * caller can delete it again. See {@link ensureDariahEricMembership} for why the seed has no such
+	 * relations. Limiting it to one year keeps workers (each with its own campaign year) from
+	 * tripping the no-overlap constraint, and leaves the unit's current status untouched.
+	 */
+	async createDariahEricRelationForYear(
+		unitDocumentId: string,
+		status: (typeof schema.organisationalUnitStatusEnum)[number],
+		year: number,
+	): Promise<string> {
+		const [eric] = await this.db
+			.select({ id: schema.entities.id })
+			.from(schema.entities)
+			.where(eq(schema.entities.slug, "dariah-eu"))
+			.limit(1);
+		const [relationStatus] = await this.db
+			.select({ id: schema.organisationalUnitStatus.id })
+			.from(schema.organisationalUnitStatus)
+			.where(eq(schema.organisationalUnitStatus.status, status))
+			.limit(1);
+
+		if (eric == null || relationStatus == null) {
+			throw new Error(`Expected DARIAH-EU and the "${status}" status for e2e tests.`);
+		}
+
+		const [created] = await this.db
+			.insert(schema.organisationalUnitsRelations)
+			.values({
+				unitDocumentId,
+				relatedUnitDocumentId: eric.id,
+				status: relationStatus.id,
+				duration: {
+					start: new Date(Date.UTC(year, 0, 1)),
+					end: new Date(Date.UTC(year, 11, 31)),
+				},
+			})
+			.returning({ id: schema.organisationalUnitsRelations.id });
+
+		if (created == null) {
+			throw new Error("Failed to create the DARIAH-EU relation.");
+		}
+
+		return created.id;
 	}
 
 	async getEntityDocumentIdBySlug(slug: string): Promise<string | null> {
@@ -1824,6 +1871,92 @@ export class DatabaseService {
 		return row;
 	}
 
+	/**
+	 * The first seeded country or working group (by name) that reports for the campaign `year` — what
+	 * the admin create-report forms list first for a campaign of that year. Mirrors the app's
+	 * eligibility: a member/observer relation (countries) or an `is_part_of` relation to DARIAH-EU
+	 * (working groups) overlapping the year.
+	 */
+	private async getReportingOrgUnitOption(
+		unitType: "country" | "working_group",
+		year: number,
+	): Promise<{ id: string; name: string; slug: string }> {
+		const relatedUnits = alias(schema.entities, "reporting_option_related_units");
+		const relation = this.db
+			.select({ one: sql`1` })
+			.from(schema.organisationalUnitsRelations)
+			.innerJoin(
+				schema.organisationalUnitStatus,
+				eq(schema.organisationalUnitStatus.id, schema.organisationalUnitsRelations.status),
+			)
+			.innerJoin(
+				relatedUnits,
+				eq(relatedUnits.id, schema.organisationalUnitsRelations.relatedUnitDocumentId),
+			)
+			.where(
+				and(
+					eq(schema.organisationalUnitsRelations.unitDocumentId, schema.entityVersions.entityId),
+					unitType === "country"
+						? inArray(schema.organisationalUnitStatus.status, ["is_member_of", "is_observer_of"])
+						: and(
+								eq(schema.organisationalUnitStatus.status, "is_part_of"),
+								eq(relatedUnits.slug, "dariah-eu"),
+							),
+					sql`
+						${schema.organisationalUnitsRelations.duration} && tstzrange (
+							MAKE_DATE(${year}, 1, 1)::TIMESTAMPTZ,
+							MAKE_DATE(${year + 1}, 1, 1)::TIMESTAMPTZ
+						)
+					`,
+				),
+			);
+
+		const [row] = await this.db
+			.select({
+				id: schema.entityVersions.entityId,
+				name: schema.organisationalUnits.name,
+				slug: schema.entities.slug,
+			})
+			.from(schema.organisationalUnits)
+			.innerJoin(
+				schema.organisationalUnitTypes,
+				eq(schema.organisationalUnits.typeId, schema.organisationalUnitTypes.id),
+			)
+			.innerJoin(schema.entityVersions, eq(schema.organisationalUnits.id, schema.entityVersions.id))
+			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
+			.innerJoin(schema.entities, eq(schema.entities.id, schema.entityVersions.entityId))
+			.where(
+				and(
+					eq(schema.organisationalUnitTypes.type, unitType),
+					eq(schema.entityStatus.type, "published"),
+					sql`${schema.organisationalUnits.name} NOT LIKE ${WORKER_FIXTURE_NAME_PATTERN}`,
+					exists(relation),
+				),
+			)
+			.orderBy(schema.organisationalUnits.name)
+			.limit(1);
+
+		if (row == null) {
+			throw new Error(
+				`Expected at least one ${unitType} reporting for ${String(year)} for e2e tests.`,
+			);
+		}
+
+		return row;
+	}
+
+	async getReportingCountryOption(
+		year: number,
+	): Promise<{ id: string; name: string; slug: string }> {
+		return this.getReportingOrgUnitOption("country", year);
+	}
+
+	async getReportingWorkingGroupOption(
+		year: number,
+	): Promise<{ id: string; name: string; slug: string }> {
+		return this.getReportingOrgUnitOption("working_group", year);
+	}
+
 	async getWorkingGroupOption(): Promise<{ id: string; name: string; slug: string }> {
 		const [row] = await this.getPublishedOrgUnitOptions("working_group", 1);
 
@@ -1905,6 +2038,14 @@ export class DatabaseService {
 			.limit(1);
 
 		return row ?? null;
+	}
+
+	/** Closes a campaign directly; e2e cannot launch one, since other campaigns stay open. */
+	async closeReportingCampaign(id: string): Promise<void> {
+		await this.db
+			.update(schema.reportingCampaigns)
+			.set({ status: "closed" })
+			.where(eq(schema.reportingCampaigns.id, id));
 	}
 
 	async cleanupCampaignSubTables(id: string): Promise<void> {
@@ -3913,8 +4054,19 @@ export class DatabaseService {
 		sshocMarketplaceId?: string;
 		status?: (typeof schema.serviceStatusesEnum)[number];
 		type?: (typeof schema.serviceTypesEnum)[number];
+		/** Organisational-unit documents to link to the service in the given role. */
+		organisationalUnits?: Array<{
+			documentId: string;
+			role: (typeof schema.organisationalUnitServiceRolesEnum)[number];
+		}>;
 	}): Promise<{ id: string }> {
-		const { name, sshocMarketplaceId = null, status = "live", type = "internal" } = params;
+		const {
+			name,
+			organisationalUnits = [],
+			sshocMarketplaceId = null,
+			status = "live",
+			type = "internal",
+		} = params;
 
 		const [typeRow, statusRow] = await Promise.all([
 			this.db.query.serviceTypes.findFirst({ where: { type }, columns: { id: true } }),
@@ -3933,6 +4085,27 @@ export class DatabaseService {
 			.returning({ id: schema.services.id });
 		if (row == null) {
 			throw new Error("Failed to insert service.");
+		}
+
+		if (organisationalUnits.length > 0) {
+			const roles = await this.db.query.organisationalUnitServiceRoles.findMany({
+				columns: { id: true, role: true },
+			});
+			const roleIdByRole = new Map(roles.map((role) => [role.role, role.id] as const));
+
+			await this.db.insert(schema.servicesToOrganisationalUnits).values(
+				organisationalUnits.map((unit) => {
+					const roleId = roleIdByRole.get(unit.role);
+					if (roleId == null) {
+						throw new Error(`Service role "${unit.role}" not found.`);
+					}
+					return {
+						organisationalUnitDocumentId: unit.documentId,
+						roleId,
+						serviceId: row.id,
+					};
+				}),
+			);
 		}
 
 		return row;
@@ -4166,6 +4339,33 @@ export class DatabaseService {
 				.delete(schema.documentPolicyGroups)
 				.where(inArray(schema.documentPolicyGroups.id, groupIds));
 		});
+	}
+
+	async getDocumentPolicyAliasEntityId(key: schema.DocumentPolicyAliasKey): Promise<string | null> {
+		const [row] = await this.db
+			.select({ entityId: schema.documentPolicyAliases.entityId })
+			.from(schema.documentPolicyAliases)
+			.where(eq(schema.documentPolicyAliases.key, key));
+
+		return row?.entityId ?? null;
+	}
+
+	/** Points an alias to an entity, or removes it with `null`. */
+	async setDocumentPolicyAlias(
+		key: schema.DocumentPolicyAliasKey,
+		entityId: string | null,
+	): Promise<void> {
+		if (entityId == null) {
+			await this.db
+				.delete(schema.documentPolicyAliases)
+				.where(eq(schema.documentPolicyAliases.key, key));
+			return;
+		}
+
+		await this.db
+			.insert(schema.documentPolicyAliases)
+			.values({ key, entityId })
+			.onConflictDoUpdate({ target: schema.documentPolicyAliases.key, set: { entityId } });
 	}
 
 	async getDocumentOrPolicyByTitle(title: string): Promise<{

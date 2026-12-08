@@ -23,13 +23,6 @@ const validate = define({
 		NEXT_PUBLIC_APP_MATOMO_ID: v.optional(
 			v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
 		),
-		NEXT_PUBLIC_APP_SENTRY_DSN: v.optional(v.pipe(v.string(), v.nonEmpty())),
-		NEXT_PUBLIC_APP_SENTRY_ORG: v.optional(v.pipe(v.string(), v.nonEmpty())),
-		NEXT_PUBLIC_APP_SENTRY_DATA_COLLECTION: v.optional(
-			v.picklist(["disabled", "enabled"]),
-			"disabled",
-		),
-		NEXT_PUBLIC_APP_SENTRY_PROJECT: v.optional(v.pipe(v.string(), v.nonEmpty())),
 		NEXT_PUBLIC_APP_SERVICE_ID: v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
 		NEXT_PUBLIC_TYPESENSE_RESOURCE_COLLECTION_NAME: v.pipe(v.string(), v.nonEmpty()),
 		NEXT_PUBLIC_TYPESENSE_WEBSITE_COLLECTION_NAME: v.pipe(v.string(), v.nonEmpty()),
@@ -43,9 +36,9 @@ const validate = define({
 		NEXT_PUBLIC_TYPESENSE_SEARCH_API_KEY: v.optional(v.pipe(v.string(), v.nonEmpty())),
 	}),
 	envVars: v.object({
-		APP_SENTRY_AUTH_TOKEN: v.optional(v.pipe(v.string(), v.nonEmpty())),
 		AUTH_ENCRYPTION_KEY: v.pipe(v.string(), v.length(32)),
 		AUTH_SIGN_UP: v.optional(v.picklist(["disabled", "enabled"]), "disabled"),
+		BACKGROUND_JOBS_API_SECRET: v.optional(v.pipe(v.string(), v.nonEmpty())),
 		BUILD_MODE: v.optional(v.picklist(["export", "standalone"])),
 		CAMPUS_API_BASE_URL: v.optional(v.pipe(v.string(), v.url())),
 		CI: v.optional(v.pipe(v.unknown(), v.toBoolean())),
@@ -55,6 +48,7 @@ const validate = define({
 		DATABASE_PORT: v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
 		DATABASE_SSL_CONNECTION: v.optional(v.picklist(["disabled", "enabled"]), "disabled"),
 		DATABASE_USER: v.pipe(v.string(), v.nonEmpty()),
+		/** The sender address of all emails; must be accepted by the smtp server. Never a recipient. */
 		EMAIL_ADDRESS: v.pipe(v.string(), v.email()),
 		EMAIL_SMTP_PASSWORD: v.optional(v.pipe(v.string(), v.nonEmpty())),
 		EMAIL_SMTP_PORT: v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
@@ -81,6 +75,12 @@ const validate = define({
 		OTEL_EXPORTER_OTLP_ENDPOINT: v.optional(v.pipe(v.string(), v.url())),
 		/** Optional headers (e.g. for authentication) sent to the collector, as `key=value,key=value`. */
 		OTEL_EXPORTER_OTLP_HEADERS: v.optional(v.pipe(v.string(), v.nonEmpty())),
+		/**
+		 * Where the knowledge base's contact form messages and reporting notifications are delivered:
+		 * dariah-internal communication, separate from the website's contact form, which the api
+		 * delivers to its own `CONTACT_EMAIL_ADDRESS`.
+		 */
+		REPORTING_EMAIL_ADDRESS: v.pipe(v.string(), v.email()),
 		REVALIDATION_WEBHOOK_SECRET: v.optional(v.pipe(v.string(), v.nonEmpty())),
 		REVALIDATION_WEBHOOK_URL: v.optional(v.pipe(v.string(), v.url())),
 		S3_ACCESS_KEY: v.pipe(v.string(), v.nonEmpty()),
@@ -89,7 +89,6 @@ const validate = define({
 		S3_PORT: v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
 		S3_PROTOCOL: v.optional(v.picklist(["http", "https"]), "https"),
 		S3_SECRET_KEY: v.pipe(v.string(), v.nonEmpty()),
-		SEARCH_SYNC_API_SECRET: v.optional(v.pipe(v.string(), v.nonEmpty())),
 		SSHOC_MARKETPLACE_API_BASE_URL: v.optional(v.pipe(v.string(), v.url())),
 		SSHOC_MARKETPLACE_BASE_URL: v.optional(v.pipe(v.string(), v.url())),
 		TYPESENSE_ADMIN_API_KEY: v.pipe(v.string(), v.nonEmpty()),
@@ -103,9 +102,9 @@ const validate = define({
 
 export const env = validate({
 	environment: {
-		APP_SENTRY_AUTH_TOKEN: process.env.APP_SENTRY_AUTH_TOKEN,
 		AUTH_ENCRYPTION_KEY: process.env.AUTH_ENCRYPTION_KEY,
 		AUTH_SIGN_UP: process.env.AUTH_SIGN_UP,
+		BACKGROUND_JOBS_API_SECRET: process.env.BACKGROUND_JOBS_API_SECRET,
 		BUILD_MODE: process.env.BUILD_MODE,
 		CAMPUS_API_BASE_URL: process.env.CAMPUS_API_BASE_URL,
 		CI: process.env.CI,
@@ -137,10 +136,6 @@ export const env = validate({
 		NEXT_PUBLIC_APP_IMPRINT_SERVICE_BASE_URL: process.env.NEXT_PUBLIC_APP_IMPRINT_SERVICE_BASE_URL,
 		NEXT_PUBLIC_APP_MATOMO_BASE_URL: process.env.NEXT_PUBLIC_APP_MATOMO_BASE_URL,
 		NEXT_PUBLIC_APP_MATOMO_ID: process.env.NEXT_PUBLIC_APP_MATOMO_ID,
-		NEXT_PUBLIC_APP_SENTRY_DSN: process.env.NEXT_PUBLIC_APP_SENTRY_DSN,
-		NEXT_PUBLIC_APP_SENTRY_ORG: process.env.NEXT_PUBLIC_APP_SENTRY_ORG,
-		NEXT_PUBLIC_APP_SENTRY_DATA_COLLECTION: process.env.NEXT_PUBLIC_APP_SENTRY_DATA_COLLECTION,
-		NEXT_PUBLIC_APP_SENTRY_PROJECT: process.env.NEXT_PUBLIC_APP_SENTRY_PROJECT,
 		NEXT_PUBLIC_APP_SERVICE_ID: process.env.NEXT_PUBLIC_APP_SERVICE_ID,
 		NEXT_PUBLIC_TYPESENSE_RESOURCE_COLLECTION_NAME:
 			process.env.NEXT_PUBLIC_TYPESENSE_RESOURCE_COLLECTION_NAME,
@@ -153,6 +148,7 @@ export const env = validate({
 		NEXT_RUNTIME: process.env.NEXT_RUNTIME,
 		OTEL_EXPORTER_OTLP_ENDPOINT: process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
 		OTEL_EXPORTER_OTLP_HEADERS: process.env.OTEL_EXPORTER_OTLP_HEADERS,
+		REPORTING_EMAIL_ADDRESS: process.env.REPORTING_EMAIL_ADDRESS,
 		REVALIDATION_WEBHOOK_SECRET: process.env.REVALIDATION_WEBHOOK_SECRET,
 		REVALIDATION_WEBHOOK_URL: process.env.REVALIDATION_WEBHOOK_URL,
 		S3_ACCESS_KEY: process.env.S3_ACCESS_KEY,
@@ -161,7 +157,6 @@ export const env = validate({
 		S3_PORT: process.env.S3_PORT,
 		S3_PROTOCOL: process.env.S3_PROTOCOL,
 		S3_SECRET_KEY: process.env.S3_SECRET_KEY,
-		SEARCH_SYNC_API_SECRET: process.env.SEARCH_SYNC_API_SECRET,
 		SSHOC_MARKETPLACE_API_BASE_URL: process.env.SSHOC_MARKETPLACE_API_BASE_URL,
 		SSHOC_MARKETPLACE_BASE_URL: process.env.SSHOC_MARKETPLACE_BASE_URL,
 		TYPESENSE_ADMIN_API_KEY: process.env.TYPESENSE_ADMIN_API_KEY,

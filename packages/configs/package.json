@@ -32,8 +32,7 @@
 		"types:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@acdh-oeaw/tsconfig": "catalog:",
-		"@acdh-oeaw/tsconfig-lib": "catalog:"
+		"@acdh-oeaw/tsconfig": "catalog:"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
@@ -45,9 +44,8 @@
 		"eslint-plugin-turbo": "catalog:",
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",
-		"oxlint-tsgolint": "catalog:",
 		"stylelint": "catalog:",
-		"stylelint-order": "catalog:",
+		"tsrs": "catalog:",
 		"typescript": "catalog:"
 	},
 	"peerDependencies": {
@@ -59,16 +57,12 @@
 		"eslint-plugin-turbo": "catalog:",
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",
-		"oxlint-tsgolint": "catalog:",
 		"stylelint": "catalog:",
-		"stylelint-order": "catalog:",
+		"tsrs": "catalog:",
 		"typescript": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"stylelint": {
-			"optional": true
-		},
-		"stylelint-order": {
 			"optional": true
 		}
 	}

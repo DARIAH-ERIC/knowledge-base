@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { DocumentsPoliciesPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page";
 import { imageGridOptions } from "@/config/assets.config";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { latestEditableEntityVersionWhere } from "@/lib/data/current-entity-version";
+import { latestChangedEntityVersionWhere } from "@/lib/data/current-entity-version";
 import { toSelectedImage } from "@/lib/data/selected-image";
 import { db } from "@/lib/db";
 import { asc, eq, sql } from "@/lib/db/sql";
@@ -30,7 +30,7 @@ export async function generateMetadata(
 export default async function DashboardWebsiteDocumentsPoliciesPage(
 	_props: Readonly<DashboardWebsiteDocumentsPoliciesPageProps>,
 ): Promise<ReactNode> {
-	const [groups, documents, { items: initialAssets }] = await Promise.all([
+	const [groups, documents, { items: initialAssets }, aliasRows] = await Promise.all([
 		db.query.documentPolicyGroups.findMany({
 			orderBy: { position: "asc" },
 		}),
@@ -45,47 +45,8 @@ export default async function DashboardWebsiteDocumentsPoliciesPage(
 				position: schema.documentsPolicies.position,
 				entityId: schema.entities.id,
 				slug: schema.entities.slug,
-				hasDraft: sql<boolean>`
-					EXISTS (
-						SELECT
-							1
-						FROM
-							"entity_versions" AS "dv"
-							INNER JOIN "entity_status" AS "ds" ON "dv"."status_id" = "ds"."id"
-						WHERE
-							"dv"."entity_id" = ${schema.entityVersions.entityId}
-							AND "ds"."type" = 'draft'
-							AND (
-								NOT EXISTS (
-									SELECT
-										1
-									FROM
-										"entity_versions" AS "pv"
-										INNER JOIN "entity_status" AS "ps" ON "pv"."status_id" = "ps"."id"
-									WHERE
-										"pv"."entity_id" = ${schema.entityVersions.entityId}
-										AND "ps"."type" = 'published'
-								)
-								OR "dv"."updated_at" > (
-									SELECT
-										"pv"."updated_at"
-									FROM
-										"entity_versions" AS "pv"
-										INNER JOIN "entity_status" AS "ps" ON "pv"."status_id" = "ps"."id"
-									WHERE
-										"pv"."entity_id" = ${schema.entityVersions.entityId}
-										AND "ps"."type" = 'published'
-									LIMIT 1
-								)
-							)
-					)
-				`,
-				isPublished: sql<boolean>`EXISTS (
-					SELECT 1 FROM "entity_versions" AS "published_versions"
-					INNER JOIN "entity_status" AS "published_status" ON "published_versions"."status_id" = "published_status"."id"
-					WHERE "published_versions"."entity_id" = ${schema.entities.id}
-					AND "published_status"."type" = 'published'
-				)`,
+				hasDraft: sql<boolean>`${schema.entityStatus.type} = 'draft'`,
+				isPublished: sql<boolean>`${schema.documentLifecycle.publishedId} IS NOT NULL`,
 				document: {
 					id: schema.assets.id,
 					key: schema.assets.key,
@@ -105,10 +66,19 @@ export default async function DashboardWebsiteDocumentsPoliciesPage(
 			.innerJoin(schema.entityVersions, eq(schema.documentsPolicies.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
 			.innerJoin(schema.entities, eq(schema.entityVersions.entityId, schema.entities.id))
+			.innerJoin(
+				schema.documentLifecycle,
+				eq(schema.documentLifecycle.documentId, schema.entities.id),
+			)
 			.leftJoin(schema.assets, eq(schema.documentsPolicies.documentId, schema.assets.id))
-			.where(latestEditableEntityVersionWhere())
-			.orderBy(asc(schema.documentsPolicies.position)),
+			.where(latestChangedEntityVersionWhere())
+			.orderBy(
+				asc(schema.documentsPolicies.position),
+				asc(schema.documentsPolicies.title),
+				asc(schema.entities.id),
+			),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "documents" }),
+		db.query.documentPolicyAliases.findMany({ columns: { key: true, entityId: true } }),
 	]);
 
 	const documentsShaped = documents.map(({ slug, entityId, document, ...rest }) => {
@@ -126,8 +96,29 @@ export default async function DashboardWebsiteDocumentsPoliciesPage(
 	});
 	const ungrouped = documentsShaped.filter((document) => document.groupId == null);
 
+	/** Only published entries can be an alias target, as in the api. */
+	const aliasOptions = documentsShaped
+		.filter((document) => document.isPublished)
+		.map((document) => {
+			return { id: document.entityVersion.entity.id, title: document.title };
+		})
+		.toSorted((a, b) => a.title.localeCompare(b.title));
+
+	/** An alias whose entry is no longer published resolves to nothing, as in the api. */
+	const aliasTarget = (key: schema.DocumentPolicyAliasKey) => {
+		const entityId = aliasRows.find((row) => row.key === key)?.entityId;
+		return aliasOptions.some((option) => option.id === entityId) ? (entityId ?? null) : null;
+	};
+
+	const aliases = {
+		statutes: aliasTarget("statutes"),
+		"internal-rules-of-procedure": aliasTarget("internal-rules-of-procedure"),
+	};
+
 	return (
 		<DocumentsPoliciesPage
+			aliasOptions={aliasOptions}
+			aliases={aliases}
 			groups={groupsWithDocuments}
 			initialAssets={initialAssets}
 			ungrouped={ungrouped}

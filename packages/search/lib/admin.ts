@@ -1,6 +1,7 @@
 import { Result } from "better-result";
 import { Client, type CollectionCreateSchema, type CollectionSchema, Errors } from "typesense";
 
+import { metadata } from "../config/metadata.config";
 import { type ResourceDocument, resourcesCollection } from "./collections/resources";
 import { type WebsiteDocument, websiteCollection } from "./collections/website";
 import {
@@ -10,6 +11,7 @@ import {
 	SearchDocumentUpsertError,
 	SearchImportError,
 } from "./errors";
+import type { CollectionMetadata } from "./schema";
 
 export type { ResourceDocument } from "./collections/resources";
 export type { WebsiteDocument } from "./collections/website";
@@ -26,6 +28,8 @@ export interface CreateSearchAdminServiceParams {
 		resources: string;
 		website: string;
 	};
+	/** Service id stored in the collection metadata. Only needed to create collections. */
+	serviceId?: number;
 }
 
 /**
@@ -39,7 +43,7 @@ interface VersionedCollection {
 	version: number;
 }
 
-interface CollectionMetadata {
+interface ResourcesCollectionMetadata {
 	document_baseline: DocumentBaseline;
 }
 
@@ -57,7 +61,10 @@ function getCollectionVersion(alias: string, collectionName: string): number | n
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export function createSearchAdminService(params: CreateSearchAdminServiceParams) {
-	const { apiKey, collections, nodes } = params;
+	const { apiKey, collections, nodes, serviceId } = params;
+
+	const collectionMetadata: CollectionMetadata =
+		serviceId != null ? { ...metadata, service_ids: [serviceId] } : metadata;
 
 	const client = new Client({
 		apiKey,
@@ -112,13 +119,13 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 
 	async function createVersionedCollection(
 		alias: string,
-		schema: (name: string) => CollectionCreateSchema,
-		metadata?: CollectionMetadata,
+		schema: (name: string, metadata?: CollectionMetadata) => CollectionCreateSchema,
+		extraMetadata?: ResourcesCollectionMetadata,
 	): Promise<VersionedCollection> {
 		const version = Date.now();
 		const name = `${alias}_${String(version)}`;
 
-		await client.collections().create({ ...schema(name), metadata });
+		await client.collections().create(schema(name, { ...collectionMetadata, ...extraMetadata }));
 
 		return { name, version };
 	}
@@ -193,7 +200,7 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 
 	async function createAliasedCollection(
 		alias: string,
-		schema: (name: string) => CollectionCreateSchema,
+		schema: (name: string, metadata?: CollectionMetadata) => CollectionCreateSchema,
 	): Promise<void> {
 		if (await collectionExists(alias)) {
 			return;
@@ -204,7 +211,7 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 
 	async function resetAliasedCollection(
 		alias: string,
-		schema: (name: string) => CollectionCreateSchema,
+		schema: (name: string, metadata?: CollectionMetadata) => CollectionCreateSchema,
 	): Promise<void> {
 		await swapAlias(alias, await createVersionedCollection(alias, schema));
 	}
@@ -316,7 +323,9 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 								return {};
 							}
 
-							const metadata = collection.metadata as Partial<CollectionMetadata> | undefined;
+							const metadata = collection.metadata as
+								| Partial<ResourcesCollectionMetadata>
+								| undefined;
 
 							return metadata?.document_baseline ?? (await countDocumentsBySource(collection.name));
 						},

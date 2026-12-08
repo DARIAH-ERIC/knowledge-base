@@ -82,7 +82,7 @@ async function assertNoKpiConflicts(
 	source: string,
 	target: string,
 ): Promise<void> {
-	const conflicts = await tx.execute(sql`
+	const conflicts = await tx.execute<Record<string, unknown>>(sql`
 		select 1
 		from country_report_service_kpis s
 		join country_report_service_kpis t
@@ -130,7 +130,7 @@ async function repointLinks(
 	addToMergeSummary(
 		summary,
 		table,
-		await tx.execute(sql`
+		await tx.execute<never>(sql`
 		delete from ${linkTable} src
 		where src.service_id = ${source} and exists (
 			select 1 from ${linkTable} tgt
@@ -142,7 +142,7 @@ async function repointLinks(
 	addToMergeSummary(
 		summary,
 		table,
-		await tx.execute(sql`
+		await tx.execute<never>(sql`
 		update ${linkTable} set service_id = ${target} where service_id = ${source}
 	`),
 	);
@@ -189,6 +189,15 @@ export async function mergeServices(
 	await assertNoKpiConflicts(tx, sourceId, targetId);
 
 	const summary: MergeSummary = {};
+
+	// Where both services are on the same report, the source's membership is dropped as a duplicate;
+	// keep its "important" mark on the target's.
+	await tx.execute(sql`
+		update country_report_services tgt set is_important = true
+		from country_report_services src
+		where src.service_id = ${sourceId} and src.is_important
+			and tgt.service_id = ${targetId} and tgt.country_report_id = src.country_report_id
+	`);
 
 	for (const { table, columns } of linkTables) {
 		await repointLinks(tx, table, columns, sourceId, targetId, summary);

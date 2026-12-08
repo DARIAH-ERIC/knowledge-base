@@ -1,4 +1,5 @@
 import type { ImageCaptionMode } from "@dariah-eric/database/image-captions";
+import { stripQuoteAuthorImageUrls } from "@dariah-eric/database/quote-authors";
 import type { JSONContent } from "@tiptap/core";
 
 import type { ContentBlockInput } from "@/lib/content-block-input";
@@ -10,6 +11,20 @@ const imageLayouts = new Set<ImageLayout>(["default", "wide", "full", "float-sta
 
 function normalizeImageLayout(value: unknown): ImageLayout {
 	return imageLayouts.has(value as ImageLayout) ? (value as ImageLayout) : "default";
+}
+
+/** Mirrors `embedLayoutEnum` in `@dariah-eric/database`. */
+type EmbedLayout = "default" | "wide" | "full";
+
+function normalizeEmbedLayout(value: unknown): EmbedLayout {
+	return value === "wide" || value === "full" ? value : "default";
+}
+
+/** Mirrors `embedAspectRatioEnum` in `@dariah-eric/database`. */
+type EmbedAspectRatio = "16:9" | "4:3" | "1:1" | "3:4";
+
+function normalizeEmbedAspectRatio(value: unknown): EmbedAspectRatio {
+	return value === "4:3" || value === "1:1" || value === "3:4" ? value : "16:9";
 }
 
 /** Mirrors `galleryLayoutEnum` in `@dariah-eric/database`. */
@@ -50,7 +65,13 @@ interface ImageBlock {
 
 interface EmbedBlock {
 	type: "embed";
-	content?: { url?: string; title?: string; caption?: JSONContent | null };
+	content?: {
+		url?: string;
+		title?: string;
+		caption?: JSONContent | null;
+		layout?: EmbedLayout;
+		aspectRatio?: EmbedAspectRatio;
+	};
 }
 
 interface CalloutBlock {
@@ -201,6 +222,8 @@ function mergeBlocksToNodes(blocks: Array<MergeableBlock>): Array<JSONContent> {
 					url: block.content?.url ?? null,
 					title: block.content?.title ?? null,
 					caption: block.content?.caption ?? null,
+					layout: normalizeEmbedLayout(block.content?.layout),
+					aspectRatio: normalizeEmbedAspectRatio(block.content?.aspectRatio),
 				},
 			});
 		} else if (block.type === "accordion") {
@@ -273,7 +296,9 @@ function splitNodesToBlocks(nodes: Array<JSONContent>): Array<ContentBlockInput>
 		blocks.push({
 			id: crypto.randomUUID(),
 			type: "rich_text",
-			content: { type: "doc", content: richTextRun },
+			// A quote author's picture url was signed for this session (see `getEntityContentBlocks`);
+			// only its key is stored.
+			content: stripQuoteAuthorImageUrls({ type: "doc", content: richTextRun }),
 		});
 		richTextRun = [];
 	}
@@ -363,6 +388,8 @@ function splitNodesToBlocks(nodes: Array<JSONContent>): Array<ContentBlockInput>
 					url: (node.attrs?.url as string | null | undefined) ?? undefined,
 					title: (node.attrs?.title as string | null | undefined) ?? undefined,
 					caption: (node.attrs?.caption as JSONContent | null | undefined) ?? undefined,
+					layout: normalizeEmbedLayout(node.attrs?.layout),
+					aspectRatio: normalizeEmbedAspectRatio(node.attrs?.aspectRatio),
 				},
 			});
 		} else if (node.type === "calloutBlock") {

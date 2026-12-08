@@ -8,7 +8,7 @@ import {
 } from "@/lib/data/country-report-institutions";
 import { publishedEntityVersionWhere } from "@/lib/data/current-entity-version";
 import type { OrganisationalUnitType } from "@/lib/data/organisational-units";
-import { db } from "@/lib/db";
+import { type Database, type Transaction, db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { alias, and, count, eq, inArray, sql } from "@/lib/db/sql";
 
@@ -304,6 +304,8 @@ export async function getReverseUnitRelations(
 			unitName: schema.organisationalUnits.name,
 			unitSlug: schema.entities.slug,
 			unitType: schema.organisationalUnitTypes.type,
+			/** Never published: the unit does not appear on the website yet. */
+			unitIsDraft: sql<boolean>`${ownerUnitDocumentLifecycle.publishedId} IS NULL`,
 			description: schema.organisationalUnitsRelations.description,
 		})
 		.from(schema.organisationalUnitsRelations)
@@ -425,6 +427,8 @@ export async function getEricInstitutionsForCountry(countryDocumentId: string) {
 			institutionName: schema.organisationalUnits.name,
 			institutionSlug: schema.entities.slug,
 			institutionType: schema.organisationalUnitTypes.type,
+			/** Never published: the institution does not appear on the website yet. */
+			institutionIsDraft: sql<boolean>`${institutionLifecycle.publishedId} IS NULL`,
 			statusId: ericStatus.id,
 			statusType: ericStatus.status,
 			duration: ericRelations.duration,
@@ -480,8 +484,10 @@ export { sortCountryReportInstitutionRepresentationTypes };
  * `dariah-eu` slug _and_ `eric` type — we deliberately do not assume a single `eric`-typed unit.
  * Returns `null` if it is absent.
  */
-export async function getDariahEricDocumentId(): Promise<string | null> {
-	const unit = await db.query.organisationalUnits.findFirst({
+export async function getDariahEricDocumentId(
+	queryDb: Database | Transaction = db,
+): Promise<string | null> {
+	const unit = await queryDb.query.organisationalUnits.findFirst({
 		where: { type: { type: "eric" }, entityVersion: { entity: { slug: dariahEricSlug } } },
 		columns: {},
 		with: { entityVersion: { columns: {}, with: { entity: { columns: { id: true } } } } },
@@ -503,13 +509,16 @@ export interface CurrentPartnerInstitution {
 	name: string;
 	acronym: string | null;
 	slug: string;
+	/** Never published: the institution does not appear on the website yet. */
+	isDraft: boolean;
 }
 
 export async function getCurrentPartnerInstitutions(
 	countryDocumentId: string,
 	year: number,
+	queryDb: Database | Transaction = db,
 ): Promise<Array<CurrentPartnerInstitution>> {
-	const ericDocumentId = await getDariahEricDocumentId();
+	const ericDocumentId = await getDariahEricDocumentId(queryDb);
 	if (ericDocumentId == null) {
 		return [];
 	}
@@ -529,13 +538,14 @@ export async function getCurrentPartnerInstitutions(
 		END
 	`;
 
-	const rows = await db
+	const rows = await queryDb
 		.select({
 			institutionDocumentId: ericRelations.unitDocumentId,
 			representationType: ericStatus.status,
 			name: schema.organisationalUnits.name,
 			acronym: schema.organisationalUnits.acronym,
 			slug: schema.entities.slug,
+			isDraft: sql<boolean>`${institutionLifecycle.publishedId} IS NULL`,
 		})
 		.from(ericRelations)
 		.innerJoin(ericStatus, eq(ericStatus.id, ericRelations.status))
@@ -581,6 +591,7 @@ export async function getCurrentPartnerInstitutions(
 				name: row.name,
 				acronym: row.acronym,
 				slug: row.slug,
+				isDraft: row.isDraft,
 			});
 		} else if (!existing.representationTypes.includes(representationType)) {
 			existing.representationTypes.push(representationType);

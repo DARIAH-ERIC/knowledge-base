@@ -78,6 +78,8 @@ import {
 import {
 	type ButtonLinkVariant,
 	type CalloutIntent,
+	type EmbedAspectRatio,
+	type EmbedLayout,
 	type GalleryItemAttrs,
 	type GalleryLayout,
 	type ImageCaptionMode,
@@ -86,6 +88,8 @@ import {
 	captionFromElementText,
 	normalizeButtonLinkVariant,
 	normalizeCalloutIntent,
+	normalizeEmbedAspectRatio,
+	normalizeEmbedLayout,
 	normalizeGalleryItems,
 	normalizeGalleryLayout,
 	normalizeImageLayout,
@@ -100,7 +104,14 @@ import { FootnotePasteGuard } from "@/lib/rich-text-footnote";
 import { FootnoteNode, inlineFootnoteExtensions } from "@/lib/rich-text-footnote-node";
 import { HeadingWithoutBold } from "@/lib/rich-text-heading";
 import { PastedImageGuard, parsePastedImage } from "@/lib/rich-text-image-paste";
+import { MediaPasteGuard, mediaGroup } from "@/lib/rich-text-media-placement";
+import { blockPanelFooterClassName, useContainerDraggable } from "@/lib/rich-text-node-chrome";
 import { PastedContentNormalizer } from "@/lib/rich-text-paste-normalize";
+import {
+	QuoteHostContext,
+	QuoteNode,
+	type QuotePersonPickerRenderer,
+} from "@/lib/rich-text-quote-node";
 import {
 	type SlashCommandHandlers,
 	SlashCommandMenu,
@@ -109,6 +120,7 @@ import {
 import { RichTextEditorToolbarButton } from "@/lib/rich-text-toolbar-button";
 import { ToggleGroup, ToggleGroupItem } from "@/lib/toggle-group";
 import { Tooltip, TooltipContent } from "@/lib/tooltip";
+import { useFormReset } from "@/lib/use-form-reset";
 
 type RichTextSize = "sm" | "md" | "lg";
 
@@ -180,6 +192,11 @@ interface RichTextEditorProps {
 	renderLinkTargetSummary?: (
 		target: { kind: "asset"; assetKey: string } | { kind: "entity"; entityId: string },
 	) => ReactNode;
+	/**
+	 * Picker a quote's attribution panel opens, to credit a person in the knowledge base rather than
+	 * a typed-in name. Without one, quotes can still be attributed by name.
+	 */
+	renderPersonPicker?: QuotePersonPickerRenderer;
 }
 
 export type InsertImage = (
@@ -298,14 +315,6 @@ function BlockNodeSurface({
 	);
 }
 
-/**
- * Footer of a block edit panel. Its buttons act on the block as a whole rather than on the setting
- * directly above them, so they sit below a rule which spans the full panel — the panel's own `p-4`
- * is reversed out and then reapplied.
- */
-const blockPanelFooterClassName =
-	"-ms-4 -me-4 mbs-1 flex items-center gap-x-2 border-bs border-border px-4 pbs-3";
-
 function getEmbedUrl(url: string): string {
 	const watchMatch = /youtube\.com\/watch\?.*?v=([\w-]+)/.exec(url);
 	if (watchMatch != null) {
@@ -363,6 +372,20 @@ interface EmbedNodeViewProps extends NodeViewProps {
 	hasFootnotes?: boolean;
 }
 
+/** The frame's shape in the editor preview, so the author sees the ratio they picked. */
+const embedAspectRatioClassName: Record<EmbedAspectRatio, string> = {
+	"16:9": "aspect-video",
+	"4:3": "aspect-[4/3]",
+	"1:1": "aspect-square",
+	"3:4": "aspect-[3/4]",
+};
+
+const embedLayoutLabel: Record<EmbedLayout, string> = {
+	default: "Default",
+	wide: "Wide",
+	full: "Full width",
+};
+
 function EmbedNodeView({
 	editor,
 	getPos,
@@ -375,11 +398,15 @@ function EmbedNodeView({
 	const url = node.attrs.url as string | null;
 	const title = node.attrs.title as string | null;
 	const caption = node.attrs.caption as JSONContent | null;
+	const layout = normalizeEmbedLayout(node.attrs.layout);
+	const aspectRatio = normalizeEmbedAspectRatio(node.attrs.aspectRatio);
 
 	const [isEditing, setIsEditing] = useState(url == null && editor.isEditable);
 	const [urlInput, setUrlInput] = useState(url ?? "");
 	const [titleInput, setTitleInput] = useState(title ?? "");
 	const [captionJson, setCaptionJson] = useState<JSONContent | null>(caption);
+	const [layoutInput, setLayoutInput] = useState<EmbedLayout>(layout);
+	const [aspectRatioInput, setAspectRatioInput] = useState<EmbedAspectRatio>(aspectRatio);
 
 	function handleApply() {
 		if (!urlInput.trim() || !titleInput.trim()) {
@@ -389,6 +416,8 @@ function EmbedNodeView({
 			url: urlInput.trim(),
 			title: titleInput.trim(),
 			caption: isEmptyRichTextDocument(captionJson) ? null : captionJson,
+			layout: layoutInput,
+			aspectRatio: aspectRatioInput,
 		});
 		setIsEditing(false);
 	}
@@ -402,6 +431,8 @@ function EmbedNodeView({
 		setUrlInput(url ?? "");
 		setTitleInput(title ?? "");
 		setCaptionJson(caption);
+		setLayoutInput(layout);
+		setAspectRatioInput(aspectRatio);
 	}
 
 	function selectNode() {
@@ -464,6 +495,47 @@ function EmbedNodeView({
 								onChange={setCaptionJson}
 							/>
 						</div>
+						<div className="flex flex-col gap-y-1">
+							<span className="text-sm/6 font-medium">{"Layout"}</span>
+							<ToggleGroup
+								aria-label="Layout"
+								className="[--toggle-focused-bg:var(--color-muted)] [--toggle-hover-bg:var(--color-muted)] [--toggle-selected-bg:var(--color-secondary)] [--toggle-selected-fg:var(--color-secondary-fg)]"
+								disallowEmptySelection={true}
+								onSelectionChange={(keys) => {
+									const nextLayout = [...keys][0] as EmbedLayout | undefined;
+									if (nextLayout != null) {
+										setLayoutInput(nextLayout);
+									}
+								}}
+								selectedKeys={[layoutInput]}
+								size="sm"
+							>
+								<ToggleGroupItem id="default">{embedLayoutLabel.default}</ToggleGroupItem>
+								<ToggleGroupItem id="wide">{embedLayoutLabel.wide}</ToggleGroupItem>
+								<ToggleGroupItem id="full">{embedLayoutLabel.full}</ToggleGroupItem>
+							</ToggleGroup>
+						</div>
+						<div className="flex flex-col gap-y-1">
+							<span className="text-sm/6 font-medium">{"Aspect ratio"}</span>
+							<ToggleGroup
+								aria-label="Aspect ratio"
+								className="[--toggle-focused-bg:var(--color-muted)] [--toggle-hover-bg:var(--color-muted)] [--toggle-selected-bg:var(--color-secondary)] [--toggle-selected-fg:var(--color-secondary-fg)]"
+								disallowEmptySelection={true}
+								onSelectionChange={(keys) => {
+									const nextAspectRatio = [...keys][0] as EmbedAspectRatio | undefined;
+									if (nextAspectRatio != null) {
+										setAspectRatioInput(nextAspectRatio);
+									}
+								}}
+								selectedKeys={[aspectRatioInput]}
+								size="sm"
+							>
+								<ToggleGroupItem id="16:9">{"16:9 (video)"}</ToggleGroupItem>
+								<ToggleGroupItem id="4:3">{"4:3"}</ToggleGroupItem>
+								<ToggleGroupItem id="1:1">{"1:1 (square)"}</ToggleGroupItem>
+								<ToggleGroupItem id="3:4">{"3:4 (portrait)"}</ToggleGroupItem>
+							</ToggleGroup>
+						</div>
 						<div className={blockPanelFooterClassName}>
 							<Button
 								intent="primary"
@@ -495,7 +567,7 @@ function EmbedNodeView({
 				) : (
 					<div>
 						{url != null && embedUrl != null && (
-							<div className="aspect-video inline-full">
+							<div className={cn(embedAspectRatioClassName[aspectRatio], "inline-full")}>
 								<iframe
 									allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 									allowFullScreen={true}
@@ -511,6 +583,9 @@ function EmbedNodeView({
 						{editor.isEditable ? (
 							<div className="flex items-center justify-between gap-x-2 border-bs border-border px-4 py-2">
 								<span className="truncate text-xs text-muted-fg min-inline-0">{url}</span>
+								<span className="shrink-0 text-xs text-muted-fg">
+									{`${embedLayoutLabel[layout]} · ${aspectRatio}`}
+								</span>
 								<div className="flex shrink-0 gap-x-1">
 									<button
 										aria-label="Edit embed"
@@ -520,6 +595,8 @@ function EmbedNodeView({
 											setUrlInput(url ?? "");
 											setTitleInput(title ?? "");
 											setCaptionJson(caption);
+											setLayoutInput(layout);
+											setAspectRatioInput(aspectRatio);
 											setIsEditing(true);
 										}}
 										type="button"
@@ -561,7 +638,8 @@ function EmbedNodeView({
 function createEmbedNode(hasFootnotes = false): Node {
 	return Node.create({
 		name: "embedBlock",
-		group: "block",
+		// `media`, not `block`: see {@link DocumentWithContainers}.
+		group: mediaGroup,
 		atom: true,
 		draggable: true,
 		selectable: true,
@@ -571,6 +649,8 @@ function createEmbedNode(hasFootnotes = false): Node {
 				url: { default: null },
 				title: { default: null },
 				caption: { default: null },
+				layout: { default: "default" },
+				aspectRatio: { default: "16:9" },
 			};
 		},
 
@@ -584,6 +664,8 @@ function createEmbedNode(hasFootnotes = false): Node {
 							url: el.dataset.url,
 							title: el.dataset.title,
 							caption: parseCaptionAttr(el.dataset.caption),
+							layout: normalizeEmbedLayout(el.dataset.layout),
+							aspectRatio: normalizeEmbedAspectRatio(el.dataset.aspectRatio),
 						};
 					},
 				},
@@ -598,6 +680,8 @@ function createEmbedNode(hasFootnotes = false): Node {
 					"data-url": node.attrs.url as string | null,
 					"data-title": node.attrs.title as string | null,
 					"data-caption": serializeCaptionAttr(node.attrs.caption as JSONContent | null),
+					"data-layout": normalizeEmbedLayout(node.attrs.layout),
+					"data-aspect-ratio": normalizeEmbedAspectRatio(node.attrs.aspectRatio),
 				},
 			];
 		},
@@ -608,37 +692,6 @@ function createEmbedNode(hasFootnotes = false): Node {
 			));
 		},
 	});
-}
-
-/**
- * Marks a container node's DOM as draggable, and hands back the ref to put on its
- * `NodeViewWrapper`.
- *
- * ProseMirror sets `draggable` itself only for nodes with no content hole (see `NodeViewDesc`), so
- * a container — whose body is editable prose — never gets it. Without the attribute the browser
- * fires no `dragstart`, tiptap's `data-drag-handle` handling never runs, and the block cannot be
- * moved at all. The same reason `BlockNodeSurface` sets it for the atoms it wraps.
- *
- * Cleared while the node is not draggable — a read-only editor, or a settings panel the author is
- * filling in — so a drag can never start from a form.
- */
-function useContainerDraggable(isDraggable: boolean): RefObject<HTMLDivElement | null> {
-	const wrapperRef = useRef<HTMLDivElement>(null);
-
-	useLayoutEffect(() => {
-		const nodeViewContainer = wrapperRef.current?.parentElement;
-		if (nodeViewContainer == null) {
-			return;
-		}
-
-		if (isDraggable) {
-			nodeViewContainer.setAttribute("draggable", "true");
-		} else {
-			nodeViewContainer.removeAttribute("draggable");
-		}
-	}, [isDraggable]);
-
-	return wrapperRef;
 }
 
 /**
@@ -823,7 +876,8 @@ export const CalloutNode = Node.create({
 	// of that group is what makes a callout inside a callout — or inside an accordion panel —
 	// impossible in the schema rather than merely discouraged. The document node accepts both groups.
 	group: "container",
-	content: "block+",
+	// Media too: a container's body is split into typed child blocks, just like a document.
+	content: `(block | ${mediaGroup})+`,
 	// `defining` keeps the callout when its content is replaced by a paste; `isolating` stops
 	// backspace at the start of the body from lifting the prose out into the block above.
 	defining: true,
@@ -944,7 +998,8 @@ export const AccordionItemNode = Node.create({
 	name: "accordionItem",
 	// In no group at all: an item is only ever reachable through `accordionBlock`'s content spec, so
 	// it cannot be dropped into a document — or into a callout — on its own.
-	content: "block+",
+	// Media too: a panel's body is split into typed child blocks, just like a document.
+	content: `(block | ${mediaGroup})+`,
 	defining: true,
 	isolating: true,
 	draggable: true,
@@ -1028,17 +1083,28 @@ export const AccordionNode = Node.create({
 });
 
 /**
- * The document, widened to take containers as well as ordinary blocks.
+ * The document, widened to take containers and media as well as ordinary blocks.
  *
  * StarterKit's own `doc` accepts `block+`, and containers are deliberately not in that group (see
  * {@link CalloutNode}) — so without this a callout could not sit at the top level either. Naming
  * both groups here is what draws the line in the schema: containers are legal in a document, and
  * nowhere else.
+ *
+ * Media nodes (`assetImage`, `galleryBlock`, `mediaTextBlock`, `embedBlock`) are kept out of
+ * `block` for the same reason. On save, the document is split into content blocks, and each media
+ * node becomes a typed block with a foreign key to its asset — but only where the splitter looks:
+ * the top level here, and the bodies of callouts and accordion panels. Lists, quotes, table cells
+ * and media-text bodies accept `block` content, so a media node in the `block` group could sit
+ * inside one, where it would stay an editor node inside a `rich_text` block, with no asset
+ * reference the api can resolve. A separate group allowed only in those three places makes that
+ * impossible: an insert from inside a list or blockquote splits it and lands between the halves.
+ * Tables, media-text bodies and quotes with a byline must not be split; see
+ * `rich-text-media-placement` for how inserts and pastes are kept out of them.
  */
 const DocumentWithContainers = Node.create({
 	name: "doc",
 	topNode: true,
-	content: "(block | container)+",
+	content: `(block | ${mediaGroup} | container)+`,
 });
 
 /**
@@ -1714,7 +1780,8 @@ function createAssetImageNode(
 ): Node {
 	return Node.create({
 		name: "assetImage",
-		group: "block",
+		// `media`, not `block`: see {@link DocumentWithContainers}.
+		group: mediaGroup,
 		atom: true,
 		draggable: true,
 		selectable: true,
@@ -2034,7 +2101,8 @@ function createMediaTextNode(
 ): Node {
 	return Node.create({
 		name: "mediaTextBlock",
-		group: "block",
+		// `media`, not `block`: see {@link DocumentWithContainers}.
+		group: mediaGroup,
 		// Prose only. The body is a passage bound to the image — a speaker bio, typically — so
 		// excluding headings keeps the document outline meaningful and makes a heading nested inside
 		// a media block impossible by construction rather than something the toolbar has to police.
@@ -2545,7 +2613,8 @@ function createGalleryNode(
 ): Node {
 	return Node.create({
 		name: "galleryBlock",
-		group: "block",
+		// `media`, not `block`: see {@link DocumentWithContainers}.
+		group: mediaGroup,
 		atom: true,
 		draggable: true,
 		selectable: true,
@@ -2970,6 +3039,7 @@ export function createRichTextExtensions(
 		),
 		createEmbedNode(options?.hasFootnotes),
 		CalloutNode,
+		QuoteNode,
 		LeadInNode,
 		AccordionNode,
 		AccordionItemNode,
@@ -2998,6 +3068,7 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 		renderDocumentPicker,
 		renderEntityPicker,
 		renderLinkTargetSummary,
+		renderPersonPicker,
 	} = props;
 
 	const t = useExtracted("ui");
@@ -3005,6 +3076,10 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 	const initialContent = useMemo(() => normalizeInitialContent(content), [content]);
 
 	const slashCommandHandlersRef = useRef<SlashCommandHandlers | null>(null);
+
+	const quoteHost = useMemo(() => {
+		return { renderImagePicker, renderPersonPicker };
+	}, [renderImagePicker, renderPersonPicker]);
 
 	/**
 	 * Whether this field takes footnotes at all — the same opt-in that puts the action in the toolbar
@@ -3025,6 +3100,7 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 			// A placeholder is only useful where its panel can open a picker to fill it.
 			PastedImageGuard.configure({ withPlaceholders: renderImagePicker != null }),
 			PastedContentNormalizer,
+			MediaPasteGuard,
 		],
 		[renderImagePicker, renderAssetMetadata, isEditable, hasFootnotes, slashCommandHandlersRef],
 	);
@@ -3181,6 +3257,17 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 				: null;
 
 	const [editorJson, setEditorJson] = useState<JSONContent | undefined>(initialContent);
+
+	const fieldRef = useRef<HTMLDivElement | null>(null);
+
+	/** A form reset restores the content at mount, as it does for react-aria fields. */
+	useFormReset(fieldRef, initialContent, (content) => {
+		editor?.commands.setContent(content ?? "", { emitUpdate: false });
+		setEditorJson(content);
+		if (editor != null) {
+			onChange?.(editor.getJSON());
+		}
+	});
 
 	/**
 	 * The document's notes, in the order their markers are numbered in. Shown as a list under the
@@ -3404,6 +3491,7 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 
 	return (
 		<div
+			ref={fieldRef}
 			className={twMerge("relative overflow-clip rounded-lg border border-input bg-bg", className)}
 		>
 			{isEditable ? (
@@ -3723,7 +3811,9 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 					value={JSON.stringify(editorJson ?? { type: "doc", content: [] })}
 				/>
 			)}
-			<EditorContent editor={editor} />
+			<QuoteHostContext value={quoteHost}>
+				<EditorContent editor={editor} />
+			</QuoteHostContext>
 			{footnotes.length > 0 ? (
 				<div className="border-bs border-border bg-muted/40 px-4 py-3">
 					<h3 className="text-xs font-medium tracking-wide text-muted-fg uppercase">

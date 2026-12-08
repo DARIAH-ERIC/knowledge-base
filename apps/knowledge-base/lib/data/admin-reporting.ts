@@ -6,7 +6,10 @@ import * as schema from "@dariah-eric/database/schema";
 import { forbidden } from "next/navigation";
 
 import { hasDariahCommissionedEvent } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/calculate-operational-cost";
-import { publishedEntityVersionWhere } from "@/lib/data/current-entity-version";
+import {
+	getReportingCountries,
+	getReportingWorkingGroups,
+} from "@/lib/data/reporting-campaign-readiness";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import {
@@ -21,6 +24,7 @@ import {
 	desc,
 	eq,
 	inArray,
+	notExists,
 	sql,
 } from "@/lib/db/sql";
 import type { ListSortDirection } from "@/lib/server/list-search-params";
@@ -257,30 +261,34 @@ export async function getCountryReportForAdmin(currentUser: Pick<User, "role">, 
 	return { ...report, country: report.country };
 }
 
+/**
+ * The open campaigns, each with the countries that report for its year but have no report in it
+ * yet. Launching a campaign creates these reports; this covers relations entered afterwards.
+ */
 export async function getCountryReportCreateDataForAdmin(currentUser: Pick<User, "role">) {
 	assertAdminUser(currentUser);
 
-	const [campaigns, countries] = await Promise.all([
-		db.query.reportingCampaigns.findMany({
-			where: { status: "open" },
-			orderBy: { year: "desc" },
-			columns: { id: true, year: true },
-		}),
-		db
-			// reports are keyed by document id; return the country's document id.
-			.select({ id: schema.entityVersions.entityId, name: schema.organisationalUnits.name })
-			.from(schema.organisationalUnits)
-			.innerJoin(schema.entityVersions, eq(schema.organisationalUnits.id, schema.entityVersions.id))
-			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
-			.innerJoin(
-				schema.organisationalUnitTypes,
-				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
-			)
-			.where(and(publishedEntityVersionWhere(), eq(schema.organisationalUnitTypes.type, "country")))
-			.orderBy(schema.organisationalUnits.name),
-	]);
+	const campaigns = await db.query.reportingCampaigns.findMany({
+		where: { status: "open" },
+		orderBy: { year: "desc" },
+		columns: { id: true, year: true },
+		with: { countryReports: { columns: { countryDocumentId: true } } },
+	});
 
-	return { campaigns, countries };
+	return {
+		campaigns: await Promise.all(
+			campaigns.map(async (campaign) => {
+				const reported = new Set(campaign.countryReports.map((report) => report.countryDocumentId));
+				const countries = await getReportingCountries(campaign.year);
+
+				return {
+					id: campaign.id,
+					year: campaign.year,
+					countries: countries.filter((country) => !reported.has(country.id)),
+				};
+			}),
+		),
+	};
 }
 
 export async function getWorkingGroupReportsForAdmin(
@@ -389,35 +397,53 @@ export async function getWorkingGroupReportForAdmin(currentUser: Pick<User, "rol
 	return { ...report, workingGroup: report.workingGroup };
 }
 
+/**
+ * The open campaigns, each with the working groups that report for its year but have no report in
+ * it yet. Launching a campaign creates these reports; this covers relations entered afterwards.
+ */
 export async function getWorkingGroupReportCreateDataForAdmin(currentUser: Pick<User, "role">) {
 	assertAdminUser(currentUser);
 
-	const [campaigns, workingGroups] = await Promise.all([
-		db.query.reportingCampaigns.findMany({
-			where: { status: "open" },
-			orderBy: { year: "desc" },
-			columns: { id: true, year: true },
-		}),
-		db
-			// reports are keyed by document id; return the working group's document id.
-			.select({ id: schema.entityVersions.entityId, name: schema.organisationalUnits.name })
-			.from(schema.organisationalUnits)
-			.innerJoin(schema.entityVersions, eq(schema.organisationalUnits.id, schema.entityVersions.id))
-			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
-			.innerJoin(
-				schema.organisationalUnitTypes,
-				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
-			)
-			.where(
-				and(
-					publishedEntityVersionWhere(),
-					eq(schema.organisationalUnitTypes.type, "working_group"),
-				),
-			)
-			.orderBy(schema.organisationalUnits.name),
-	]);
+	const campaigns = await db.query.reportingCampaigns.findMany({
+		where: { status: "open" },
+		orderBy: { year: "desc" },
+		columns: { id: true, year: true },
+		with: { workingGroupReports: { columns: { workingGroupDocumentId: true } } },
+	});
 
-	return { campaigns, workingGroups };
+	return {
+		campaigns: await Promise.all(
+			campaigns.map(async (campaign) => {
+				const reported = new Set(
+					campaign.workingGroupReports.map((report) => report.workingGroupDocumentId),
+				);
+				const workingGroups = await getReportingWorkingGroups(campaign.year);
+
+				return {
+					id: campaign.id,
+					year: campaign.year,
+					workingGroups: workingGroups.filter((workingGroup) => !reported.has(workingGroup.id)),
+				};
+			}),
+		),
+	};
+}
+
+/**
+ * Suggests the year for a new campaign: the year after the latest existing campaign, or the current
+ * year when there are none yet.
+ */
+export async function getReportingCampaignCreateDataForAdmin(currentUser: Pick<User, "role">) {
+	assertAdminUser(currentUser);
+
+	const latest = await db.query.reportingCampaigns.findFirst({
+		orderBy: { year: "desc" },
+		columns: { year: true },
+	});
+
+	const defaultYear = latest != null ? latest.year + 1 : new Date().getFullYear();
+
+	return { defaultYear };
 }
 
 export async function getReportingCampaignsForAdmin(
@@ -1304,6 +1330,168 @@ export async function getReportingSocialMediaKpisForAdmin(
 	};
 }
 
+export type ReportingRemovedServicesSort = "campaignYear" | "country" | "service";
+
+interface GetReportingRemovedServicesParams
+	extends GetReportingListParams, ReportingStatisticsFilters {
+	dir?: ListSortDirection;
+	sort?: ReportingRemovedServicesSort;
+}
+
+export interface ReportingRemovedServiceRow {
+	id: string;
+	/** The campaign year whose report no longer lists the service. */
+	campaignYear: number;
+	countryName: string;
+	serviceId: string;
+	/** Internal services have no SSHOC marketplace id, and live under a separate admin screen. */
+	serviceIsInternal: boolean;
+	serviceName: string;
+	/** The service's current status — a non-live service is not carried over into a new report. */
+	serviceStatus: string;
+	serviceType: string;
+	/** Status of the campaign-year report the service is missing from. */
+	status: string;
+}
+
+export interface ReportingRemovedServicesData {
+	data: Array<ReportingRemovedServiceRow>;
+	total: number;
+}
+
+/**
+ * Services a country listed in its previous year's report but no longer lists in the following
+ * year's report, one row per (country, campaign year, service).
+ *
+ * "Previous year" is `year - 1`, matching how a new report seeds its services from last year's (see
+ * `createCountryReport`). A service only counts as removed once the later report exists — a country
+ * that has not started its report yet has removed nothing. The shared filters apply to the later
+ * report: the campaign year is the year the service went missing, the status that report's status.
+ */
+export async function getReportingRemovedServicesForAdmin(
+	currentUser: Pick<User, "role">,
+	params: Readonly<GetReportingRemovedServicesParams>,
+): Promise<ReportingRemovedServicesData> {
+	assertAdminUser(currentUser);
+
+	const {
+		campaignYear,
+		countryName,
+		dir = "desc",
+		limit,
+		offset,
+		q,
+		sort = "campaignYear",
+		status,
+	} = params;
+
+	const countryLifecycle = alias(schema.documentLifecycle, "country_document_lifecycle");
+	const previousReports = alias(schema.countryReports, "previous_country_reports");
+	const previousCampaigns = alias(schema.reportingCampaigns, "previous_reporting_campaigns");
+	const currentMemberships = alias(schema.countryReportServices, "current_country_report_services");
+
+	/**
+	 * Starts from the previous year's memberships and pairs each with the same country's report for
+	 * the following campaign year. The unaliased `countryReports`/`reportingCampaigns` are that later
+	 * report, so the shared filters and sort read from it directly.
+	 */
+	function withJoins<TQuery extends PgSelect>(query: TQuery) {
+		return query
+			.innerJoin(
+				previousReports,
+				eq(previousReports.id, schema.countryReportServices.countryReportId),
+			)
+			.innerJoin(previousCampaigns, eq(previousCampaigns.id, previousReports.campaignId))
+			.innerJoin(
+				schema.reportingCampaigns,
+				eq(schema.reportingCampaigns.year, sql`${previousCampaigns.year} + 1`),
+			)
+			.innerJoin(
+				schema.countryReports,
+				and(
+					eq(schema.countryReports.campaignId, schema.reportingCampaigns.id),
+					eq(schema.countryReports.countryDocumentId, previousReports.countryDocumentId),
+				),
+			)
+			.innerJoin(
+				countryLifecycle,
+				eq(countryLifecycle.documentId, schema.countryReports.countryDocumentId),
+			)
+			.innerJoin(
+				schema.organisationalUnits,
+				joinLatestEditableVersion(
+					schema.organisationalUnits.id,
+					countryLifecycle.publishedId,
+					countryLifecycle.draftId,
+				),
+			)
+			.innerJoin(schema.services, eq(schema.services.id, schema.countryReportServices.serviceId))
+			.innerJoin(schema.serviceTypes, eq(schema.serviceTypes.id, schema.services.typeId))
+			.innerJoin(schema.serviceStatuses, eq(schema.serviceStatuses.id, schema.services.statusId));
+	}
+
+	const where = and(
+		notExists(
+			db
+				.select({ id: currentMemberships.id })
+				.from(currentMemberships)
+				.where(
+					and(
+						eq(currentMemberships.countryReportId, schema.countryReports.id),
+						eq(currentMemberships.serviceId, schema.countryReportServices.serviceId),
+					),
+				),
+		),
+		campaignYear != null ? eq(schema.reportingCampaigns.year, campaignYear) : undefined,
+		countryName != null && countryName !== ""
+			? eq(schema.organisationalUnits.name, countryName)
+			: undefined,
+		status != null ? eq(schema.countryReports.status, status) : undefined,
+		matchesAllTerms(q, schema.services.name),
+	);
+
+	const direction = dir === "asc" ? asc : desc;
+	const primaryOrderBy = {
+		campaignYear: direction(schema.reportingCampaigns.year),
+		country: direction(schema.organisationalUnits.name),
+		service: direction(schema.services.name),
+	}[sort];
+
+	const [data, aggregate] = await Promise.all([
+		withJoins(
+			db
+				.select({
+					// The previous year's membership row, which is unique per (country, year, service).
+					id: schema.countryReportServices.id,
+					campaignYear: schema.reportingCampaigns.year,
+					countryName: schema.organisationalUnits.name,
+					serviceId: schema.services.id,
+					serviceIsInternal: sql<boolean>`${schema.services.sshocMarketplaceId} IS NULL`,
+					serviceName: schema.services.name,
+					serviceStatus: schema.serviceStatuses.status,
+					serviceType: schema.serviceTypes.type,
+					status: schema.countryReports.status,
+				})
+				.from(schema.countryReportServices)
+				.$dynamic(),
+		)
+			.where(where)
+			.orderBy(
+				primaryOrderBy,
+				asc(schema.organisationalUnits.name),
+				asc(schema.services.name),
+				asc(schema.countryReportServices.id),
+			)
+			.limit(limit)
+			.offset(offset),
+		withJoins(db.select({ total: count() }).from(schema.countryReportServices).$dynamic()).where(
+			where,
+		),
+	]);
+
+	return { data, total: aggregate[0]?.total ?? 0 };
+}
+
 export async function getReportingCampaignHeaderForAdmin(
 	currentUser: Pick<User, "role">,
 	id: string,
@@ -1312,7 +1500,7 @@ export async function getReportingCampaignHeaderForAdmin(
 
 	return db.query.reportingCampaigns.findFirst({
 		where: { id },
-		columns: { id: true, year: true },
+		columns: { id: true, year: true, status: true },
 	});
 }
 
@@ -1334,15 +1522,24 @@ export async function getReportingCampaignEventAmountsForAdmin(
 ) {
 	assertAdminUser(currentUser);
 
-	return db.query.reportingCampaigns.findFirst({
+	const campaign = await db.query.reportingCampaigns.findFirst({
 		where: { id },
-		columns: { id: true },
-		with: {
-			eventAmounts: {
-				columns: { eventType: true, amount: true },
-			},
-		},
+		columns: { id: true, status: true, year: true },
+		with: { eventAmounts: { columns: { eventType: true, amount: true } } },
 	});
+
+	if (campaign == null) {
+		return undefined;
+	}
+
+	const previous = await db.query.reportingCampaigns.findFirst({
+		where: { year: { lt: campaign.year } },
+		orderBy: { year: "desc" },
+		columns: { year: true },
+		with: { eventAmounts: { columns: { eventType: true, amount: true } } },
+	});
+
+	return { ...campaign, previous: previous ?? null };
 }
 
 export async function getReportingCampaignCountryThresholdsForAdmin(
@@ -1351,31 +1548,25 @@ export async function getReportingCampaignCountryThresholdsForAdmin(
 ) {
 	assertAdminUser(currentUser);
 
-	const [campaign, countries] = await Promise.all([
-		db.query.reportingCampaigns.findFirst({
-			where: { id },
-			columns: { id: true },
-			with: {
-				countryThresholds: {
-					columns: { countryDocumentId: true, amount: true },
-				},
-			},
-		}),
-		db
-			// thresholds are keyed by country document id; return the document id.
-			.select({ id: schema.entityVersions.entityId, name: schema.organisationalUnits.name })
-			.from(schema.organisationalUnits)
-			.innerJoin(schema.entityVersions, eq(schema.organisationalUnits.id, schema.entityVersions.id))
-			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
-			.innerJoin(
-				schema.organisationalUnitTypes,
-				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
-			)
-			.where(and(publishedEntityVersionWhere(), eq(schema.organisationalUnitTypes.type, "country")))
-			.orderBy(schema.organisationalUnits.name),
-	]);
+	const campaign = await db.query.reportingCampaigns.findFirst({
+		where: { id },
+		columns: { id: true, status: true, year: true },
+		with: { countryThresholds: { columns: { countryDocumentId: true, amount: true } } },
+	});
+	// Thresholds are needed for every country that files a report for the campaign year.
+	const countries = campaign != null ? await getReportingCountries(campaign.year) : [];
 
-	return { campaign, countries };
+	const previous =
+		campaign != null
+			? await db.query.reportingCampaigns.findFirst({
+					where: { year: { lt: campaign.year } },
+					orderBy: { year: "desc" },
+					columns: { year: true },
+					with: { countryThresholds: { columns: { countryDocumentId: true, amount: true } } },
+				})
+			: undefined;
+
+	return { campaign, countries, previous: previous ?? null };
 }
 
 export async function getReportingCampaignContributionAmountsForAdmin(
@@ -1384,15 +1575,24 @@ export async function getReportingCampaignContributionAmountsForAdmin(
 ) {
 	assertAdminUser(currentUser);
 
-	return db.query.reportingCampaigns.findFirst({
+	const campaign = await db.query.reportingCampaigns.findFirst({
 		where: { id },
-		columns: { id: true },
-		with: {
-			contributionAmounts: {
-				columns: { roleType: true, amount: true },
-			},
-		},
+		columns: { id: true, status: true, year: true },
+		with: { contributionAmounts: { columns: { roleType: true, amount: true } } },
 	});
+
+	if (campaign == null) {
+		return undefined;
+	}
+
+	const previous = await db.query.reportingCampaigns.findFirst({
+		where: { year: { lt: campaign.year } },
+		orderBy: { year: "desc" },
+		columns: { year: true },
+		with: { contributionAmounts: { columns: { roleType: true, amount: true } } },
+	});
+
+	return { ...campaign, previous: previous ?? null };
 }
 
 export async function getReportingCampaignQuestionsForAdmin(
@@ -1401,9 +1601,9 @@ export async function getReportingCampaignQuestionsForAdmin(
 ) {
 	assertAdminUser(currentUser);
 
-	return db.query.reportingCampaigns.findFirst({
+	const campaign = await db.query.reportingCampaigns.findFirst({
 		where: { id },
-		columns: { id: true },
+		columns: { id: true, status: true, year: true },
 		with: {
 			workingGroupReportQuestions: {
 				columns: { id: true, question: true, position: true },
@@ -1411,6 +1611,24 @@ export async function getReportingCampaignQuestionsForAdmin(
 			},
 		},
 	});
+
+	if (campaign == null) {
+		return undefined;
+	}
+
+	const previous = await db.query.reportingCampaigns.findFirst({
+		where: { year: { lt: campaign.year } },
+		orderBy: { year: "desc" },
+		columns: { year: true },
+		with: {
+			workingGroupReportQuestions: {
+				columns: { id: true, question: true, position: true },
+				orderBy: { position: "asc" },
+			},
+		},
+	});
+
+	return { ...campaign, previous: previous ?? null };
 }
 
 export async function getReportingCampaignServiceSizesForAdmin(
@@ -1419,15 +1637,24 @@ export async function getReportingCampaignServiceSizesForAdmin(
 ) {
 	assertAdminUser(currentUser);
 
-	return db.query.reportingCampaigns.findFirst({
+	const campaign = await db.query.reportingCampaigns.findFirst({
 		where: { id },
-		columns: { id: true },
-		with: {
-			serviceSizes: {
-				columns: { serviceSize: true, visitsThreshold: true, amount: true },
-			},
-		},
+		columns: { id: true, status: true, year: true },
+		with: { serviceSizes: { columns: { serviceSize: true, visitsThreshold: true, amount: true } } },
 	});
+
+	if (campaign == null) {
+		return undefined;
+	}
+
+	const previous = await db.query.reportingCampaigns.findFirst({
+		where: { year: { lt: campaign.year } },
+		orderBy: { year: "desc" },
+		columns: { year: true },
+		with: { serviceSizes: { columns: { serviceSize: true, visitsThreshold: true, amount: true } } },
+	});
+
+	return { ...campaign, previous: previous ?? null };
 }
 
 export async function getReportingCampaignSocialMediaAmountsForAdmin(
@@ -1436,13 +1663,22 @@ export async function getReportingCampaignSocialMediaAmountsForAdmin(
 ) {
 	assertAdminUser(currentUser);
 
-	return db.query.reportingCampaigns.findFirst({
+	const campaign = await db.query.reportingCampaigns.findFirst({
 		where: { id },
-		columns: { id: true },
-		with: {
-			socialMediaAmounts: {
-				columns: { category: true, amount: true },
-			},
-		},
+		columns: { id: true, status: true, year: true },
+		with: { socialMediaAmounts: { columns: { category: true, amount: true } } },
 	});
+
+	if (campaign == null) {
+		return undefined;
+	}
+
+	const previous = await db.query.reportingCampaigns.findFirst({
+		where: { year: { lt: campaign.year } },
+		orderBy: { year: "desc" },
+		columns: { year: true },
+		with: { socialMediaAmounts: { columns: { category: true, amount: true } } },
+	});
+
+	return { ...campaign, previous: previous ?? null };
 }
