@@ -16,6 +16,7 @@ const admin = createSearchAdminService({
 		resources: env.TYPESENSE_RESOURCE_COLLECTION_NAME,
 		website: env.TYPESENSE_WEBSITE_COLLECTION_NAME,
 	},
+	serviceId: env.APP_SERVICE_ID,
 });
 
 async function main() {
