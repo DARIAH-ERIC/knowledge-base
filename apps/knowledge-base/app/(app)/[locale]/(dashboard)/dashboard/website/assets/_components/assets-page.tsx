@@ -162,7 +162,7 @@ export function AssetsPage(props: Readonly<AssetsPageProps>): ReactNode {
 					</p>
 				</div>
 			) : layout === "grid" ? (
-				<ul className="grid grid-cols-[repeat(auto-fill,minmax(min(12rem,100%),1fr))] content-start gap-4">
+				<ul className="mbs-(--layout-padding) grid grid-cols-[repeat(auto-fill,minmax(min(12rem,100%),1fr))] content-start gap-4">
 					{assets.items.map((asset) => {
 						const prefix = asset.key.split("/")[0] ?? "";
 						/** Kept to one line under the thumbnail, so the grid stays a grid of pictures. */
@@ -210,7 +210,7 @@ export function AssetsPage(props: Readonly<AssetsPageProps>): ReactNode {
 					})}
 				</ul>
 			) : (
-				<ul className="flex flex-col content-start gap-y-3">
+				<ul className="mbs-(--layout-padding) flex flex-col content-start gap-y-3">
 					{assets.items.map((asset) => {
 						const prefix = asset.key.split("/")[0] ?? "";
 						const license = asset.licenseId != null ? licensesById.get(asset.licenseId) : undefined;
