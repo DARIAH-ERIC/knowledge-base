@@ -1,4 +1,4 @@
-import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
+import { CodeBlock } from "@tiptap/extension-code-block";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import {
@@ -7,22 +7,11 @@ import {
 	NodeViewWrapper,
 	ReactNodeViewRenderer,
 } from "@tiptap/react";
-import bash from "highlight.js/lib/languages/bash";
-import css from "highlight.js/lib/languages/css";
-import javascript from "highlight.js/lib/languages/javascript";
-import json from "highlight.js/lib/languages/json";
-import latex from "highlight.js/lib/languages/latex";
-import markdown from "highlight.js/lib/languages/markdown";
-import python from "highlight.js/lib/languages/python";
-import r from "highlight.js/lib/languages/r";
-import sql from "highlight.js/lib/languages/sql";
-import typescript from "highlight.js/lib/languages/typescript";
-import xml from "highlight.js/lib/languages/xml";
-import xquery from "highlight.js/lib/languages/xquery";
-import yaml from "highlight.js/lib/languages/yaml";
-import { createLowlight } from "lowlight";
 import { CheckIcon, ChevronDownIcon, CopyIcon } from "lucide-react";
+import { type Parser, createHighlightPlugin } from "prosemirror-highlight";
+import { createParser } from "prosemirror-highlight/shiki";
 import { type ReactNode, useEffect, useState } from "react";
+import type { HighlighterCore, LanguageInput } from "shiki/core";
 
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/lib/menu";
 
@@ -30,9 +19,8 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/lib/menu"
  * The languages an author can mark a code block as, in the order the picker lists them.
  *
  * The `id` is what is stored in `attrs.language`, and so what the website receives: it names the
- * language, not a highlighter's grammar, so the site is free to highlight with something else (it
- * uses Shiki). SPARQL and Turtle have no highlight.js grammar, so the editor shows them
- * unhighlighted — the label is still worth storing, because the site can do better.
+ * language, not a grammar. Both the editor and the website highlight with Shiki; XQuery has no
+ * Shiki grammar, so it shows unhighlighted, but the label is still worth storing.
  *
  * A block with no language (`null`) is plain text, which is also what a language outside this list
  * becomes: see {@link normalizeCodeBlockLanguage}.
@@ -86,42 +74,95 @@ export function getCodeBlockLanguageLabel(language: CodeBlockLanguage | null): s
 	return codeBlockLanguages.find((entry) => entry.id === language)?.label ?? "Plain text";
 }
 
-const lowlight = createLowlight({
-	bash,
-	css,
-	html: xml,
-	javascript,
-	json,
-	latex,
-	markdown,
-	python,
-	r,
-	sql,
-	typescript,
-	xml,
-	xquery,
-	yaml,
-});
+/**
+ * The Shiki grammar for each language, loaded the first time a block uses it so the editor only
+ * fetches what a document needs. A language missing here (XQuery) is shown as plain text.
+ */
+const shikiGrammars: Partial<
+	Record<CodeBlockLanguage, { name: string; load: () => LanguageInput }>
+> = {
+	bash: { name: "shellscript", load: () => import("shiki/langs/shellscript.mjs") },
+	css: { name: "css", load: () => import("shiki/langs/css.mjs") },
+	html: { name: "html", load: () => import("shiki/langs/html.mjs") },
+	javascript: { name: "javascript", load: () => import("shiki/langs/javascript.mjs") },
+	json: { name: "json", load: () => import("shiki/langs/json.mjs") },
+	latex: { name: "latex", load: () => import("shiki/langs/latex.mjs") },
+	markdown: { name: "markdown", load: () => import("shiki/langs/markdown.mjs") },
+	python: { name: "python", load: () => import("shiki/langs/python.mjs") },
+	r: { name: "r", load: () => import("shiki/langs/r.mjs") },
+	sparql: { name: "sparql", load: () => import("shiki/langs/sparql.mjs") },
+	sql: { name: "sql", load: () => import("shiki/langs/sql.mjs") },
+	turtle: { name: "turtle", load: () => import("shiki/langs/turtle.mjs") },
+	typescript: { name: "typescript", load: () => import("shiki/langs/typescript.mjs") },
+	xml: { name: "xml", load: () => import("shiki/langs/xml.mjs") },
+	yaml: { name: "yaml", load: () => import("shiki/langs/yaml.mjs") },
+};
+
+const grammarByShikiName = new Map(
+	Object.values(shikiGrammars).map((grammar) => [grammar.name, grammar]),
+);
+
+/** Shiki's built-in grammar-less language: tokens in the theme's foreground colour. */
+const plainText = "text";
 
 /**
- * The lowlight instance handed to the extension, minus its guesswork.
- *
- * For a block whose language it has no grammar for — plain text, SPARQL, Turtle — the extension
- * falls back to `highlightAuto`, which colours the text as whichever registered language it most
- * resembles. A paragraph of prose would come out as Markdown and a SPARQL query as SQL, so those
- * blocks are left unhighlighted instead.
+ * The website uses the same pair, so a block looks in the editor as it will on the page. Light is
+ * the default; the `.shiki` rules in the stylesheet switch to dark with the colour scheme.
  */
-const lowlightWithoutAutoDetection = {
-	highlight: lowlight.highlight,
-	listLanguages: lowlight.listLanguages,
-	registered: lowlight.registered,
-	highlightAuto(value: string) {
-		return {
-			type: "root",
-			children: [{ type: "text", value }],
-			data: { language: undefined, relevance: 0 },
-		};
-	},
+const shikiThemes = { light: "github-light", dark: "github-dark" } as const;
+
+let highlighter: HighlighterCore | null = null;
+let highlighterLoading: Promise<void> | null = null;
+let parseWithShiki: Parser | null = null;
+const grammarsLoading = new Map<string, Promise<void>>();
+const grammarsFailed = new Set<string>();
+
+async function loadHighlighter(): Promise<void> {
+	const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
+		import("shiki/core"),
+		import("shiki/engine/javascript"),
+	]);
+
+	highlighter = await createHighlighterCore({
+		// The JavaScript engine rather than Oniguruma: no WebAssembly to fetch, and `forgiving` skips
+		// the odd pattern it cannot translate instead of failing the whole grammar.
+		engine: createJavaScriptRegexEngine({ forgiving: true }),
+		langs: [],
+		themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
+	});
+	parseWithShiki = createParser(highlighter, { defaultColor: "light", themes: shikiThemes });
+}
+
+/**
+ * Highlights with Shiki, loading it — and then each grammar — on first use.
+ *
+ * Returning a promise tells the plugin to leave the block unhighlighted for now and try again once
+ * it settles, which is why a failed load is remembered: the block falls back to plain text rather
+ * than retrying forever.
+ */
+const lazyShikiParser: Parser = (options) => {
+	if (highlighter == null || parseWithShiki == null) {
+		highlighterLoading ??= loadHighlighter();
+		return highlighterLoading;
+	}
+
+	let language = options.language ?? plainText;
+	const grammar = grammarByShikiName.get(language);
+
+	if (grammarsFailed.has(language) || grammar == null) {
+		language = plainText;
+	} else if (!highlighter.getLoadedLanguages().includes(language)) {
+		let loading = grammarsLoading.get(language);
+		if (loading == null) {
+			loading = highlighter.loadLanguage(grammar.load()).catch(() => {
+				grammarsFailed.add(language);
+			});
+			grammarsLoading.set(language, loading);
+		}
+		return loading;
+	}
+
+	return parseWithShiki({ ...options, language });
 };
 
 const codeBlockLanguageNormalizerKey = new PluginKey("codeBlockLanguageNormalizer");
@@ -197,14 +238,14 @@ function CodeBlockNodeView({ editor, node, updateAttributes }: Readonly<NodeView
 			    for, so they never cover the first line.
 			*/}
 			<div
-				className="absolute inset-e-2 inset-bs-2 z-10 flex items-center gap-x-1 text-xs text-neutral-300"
+				className="absolute inset-e-2 inset-bs-2 z-10 flex items-center gap-x-1 text-xs text-muted-fg"
 				contentEditable={false}
 			>
 				{editor.isEditable ? (
 					<Menu>
 						<MenuTrigger
 							aria-label={`Code language: ${label}`}
-							className="inline-flex cursor-pointer items-center gap-x-1 rounded-sm px-1.5 py-0.5 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="inline-flex cursor-pointer items-center gap-x-1 rounded-sm px-1.5 py-0.5 hover:bg-fg/10 hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							{label}
 							<ChevronDownIcon className="block-3 inline-3" />
@@ -241,7 +282,7 @@ function CodeBlockNodeView({ editor, node, updateAttributes }: Readonly<NodeView
 				)}
 				<button
 					aria-label={hasCopied ? "Copied" : "Copy code"}
-					className="rounded-sm p-1 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="rounded-sm p-1 hover:bg-fg/10 hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={() => {
 						void copy();
 					}}
@@ -254,7 +295,9 @@ function CodeBlockNodeView({ editor, node, updateAttributes }: Readonly<NodeView
 					)}
 				</button>
 			</div>
-			<pre className="pbs-10!" spellCheck={false}>
+			{/* The block's colours come from the theme, on the node-view container, so the `richtext` dark
+			    `pre` background is dropped here. */}
+			<pre className="my-0! bg-transparent! pbs-10! text-inherit!" spellCheck={false}>
 				<NodeViewContent<"code">
 					as="code"
 					className={language != null ? `language-${language}` : undefined}
@@ -270,19 +313,35 @@ function CodeBlockNodeView({ editor, node, updateAttributes }: Readonly<NodeView
  * Keeps the starter kit's node name and shape — `{ type: "codeBlock", attrs: { language } }`
  * holding plain text — so the code blocks documents already hold (the ` ``` ` input rule has always
  * made them) stay valid. Highlighting is a decoration in the editor and is never stored: the
- * website highlights from the language and the text.
+ * website highlights from the language and the text, with the same Shiki themes.
  *
  * Tab still moves focus rather than indenting: a code block that swallowed Tab would trap a
  * keyboard user inside the editor.
  */
-export const CodeBlockNode = CodeBlockLowlight.extend({
+export const CodeBlockNode = CodeBlock.extend({
 	addNodeView() {
-		return ReactNodeViewRenderer(CodeBlockNodeView);
+		return ReactNodeViewRenderer(CodeBlockNodeView, {
+			// The container, not the wrapper inside it, is what the highlighter's node decoration styles
+			// with the theme's background. Its fallback colours are the same theme's, so a block looks
+			// right before Shiki has loaded too; `shiki` opts it into the dark-scheme rules.
+			className:
+				"shiki my-6 overflow-hidden rounded-md border border-border bg-white text-[#24292e] [--shiki-dark-bg:#24292e] [--shiki-dark:#e1e4e8]",
+		});
 	},
 	addProseMirrorPlugins() {
-		return [...(this.parent?.() ?? []), CodeBlockLanguageNormalizer];
+		return [
+			...(this.parent?.() ?? []),
+			createHighlightPlugin({
+				languageExtractor(node) {
+					const language = normalizeCodeBlockLanguage(node.attrs.language);
+					return (language != null ? shikiGrammars[language]?.name : undefined) ?? plainText;
+				},
+				nodeTypes: [this.name],
+				parser: lazyShikiParser,
+			}),
+			CodeBlockLanguageNormalizer,
+		];
 	},
 }).configure({
 	defaultLanguage: null,
-	lowlight: lowlightWithoutAutoDetection,
 });

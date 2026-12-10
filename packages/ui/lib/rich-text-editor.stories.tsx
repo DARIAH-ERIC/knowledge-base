@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { JSONContent } from "@tiptap/core";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import { RichTextEditor, RichTextRenderer } from "./rich-text-editor";
 
@@ -332,6 +332,17 @@ const codeBlockContent: JSONContent = {
 				},
 			],
 		},
+		{ type: "paragraph", content: [{ type: "text", text: "The query itself:" }] },
+		{
+			type: "codeBlock",
+			attrs: { language: "sparql" },
+			content: [
+				{
+					type: "text",
+					text: 'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT ?item ?label WHERE {\n  ?item rdfs:label ?label .\n  FILTER(lang(?label) = "en")\n}\nLIMIT 10',
+				},
+			],
+		},
 		{ type: "paragraph", content: [{ type: "text", text: "A TEI header:" }] },
 		{
 			type: "codeBlock",
@@ -353,9 +364,9 @@ const codeBlockContent: JSONContent = {
 };
 
 /**
- * Code blocks carry a language, picked from the label in the block's corner; the highlighting is
- * the editor's own and is never stored. Typing ` ```py ` and a space also makes one, with the
- * language normalised to `python`.
+ * Code blocks carry a language, picked from the label in the block's corner; the highlighting
+ * (Shiki, loaded on first use) is never stored. Typing ` ```py ` and a space also makes one, with
+ * the language normalised to `python`.
  */
 export const WithCodeBlocks: Story = {
 	args: {
@@ -375,8 +386,17 @@ export const WithCodeBlocks: Story = {
 		await expect(await canvas.findByRole("group", { name: "Code block: Python" })).toBeVisible();
 		await expect(canvas.getByRole("group", { name: "Code block: XML / TEI" })).toBeVisible();
 		await expect(canvas.getByRole("group", { name: "Code block: Plain text" })).toBeVisible();
-		await expect(canvasElement.querySelector(".language-python .hljs-keyword")).not.toBeNull();
-		await expect(canvasElement.querySelector(".language-xml .hljs-tag")).not.toBeNull();
+		// Shiki and each grammar load on first use, so the tokens arrive a moment after the text.
+		for (const language of ["python", "sparql", "xml"]) {
+			await waitFor(
+				async () => {
+					await expect(
+						canvasElement.querySelector(`.language-${language} span.shiki`),
+					).not.toBeNull();
+				},
+				{ timeout: 5000 },
+			);
+		}
 	},
 };
 
