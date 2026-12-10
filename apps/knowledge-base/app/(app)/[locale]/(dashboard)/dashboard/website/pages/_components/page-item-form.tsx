@@ -168,7 +168,7 @@ export function PageItemForm(props: Readonly<PageItemFormProps>): ReactNode {
 						{t("Display table of contents")}
 					</Checkbox>
 					<ContentBlocks
-						hasTechnicalBlocks={true}
+						hasCodeBlocks={true}
 						initialAssets={initialAssets}
 						items={contentBlocks ?? []}
 					/>

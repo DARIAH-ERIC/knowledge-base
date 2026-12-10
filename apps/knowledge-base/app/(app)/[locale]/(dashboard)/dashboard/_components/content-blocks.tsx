@@ -301,7 +301,7 @@ export interface ContentBlocksProps {
 	 * not, say, a funding call. A code block that arrives anyway (the ` ``` ` input rule, a paste) is
 	 * kept regardless.
 	 */
-	hasTechnicalBlocks?: boolean;
+	hasCodeBlocks?: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	items: Array<ContentBlock>;
 }
@@ -311,7 +311,7 @@ const DRAG_HANDLE_DESCRIPTION_ID = "content-blocks-drag-handle-description";
 
 export function ContentBlocks({
 	hasFootnotes = false,
-	hasTechnicalBlocks = false,
+	hasCodeBlocks = false,
 	initialAssets,
 	items: initialItems,
 }: Readonly<ContentBlocksProps>): ReactNode {
@@ -383,7 +383,7 @@ export function ContentBlocks({
 					<ContentBlockItem
 						key={String(item.id)}
 						hasFootnotes={hasFootnotes}
-						hasTechnicalBlocks={hasTechnicalBlocks}
+						hasCodeBlocks={hasCodeBlocks}
 						initialAssets={initialAssets}
 						item={item}
 						onDelete={() => {
@@ -427,7 +427,7 @@ export function ContentBlocks({
 
 interface ContentBlockItemProps {
 	hasFootnotes: boolean;
-	hasTechnicalBlocks: boolean;
+	hasCodeBlocks: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	item: ContentBlockListItem;
 	onDelete: () => void;
@@ -438,7 +438,7 @@ interface ContentBlockItemProps {
 
 function ContentBlockItem({
 	hasFootnotes,
-	hasTechnicalBlocks,
+	hasCodeBlocks,
 	initialAssets,
 	item,
 	onDelete,
@@ -634,7 +634,7 @@ function ContentBlockItem({
 					<DisclosurePanel aria-label={contentBlockTypeNames[item.type]} className="px-3 pbe-3">
 						<ContentBlockPanel
 							hasFootnotes={hasFootnotes}
-							hasTechnicalBlocks={hasTechnicalBlocks}
+							hasCodeBlocks={hasCodeBlocks}
 							initialAssets={initialAssets}
 							item={item}
 							onChange={onUpdate}
@@ -651,7 +651,7 @@ function ContentBlockItem({
 
 interface ContentBlockPanelProps {
 	hasFootnotes: boolean;
-	hasTechnicalBlocks: boolean;
+	hasCodeBlocks: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	item: ContentBlockListItem;
 	onChange: (content: NonNullable<PanelContentBlockItem["content"]>) => void;
@@ -659,7 +659,7 @@ interface ContentBlockPanelProps {
 
 function ContentBlockPanel({
 	hasFootnotes,
-	hasTechnicalBlocks,
+	hasCodeBlocks,
 	initialAssets,
 	item,
 	onChange,
@@ -713,7 +713,7 @@ function ContentBlockPanel({
 						// Only where the entity's form asked for them; every other editor also refuses to take
 						// one by paste.
 						...(hasFootnotes ? (["footnote"] as const) : []),
-						...(hasTechnicalBlocks ? (["codeBlock"] as const) : []),
+						...(hasCodeBlocks ? (["codeBlock"] as const) : []),
 					]}
 					renderAssetMetadata={({ imageKey, onMetadataChange }) => (
 						<BlockAssetMetadata assetKey={imageKey} onMetadataChange={onMetadataChange} />
