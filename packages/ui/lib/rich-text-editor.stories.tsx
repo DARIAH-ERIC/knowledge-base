@@ -318,6 +318,68 @@ export const WithFootnotes: Story = {
 	},
 };
 
+const codeBlockContent: JSONContent = {
+	type: "doc",
+	content: [
+		{ type: "paragraph", content: [{ type: "text", text: "Query the triple store:" }] },
+		{
+			type: "codeBlock",
+			attrs: { language: "python" },
+			content: [
+				{
+					type: "text",
+					text: 'from SPARQLWrapper import SPARQLWrapper, JSON\n\n# Ask for the first ten labels.\nsparql = SPARQLWrapper("https://example.org/sparql")\nsparql.setReturnFormat(JSON)\nprint(sparql.query().convert()["results"]["bindings"][:10])',
+				},
+			],
+		},
+		{ type: "paragraph", content: [{ type: "text", text: "A TEI header:" }] },
+		{
+			type: "codeBlock",
+			attrs: { language: "xml" },
+			content: [
+				{
+					type: "text",
+					text: '<teiHeader>\n  <fileDesc>\n    <titleStmt><title type="main">Letters</title></titleStmt>\n  </fileDesc>\n</teiHeader>',
+				},
+			],
+		},
+		{ type: "paragraph", content: [{ type: "text", text: "Plain text stays uncoloured:" }] },
+		{
+			type: "codeBlock",
+			attrs: { language: null },
+			content: [{ type: "text", text: "Not code, just preformatted text." }],
+		},
+	],
+};
+
+/**
+ * Code blocks carry a language, picked from the label in the block's corner; the highlighting is
+ * the editor's own and is never stored. Typing ` ```py ` and a space also makes one, with the
+ * language normalised to `python`.
+ */
+export const WithCodeBlocks: Story = {
+	args: {
+		content: codeBlockContent,
+		blocks: ["codeBlock"],
+	},
+	render(props) {
+		return (
+			<div className="inline-160">
+				<RichTextEditor {...props} />
+			</div>
+		);
+	},
+	async play({ canvasElement }) {
+		const canvas = within(canvasElement);
+
+		await expect(await canvas.findByRole("group", { name: "Code block: Python" })).toBeVisible();
+		await expect(canvas.getByRole("group", { name: "Code block: XML / TEI" })).toBeVisible();
+		await expect(canvas.getByRole("group", { name: "Code block: Plain text" })).toBeVisible();
+		await expect(canvasElement.querySelector(".language-python .hljs-keyword")).not.toBeNull();
+		await expect(canvasElement.querySelector(".language-xml .hljs-tag")).not.toBeNull();
+	},
+};
+
 /**
  * A quote with attribution: the quoted text is typed in place, and the byline — authors in order,
  * and a description of who they are — is set from the quote's panel. A host that supplies a person

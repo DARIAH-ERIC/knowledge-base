@@ -46,6 +46,8 @@ catalog:
   '@tailwindcss/turbopack': ^4.3.5
   "@tailwindcss/vite": ^4.3.5
   "@tiptap/core": ^3.35.1
+  "@tiptap/extension-code-block": ^3.35.1
+  "@tiptap/extension-code-block-lowlight": 3.35.1
   "@tiptap/extension-heading": ^3.35.1
   "@tiptap/extension-link": ^3.35.1
   "@tiptap/extension-table": ^3.35.1
@@ -85,6 +87,7 @@ catalog:
   eslint-plugin-storybook: ^10.6.10
   eslint-plugin-turbo: ^2.11.13
   hast-util-to-text: ^4.0.5
+  highlight.js: ^11.12.0
   hono: ^4.13.23
   hono-openapi: ^1.6.0
   hono-pino: ^0.10.3
@@ -92,6 +95,7 @@ catalog:
   is-in-ci: ^2.0.0
   is-network-error: ^1.3.1
   lefthook: ^2.2.4
+  lowlight: ^3.3.0
   lucide-react: ^1.86.0
   minio: ^8.0.7
   next: ^16.5.0

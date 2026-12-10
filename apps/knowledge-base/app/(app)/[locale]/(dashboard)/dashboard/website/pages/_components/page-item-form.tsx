@@ -167,7 +167,11 @@ export function PageItemForm(props: Readonly<PageItemFormProps>): ReactNode {
 					>
 						{t("Display table of contents")}
 					</Checkbox>
-					<ContentBlocks initialAssets={initialAssets} items={contentBlocks ?? []} />
+					<ContentBlocks
+						hasTechnicalBlocks={true}
+						initialAssets={initialAssets}
+						items={contentBlocks ?? []}
+					/>
 				</FormSection>
 
 				{pageItem != null ? (
