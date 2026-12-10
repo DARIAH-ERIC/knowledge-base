@@ -112,6 +112,7 @@
 	"dependencies": {
 		"@acdh-oeaw/lib": "catalog:",
 		"@dariah-eric/database": "workspace:^",
+		"@dariah-eric/diagrams": "workspace:^",
 		"@heroicons/react": "catalog:",
 		"@internationalized/date": "catalog:",
 		"@react-aria/utils": "catalog:",
@@ -124,7 +125,6 @@
 		"@tiptap/pm": "catalog:",
 		"@tiptap/react": "catalog:",
 		"@tiptap/starter-kit": "catalog:",
-		"@viz-js/viz": "catalog:",
 		"clsx": "catalog:",
 		"lucide-react": "catalog:",
 		"next-intl": "catalog:",

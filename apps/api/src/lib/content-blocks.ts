@@ -19,6 +19,7 @@ import type { JSONContent } from "@tiptap/core";
 import * as v from "valibot";
 
 import { getAssetDownloadUrl, getDownloadFilename } from "@/lib/asset-download";
+import { annotateDiagrams } from "@/lib/diagrams";
 import { getEmbedUrl } from "@/lib/embed-url";
 import { type Image, generateImageUrl, toImageAsset } from "@/lib/images";
 import { getEntityImagesByDocumentId, getEntityRefsByDocumentId } from "@/lib/relations";
@@ -62,7 +63,7 @@ export const RichTextContentBlockSchema = v.object({
 		// rendering it takes assembling something the payload does not spell out. A code block's
 		// language is listed because it is a closed vocabulary the renderer has to map to a grammar.
 		v.description(
-			`Richtext as Tiptap JSON. The inline \`footnote\` node is a marker carrying its own note in \`attrs.content\` (richtext of the same shape): it holds no number, so a renderer numbers the markers by their order across all of an item's content blocks and lists the notes, in that order, at the end of the item. The block \`quoteBlock\` node is a quotation (its content: paragraphs) with a byline in its attributes: \`attrs.authors\`, in order, each either \`{ kind: "person", entityId, name, entity: EntityRef | null, image: Image | null }\` or \`{ kind: "text", name, image: Image | null }\`, images at avatar width, and \`attrs.description\`, richtext of the caption shape saying who they are (may be null). The block \`codeBlock\` node holds plain text (no marks) and \`attrs.language\`: one of ${codeBlockLanguageList}, or null for plain text; a renderer highlights it itself, and treats a language it does not know as plain text. The block \`diagram\` node is a diagram stored as its source only: \`attrs.syntax\` (one of ${diagramSyntaxList}; \`graphviz\` is DOT), \`attrs.source\`, \`attrs.alt\` (its text alternative), and \`attrs.caption\` (richtext of the caption shape, may be null); a renderer draws it itself.`,
+			`Richtext as Tiptap JSON. The inline \`footnote\` node is a marker carrying its own note in \`attrs.content\` (richtext of the same shape): it holds no number, so a renderer numbers the markers by their order across all of an item's content blocks and lists the notes, in that order, at the end of the item. The block \`quoteBlock\` node is a quotation (its content: paragraphs) with a byline in its attributes: \`attrs.authors\`, in order, each either \`{ kind: "person", entityId, name, entity: EntityRef | null, image: Image | null }\` or \`{ kind: "text", name, image: Image | null }\`, images at avatar width, and \`attrs.description\`, richtext of the caption shape saying who they are (may be null). The block \`codeBlock\` node holds plain text (no marks) and \`attrs.language\`: one of ${codeBlockLanguageList}, or null for plain text; a renderer highlights it itself, and treats a language it does not know as plain text. The block \`diagram\` node is a diagram stored as its source only: \`attrs.syntax\` (one of ${diagramSyntaxList}; \`graphviz\` is DOT), \`attrs.source\`, \`attrs.alt\` (its text alternative), and \`attrs.caption\` (richtext of the caption shape, may be null). The API adds \`attrs.svg\`: the drawing as sanitized SVG markup, drawn in \`currentColor\` and sized by its \`viewBox\`, or null where the source does not draw; insert it as is, labelled with \`attrs.alt\`.`,
 		),
 	),
 });
@@ -439,7 +440,11 @@ export async function getContentBlocks(db: Database | Transaction, entityId: str
 
 	// Quote authors store a person's document id or a picture's asset key; attach the person's current
 	// name, page and portrait, and the picture itself.
-	return annotateQuoteAuthors(db, withEntityLinks);
+	const withQuoteAuthors = await annotateQuoteAuthors(db, withEntityLinks);
+
+	// Diagrams store their source; attach the drawing, so consumers insert it rather than run Graphviz.
+	// Content without a diagram passes through untouched, and loads nothing.
+	return annotateDiagrams(withQuoteAuthors);
 }
 
 /**

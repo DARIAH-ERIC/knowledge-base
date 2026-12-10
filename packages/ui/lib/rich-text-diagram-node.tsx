@@ -1,6 +1,7 @@
 "use client";
 
 import { type DiagramSyntax, normalizeDiagramSyntax } from "@dariah-eric/database/diagram-syntaxes";
+import type { DiagramRenderResult } from "@dariah-eric/diagrams";
 import { type JSONContent, Node } from "@tiptap/core";
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import { PencilIcon, Trash2Icon } from "lucide-react";
@@ -13,7 +14,6 @@ import { InlineRichTextRenderer } from "@/lib/inline-rich-text-renderer";
 import { Input } from "@/lib/input";
 import { isEmptyRichTextDocument } from "@/lib/rich-text";
 import { parseCaptionAttr, serializeCaptionAttr } from "@/lib/rich-text-block-attrs";
-import { type DiagramRenderResult, renderDiagram } from "@/lib/rich-text-diagram-render";
 import { inlineFootnoteExtensions } from "@/lib/rich-text-footnote-node";
 import { blockPanelFooterClassName, useContainerDraggable } from "@/lib/rich-text-node-chrome";
 import { TextArea } from "@/lib/textarea";
@@ -59,12 +59,19 @@ function DiagramPreview({
 		let isCurrent = true;
 
 		async function draw() {
+			// Imported here rather than at the top, so the renderer — its SVG parser, and Graphviz behind
+			// it — only loads in an editor that actually shows a diagram.
+			const { renderDiagram } = await import("@dariah-eric/diagrams");
 			const result = await renderDiagram(syntax, source);
 			if (!isCurrent) {
 				return;
 			}
 			if (result.status === "success") {
-				containerRef.current?.replaceChildren(result.svg);
+				// Markup from `renderDiagram`, which keeps only what Graphviz draws with: no scripts, links
+				// or anything that loads.
+				if (containerRef.current != null) {
+					containerRef.current.innerHTML = result.svg;
+				}
 				setError(null);
 			} else {
 				setError(result.message);
