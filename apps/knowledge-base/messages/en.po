@@ -9312,9 +9312,9 @@ msgid "Current internal rules of procedure"
 msgstr "Current internal rules of procedure"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
-msgctxt "XMxm58"
-msgid "The published documents or policies the website serves at its stable statutes and internal rules of procedure urls."
-msgstr "The published documents or policies the website serves at its stable statutes and internal rules of procedure urls."
+msgctxt "ye8WcR"
+msgid "Choose the published document or policy the website serves at each of these stable urls. Links to them keep working when a new version replaces the current one."
+msgstr "Choose the published document or policy the website serves at each of these stable urls. Links to them keep working when a new version replaces the current one."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
