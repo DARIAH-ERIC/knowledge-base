@@ -240,6 +240,7 @@ export function EventForm(props: Readonly<EventFormProps>): ReactNode {
 				<FormSection description={t("Add the content.")} title={t("Content")} variant="stacked">
 					<ContentBlocks
 						hasCodeBlocks={true}
+						hasDiagrams={true}
 						initialAssets={initialAssets}
 						items={contentBlocks ?? []}
 					/>
