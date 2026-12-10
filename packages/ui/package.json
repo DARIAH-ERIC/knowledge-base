@@ -124,6 +124,7 @@
 		"@tiptap/pm": "catalog:",
 		"@tiptap/react": "catalog:",
 		"@tiptap/starter-kit": "catalog:",
+		"@viz-js/viz": "catalog:",
 		"clsx": "catalog:",
 		"lucide-react": "catalog:",
 		"next-intl": "catalog:",

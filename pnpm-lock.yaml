@@ -358,6 +358,9 @@ catalogs:
     '@vitest/coverage-v8':
       specifier: ^5.1.2
       version: 5.1.2
+    '@viz-js/viz':
+      specifier: ^3.32.0
+      version: 3.32.0
     axe-core:
       specifier: ^4.14.1
       version: 4.14.1
@@ -1756,6 +1759,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: 'catalog:'
         version: 3.35.1
+      '@viz-js/viz':
+        specifier: 'catalog:'
+        version: 3.32.0
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
@@ -5139,6 +5145,9 @@ packages:
 
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
+
+  '@viz-js/viz@3.32.0':
+    resolution: {integrity: sha512-4x3oFIx35qrAi96E1/Z9+4oUEa5aUYvKrQALlRHVx7f7RxPtkOCEyI3XP/DfgPn1wDlvkgUDAb8PJHurDI2Dtw==}
 
   '@webcontainer/env@1.1.1':
     resolution: {integrity: sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng==}
@@ -10408,6 +10417,8 @@ snapshots:
       '@vitest/pretty-format': 5.1.2
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
+
+  '@viz-js/viz@3.32.0': {}
 
   '@webcontainer/env@1.1.1': {}
 

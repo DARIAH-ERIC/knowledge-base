@@ -302,6 +302,11 @@ export interface ContentBlocksProps {
 	 * kept regardless.
 	 */
 	hasCodeBlocks?: boolean;
+	/**
+	 * Whether authors of this entity may add diagrams drawn from text (Graphviz). Off unless a form
+	 * asks for it, for the same entities as code blocks.
+	 */
+	hasDiagrams?: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	items: Array<ContentBlock>;
 }
@@ -312,6 +317,7 @@ const DRAG_HANDLE_DESCRIPTION_ID = "content-blocks-drag-handle-description";
 export function ContentBlocks({
 	hasFootnotes = false,
 	hasCodeBlocks = false,
+	hasDiagrams = false,
 	initialAssets,
 	items: initialItems,
 }: Readonly<ContentBlocksProps>): ReactNode {
@@ -384,6 +390,7 @@ export function ContentBlocks({
 						key={String(item.id)}
 						hasFootnotes={hasFootnotes}
 						hasCodeBlocks={hasCodeBlocks}
+						hasDiagrams={hasDiagrams}
 						initialAssets={initialAssets}
 						item={item}
 						onDelete={() => {
@@ -428,6 +435,7 @@ export function ContentBlocks({
 interface ContentBlockItemProps {
 	hasFootnotes: boolean;
 	hasCodeBlocks: boolean;
+	hasDiagrams: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	item: ContentBlockListItem;
 	onDelete: () => void;
@@ -439,6 +447,7 @@ interface ContentBlockItemProps {
 function ContentBlockItem({
 	hasFootnotes,
 	hasCodeBlocks,
+	hasDiagrams,
 	initialAssets,
 	item,
 	onDelete,
@@ -635,6 +644,7 @@ function ContentBlockItem({
 						<ContentBlockPanel
 							hasFootnotes={hasFootnotes}
 							hasCodeBlocks={hasCodeBlocks}
+							hasDiagrams={hasDiagrams}
 							initialAssets={initialAssets}
 							item={item}
 							onChange={onUpdate}
@@ -652,6 +662,7 @@ function ContentBlockItem({
 interface ContentBlockPanelProps {
 	hasFootnotes: boolean;
 	hasCodeBlocks: boolean;
+	hasDiagrams: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	item: ContentBlockListItem;
 	onChange: (content: NonNullable<PanelContentBlockItem["content"]>) => void;
@@ -660,6 +671,7 @@ interface ContentBlockPanelProps {
 function ContentBlockPanel({
 	hasFootnotes,
 	hasCodeBlocks,
+	hasDiagrams,
 	initialAssets,
 	item,
 	onChange,
@@ -714,6 +726,7 @@ function ContentBlockPanel({
 						// one by paste.
 						...(hasFootnotes ? (["footnote"] as const) : []),
 						...(hasCodeBlocks ? (["codeBlock"] as const) : []),
+						...(hasDiagrams ? (["diagram"] as const) : []),
 					]}
 					renderAssetMetadata={({ imageKey, onMetadataChange }) => (
 						<BlockAssetMetadata assetKey={imageKey} onMetadataChange={onMetadataChange} />
