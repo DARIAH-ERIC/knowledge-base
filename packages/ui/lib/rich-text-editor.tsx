@@ -100,6 +100,7 @@ import {
 	serializeCaptionAttr,
 	serializeGalleryItemsAttr,
 } from "@/lib/rich-text-block-attrs";
+import { CodeBlockNode } from "@/lib/rich-text-code-block";
 import { FootnotePasteGuard } from "@/lib/rich-text-footnote";
 import { FootnoteNode, inlineFootnoteExtensions } from "@/lib/rich-text-footnote-node";
 import { HeadingWithoutBold } from "@/lib/rich-text-heading";
@@ -2988,7 +2989,10 @@ export function createRichTextExtensions(
 			underline: false,
 			// Replaced by `DocumentWithContainers` below, which widens the top level to take containers.
 			document: false,
+			// Replaced by `CodeBlockNode` below: same node, plus highlighting and a language picker.
+			codeBlock: false,
 		}),
+		CodeBlockNode,
 		HeadingWithoutBold.configure({ levels: [2, 3, 4] }),
 		DocumentWithContainers,
 		// Normalise typography as authors type. Keep the unambiguous substitutions (smart
