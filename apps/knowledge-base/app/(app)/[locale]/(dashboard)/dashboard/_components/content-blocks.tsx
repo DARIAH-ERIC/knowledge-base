@@ -295,6 +295,18 @@ export interface ContentBlocksProps {
 	 * which only holds where that section is part of how the entity is presented.
 	 */
 	hasFootnotes?: boolean;
+	/**
+	 * Whether authors of this entity may add code blocks. Off unless a form asks for it: it suits the
+	 * entities that publish technical writing — pages, articles, case studies, documentation — and
+	 * not, say, a funding call. A code block that arrives anyway (the ` ``` ` input rule, a paste) is
+	 * kept regardless.
+	 */
+	hasCodeBlocks?: boolean;
+	/**
+	 * Whether authors of this entity may add diagrams drawn from text (Graphviz). Off unless a form
+	 * asks for it, for the same entities as code blocks.
+	 */
+	hasDiagrams?: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	items: Array<ContentBlock>;
 }
@@ -304,6 +316,8 @@ const DRAG_HANDLE_DESCRIPTION_ID = "content-blocks-drag-handle-description";
 
 export function ContentBlocks({
 	hasFootnotes = false,
+	hasCodeBlocks = false,
+	hasDiagrams = false,
 	initialAssets,
 	items: initialItems,
 }: Readonly<ContentBlocksProps>): ReactNode {
@@ -375,6 +389,8 @@ export function ContentBlocks({
 					<ContentBlockItem
 						key={String(item.id)}
 						hasFootnotes={hasFootnotes}
+						hasCodeBlocks={hasCodeBlocks}
+						hasDiagrams={hasDiagrams}
 						initialAssets={initialAssets}
 						item={item}
 						onDelete={() => {
@@ -418,6 +434,8 @@ export function ContentBlocks({
 
 interface ContentBlockItemProps {
 	hasFootnotes: boolean;
+	hasCodeBlocks: boolean;
+	hasDiagrams: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	item: ContentBlockListItem;
 	onDelete: () => void;
@@ -428,6 +446,8 @@ interface ContentBlockItemProps {
 
 function ContentBlockItem({
 	hasFootnotes,
+	hasCodeBlocks,
+	hasDiagrams,
 	initialAssets,
 	item,
 	onDelete,
@@ -623,6 +643,8 @@ function ContentBlockItem({
 					<DisclosurePanel aria-label={contentBlockTypeNames[item.type]} className="px-3 pbe-3">
 						<ContentBlockPanel
 							hasFootnotes={hasFootnotes}
+							hasCodeBlocks={hasCodeBlocks}
+							hasDiagrams={hasDiagrams}
 							initialAssets={initialAssets}
 							item={item}
 							onChange={onUpdate}
@@ -639,6 +661,8 @@ function ContentBlockItem({
 
 interface ContentBlockPanelProps {
 	hasFootnotes: boolean;
+	hasCodeBlocks: boolean;
+	hasDiagrams: boolean;
 	initialAssets?: Array<MediaLibraryAsset>;
 	item: ContentBlockListItem;
 	onChange: (content: NonNullable<PanelContentBlockItem["content"]>) => void;
@@ -646,6 +670,8 @@ interface ContentBlockPanelProps {
 
 function ContentBlockPanel({
 	hasFootnotes,
+	hasCodeBlocks,
+	hasDiagrams,
 	initialAssets,
 	item,
 	onChange,
@@ -699,6 +725,8 @@ function ContentBlockPanel({
 						// Only where the entity's form asked for them; every other editor also refuses to take
 						// one by paste.
 						...(hasFootnotes ? (["footnote"] as const) : []),
+						...(hasCodeBlocks ? (["codeBlock"] as const) : []),
+						...(hasDiagrams ? (["diagram"] as const) : []),
 					]}
 					renderAssetMetadata={({ imageKey, onMetadataChange }) => (
 						<BlockAssetMetadata assetKey={imageKey} onMetadataChange={onMetadataChange} />

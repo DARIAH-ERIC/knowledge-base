@@ -23,6 +23,7 @@ env:
   API_BASE_URL: "http://localhost:3003"
   API_LOG_LEVEL: "info"
   API_PORT: "3003"
+  APP_SERVICE_ID: "${{ vars.APP_SERVICE_ID }}"
   AUTH_ENCRYPTION_KEY: "${{ secrets.TEST_AUTH_ENCRYPTION_KEY }}"
   AUTH_SIGN_UP: "enabled"
   DATABASE_HOST: "localhost"

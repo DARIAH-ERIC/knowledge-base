@@ -3,7 +3,7 @@
 import type * as schema from "@dariah-eric/database/schema";
 import { createActionStateInitial } from "@dariah-eric/next-lib/actions";
 import { Button } from "@dariah-eric/ui/button";
-import { FieldError, Label } from "@dariah-eric/ui/field";
+import { Description, FieldError, Label } from "@dariah-eric/ui/field";
 import { Form } from "@dariah-eric/ui/form";
 import { FormStatus } from "@dariah-eric/ui/form-status";
 import {
@@ -37,6 +37,12 @@ export function useDocumentPolicyAliasLabels(): Record<schema.DocumentPolicyAlia
 	};
 }
 
+/** Public website url that serves the document or policy each alias points to. */
+const aliasUrls: Record<schema.DocumentPolicyAliasKey, string> = {
+	statutes: "https://www.dariah.eu/about/documents/statutes",
+	"internal-rules-of-procedure": "https://www.dariah.eu/about/documents/irp",
+};
+
 interface DocumentPolicyAliasesFormProps {
 	/** Entity id each alias points to, `null` when the alias is not set. */
 	aliases: Record<schema.DocumentPolicyAliasKey, string | null>;
@@ -62,7 +68,7 @@ export function DocumentPolicyAliasesForm(
 			<Form action={action} className="flex flex-col gap-y-6" state={state}>
 				<FormSection
 					description={t(
-						"The published documents or policies the website serves at its stable statutes and internal rules of procedure urls.",
+						"Choose the published document or policy the website serves at each of these stable urls. Links to them keep working when a new version replaces the current one.",
 					)}
 					title={t("Stable links")}
 				>
@@ -73,6 +79,7 @@ export function DocumentPolicyAliasesForm(
 							label={labels[key]}
 							name={key}
 							options={options}
+							url={aliasUrls[key]}
 						/>
 					))}
 				</FormSection>
@@ -94,10 +101,11 @@ interface AliasSelectProps {
 	label: string;
 	name: string;
 	options: Array<AliasOption>;
+	url: string;
 }
 
 function AliasSelect(props: Readonly<AliasSelectProps>): ReactNode {
-	const { defaultValue, label, name, options } = props;
+	const { defaultValue, label, name, options, url } = props;
 
 	const t = useExtracted();
 
@@ -113,6 +121,7 @@ function AliasSelect(props: Readonly<AliasSelectProps>): ReactNode {
 			>
 				<Label>{label}</Label>
 				<SearchableSelectInput placeholder={t("Search documents and policies...")} />
+				<Description>{url}</Description>
 				<FieldError />
 				<SearchableSelectContent>
 					<SearchableSelectItem id="none" textValue={t("None")}>

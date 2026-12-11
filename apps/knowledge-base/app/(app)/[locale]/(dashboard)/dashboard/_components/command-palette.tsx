@@ -111,6 +111,7 @@ export function CommandPalette(props: Readonly<CommandPaletteProps>): ReactNode 
 
 	return (
 		<CommandMenu
+			aria-label={t("Quick search")}
 			inputValue={searchInput}
 			isOpen={isOpen}
 			isPending={isSearching}
