@@ -108,6 +108,10 @@ export class WebsiteOpportunitiesPage {
 		await dialog.getByRole("button", { name: "Remove" }).click();
 	}
 
+	async removeImage(): Promise<void> {
+		await this.page.getByRole("button", { name: "Remove image" }).click();
+	}
+
 	async selectImageFromMediaLibrary(assetLabel: string): Promise<void> {
 		await this.page.getByRole("button", { name: /^(Select|Change) image$/ }).click();
 		const dialog = this.page.getByRole("dialog", { name: "Media library" });

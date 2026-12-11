@@ -140,7 +140,7 @@ describe("announcements", () => {
 					entity: { slug: opportunity.entity.slug },
 					publishedAt: "2026-03-02T00:00:00.000Z",
 				});
-				expect(item.image.url).toEqual(expect.any(String));
+				expect(item.image?.url).toEqual(expect.any(String));
 				expect(item.duration.start).toBe("2026-03-02T00:00:00.000Z");
 			});
 		});

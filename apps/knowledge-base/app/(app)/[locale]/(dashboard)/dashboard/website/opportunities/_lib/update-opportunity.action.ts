@@ -46,11 +46,15 @@ export const updateOpportunityAction = createMutationAction({
 			await updateDraftDocumentSlug(tx, input.documentId, requestedSlug);
 		}
 
-		const asset = await tx.query.assets.findFirst({
-			where: { key: input.imageKey },
-			columns: { id: true },
-		});
-		assert(asset);
+		let imageId: string | null = null;
+		if (input.imageKey != null) {
+			const asset = await tx.query.assets.findFirst({
+				where: { key: input.imageKey },
+				columns: { id: true },
+			});
+			assert(asset);
+			imageId = asset.id;
+		}
 
 		await tx
 			.update(schema.opportunities)
@@ -60,7 +64,7 @@ export const updateOpportunityAction = createMutationAction({
 				sourceId: input.sourceId,
 				website: input.website,
 				duration: input.duration,
-				imageId: asset.id,
+				imageId,
 				imageCaption: input.imageCaption,
 				imageCaptionMode: input.imageCaptionMode,
 				showTableOfContents: input.showTableOfContents,

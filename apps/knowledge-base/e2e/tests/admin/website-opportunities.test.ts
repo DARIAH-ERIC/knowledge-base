@@ -22,27 +22,24 @@ test.describe("website opportunities admin", () => {
 		await db.cleanupWorkerAssets(testInfo.workerIndex);
 	});
 
-	test("should show an inline validation error when a required image is missing", async ({
+	test("should create an opportunity without an image", async ({
 		createWebsiteOpportunitiesPage,
+		db,
 	}) => {
 		const workerIndex = test.info().workerIndex;
 		const opportunitiesPage = createWebsiteOpportunitiesPage(workerIndex);
+		const title = `${opportunitiesPage.workerPrefix} No Image ${randomUUID()}`;
 
 		await opportunitiesPage.gotoCreate();
-		await opportunitiesPage.fillTitle(
-			`${opportunitiesPage.workerPrefix} Missing Image ${randomUUID()}`,
-		);
+		await opportunitiesPage.fillTitle(title);
 		await opportunitiesPage.selectFirstSource();
 		await opportunitiesPage.fillSummary("E2E test opportunity without image");
 		await opportunitiesPage.fillDatePicker("Start date", 2025, 6, 1);
+		await opportunitiesPage.submitForm();
 
-		const saveButton = opportunitiesPage.page.getByRole("button", {
-			name: /^Save(?! and publish\b).*$/,
-		});
-		await expect(saveButton).toBeEnabled();
-		await saveButton.click();
-
-		await expect(opportunitiesPage.page.getByText("Please select an image.")).toBeVisible();
+		const created = await db.getOpportunityByTitle(title);
+		expect(created).not.toBeNull();
+		expect(created?.imageId).toBeNull();
 	});
 
 	test("should offer images and document links in the content editor", async ({

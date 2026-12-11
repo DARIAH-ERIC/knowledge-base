@@ -33,11 +33,15 @@ export const createOpportunityAction = createMutationAction({
 			title: input.title,
 		});
 
-		const asset = await tx.query.assets.findFirst({
-			where: { key: input.imageKey },
-			columns: { id: true },
-		});
-		assert(asset);
+		let imageId: string | undefined;
+		if (input.imageKey != null) {
+			const asset = await tx.query.assets.findFirst({
+				where: { key: input.imageKey },
+				columns: { id: true },
+			});
+			assert(asset);
+			imageId = asset.id;
+		}
 
 		await tx.insert(schema.opportunities).values({
 			id: versionId,
@@ -46,7 +50,7 @@ export const createOpportunityAction = createMutationAction({
 			title: input.title,
 			summary: input.summary,
 			website: input.website,
-			imageId: asset.id,
+			imageId,
 			imageCaption: input.imageCaption,
 			imageCaptionMode: input.imageCaptionMode,
 			showTableOfContents: input.showTableOfContents,

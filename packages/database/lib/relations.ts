@@ -344,7 +344,6 @@ export const relations = defineRelations(schema, (r) => {
 			image: r.one.assets({
 				from: r.opportunities.imageId,
 				to: r.assets.id,
-				optional: false,
 			}),
 		},
 		workingGroups: {
