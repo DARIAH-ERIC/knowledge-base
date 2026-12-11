@@ -11,7 +11,7 @@ import { redirect } from "@/lib/navigation/navigation";
  * Read executor for permission checks. Defaults to the shared `db`; tests pass a (rolled-back)
  * transaction so seeded org units / relations are visible to the same checks the app runs.
  */
-type Executor = Database | Transaction;
+export type Executor = Database | Transaction;
 
 export type Action = "read" | "create" | "update" | "delete" | "confirm";
 
@@ -20,12 +20,17 @@ export type Resource =
 	| { type: "country_report"; id: string }
 	| { type: "working_group_report"; id: string };
 
-const chairRoles = ["is_chair_of", "is_vice_chair_of"] as const;
-const memberRoles = ["is_member_of"] as const;
-const coordinatorRoles = ["national_coordinator", "national_coordinator_deputy"] as const;
+/**
+ * The roles behind each permission. Exported so that lists of what a user can open (report lists,
+ * dashboard search) select by the same roles as the checks here, and never show a link `can()`
+ * denies.
+ */
+export const chairRoles = ["is_chair_of", "is_vice_chair_of"] as const;
+export const memberRoles = ["is_member_of"] as const;
+export const coordinatorRoles = ["national_coordinator", "national_coordinator_deputy"] as const;
 const coordinationStaffRoles = ["national_coordination_staff"] as const;
 const representativeRoles = ["national_representative", "national_representative_deputy"] as const;
-const countryReadRoles = [
+export const countryReadRoles = [
 	...coordinatorRoles,
 	...coordinationStaffRoles,
 	...representativeRoles,
