@@ -117,7 +117,8 @@ export default async function DashboardWebsiteEditOpportunityPage(
 		notFound();
 	}
 
-	const image = toSelectedImage(opportunity.image, imageGridOptions);
+	const image =
+		opportunity.image != null ? toSelectedImage(opportunity.image, imageGridOptions) : null;
 
 	const [
 		contentBlocks,

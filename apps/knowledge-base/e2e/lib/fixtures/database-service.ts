@@ -3060,7 +3060,7 @@ export class DatabaseService {
 		documentId: string;
 		duration: { start: Date; end?: Date };
 		id: string;
-		imageId: string;
+		imageId: string | null;
 		sourceId: string;
 		summary: string;
 		website: string | null;

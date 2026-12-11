@@ -36,7 +36,7 @@ interface OpportunityEditFormProps {
 		};
 		source: Pick<schema.OpportunitySource, "id" | "source">;
 	} & {
-		image: SelectedImage;
+		image: SelectedImage | null;
 		imageCaption: JSONContent | null;
 		imageCaptionMode: ImageCaptionMode;
 		showTableOfContents: boolean;

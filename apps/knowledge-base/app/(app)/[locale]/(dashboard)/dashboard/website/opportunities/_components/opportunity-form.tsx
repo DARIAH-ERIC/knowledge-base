@@ -50,7 +50,7 @@ interface OpportunityFormProps {
 		};
 		source: Pick<schema.OpportunitySource, "id" | "source">;
 	} & {
-		image: SelectedImage;
+		image: SelectedImage | null;
 		imageCaption?: JSONContent | null;
 		imageCaptionMode?: ImageCaptionMode;
 		showTableOfContents?: boolean;
@@ -173,18 +173,14 @@ export function OpportunityForm(props: Readonly<OpportunityFormProps>): ReactNod
 
 				<Separator className="my-6" />
 
-				<FormSection
-					description={t("Select or upload an image.")}
-					isRequired={true}
-					title={t("Image")}
-				>
+				<FormSection description={t("Select or upload an image.")} title={t("Image")}>
 					<ImageSelectField
+						allowRemove={true}
 						captionName="imageCaption"
 						defaultCaption={opportunity?.imageCaption}
 						defaultCaptionMode={opportunity?.imageCaptionMode}
 						defaultPrefix="images"
 						initialAssets={initialAssets}
-						isRequired={true}
 						onChange={setSelectedImage}
 						prefixes={["avatars", "images", "logos"]}
 						selectedImage={selectedImage}

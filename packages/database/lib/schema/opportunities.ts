@@ -45,10 +45,7 @@ export const opportunities = p.snakeCase.table(
 			.notNull()
 			.references(() => opportunitySources.id),
 		website: p.text("website"),
-		imageId: p
-			.uuid("image_id")
-			.notNull()
-			.references(() => assets.id),
+		imageId: p.uuid("image_id").references(() => assets.id),
 		/**
 		 * Caption for the featured image at this placement. `inherit` shows the asset's own caption,
 		 * `override` shows {@link imageCaption}, `hidden` shows none - the same vocabulary image content
