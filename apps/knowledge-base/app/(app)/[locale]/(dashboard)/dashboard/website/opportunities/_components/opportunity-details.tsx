@@ -39,7 +39,7 @@ interface OpportunityDetailsProps {
 		entityVersion: { entity: { id: string; slug: string } };
 		source: { id: string; source: string };
 	} & {
-		image: SelectedImage;
+		image: SelectedImage | null;
 	};
 	publishAction: (documentId: string) => Promise<unknown>;
 	selectedRelatedEntities: Array<{
@@ -115,14 +115,18 @@ export function OpportunityDetails(props: Readonly<OpportunityDetailsProps>): Re
 				<DescriptionTerm>{t("Website")}</DescriptionTerm>
 				<DescriptionDetails>{opportunity.website}</DescriptionDetails>
 
-				<DescriptionTerm>{t("Image")}</DescriptionTerm>
-				<DescriptionDetails>
-					<FeaturedImageDetails
-						image={opportunity.image}
-						imageCaption={opportunity.imageCaption}
-						imageCaptionMode={opportunity.imageCaptionMode}
-					/>
-				</DescriptionDetails>
+				{opportunity.image != null ? (
+					<Fragment>
+						<DescriptionTerm>{t("Image")}</DescriptionTerm>
+						<DescriptionDetails>
+							<FeaturedImageDetails
+								image={opportunity.image}
+								imageCaption={opportunity.imageCaption}
+								imageCaptionMode={opportunity.imageCaptionMode}
+							/>
+						</DescriptionDetails>
+					</Fragment>
+				) : null}
 
 				<DescriptionTerm>{t("Table of contents")}</DescriptionTerm>
 				<DescriptionDetails>

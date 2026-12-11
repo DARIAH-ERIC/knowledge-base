@@ -49,6 +49,7 @@ export const OpportunityAnnouncementSchema = v.pipe(
 	v.object({
 		...announcementBaseEntries,
 		type: v.literal("opportunities"),
+		image: v.nullable(ImageSchema),
 		duration: DurationSchema,
 		source: v.picklist(schema.opportunitySourcesEnum),
 		website: v.nullable(v.string()),

@@ -15202,7 +15202,14 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
             "type": "string",
           },
           "image": {
-            "$ref": "#/components/schemas/Image",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Image",
+              },
+              {
+                "type": "null",
+              },
+            ],
           },
           "publishedAt": {
             "format": "date-time",
@@ -15352,7 +15359,14 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
             "type": "string",
           },
           "image": {
-            "$ref": "#/components/schemas/Image",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Image",
+              },
+              {
+                "type": "null",
+              },
+            ],
           },
           "publishedAt": {
             "format": "date-time",
@@ -15434,7 +15448,14 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
             "type": "string",
           },
           "image": {
-            "$ref": "#/components/schemas/Image",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Image",
+              },
+              {
+                "type": "null",
+              },
+            ],
           },
           "publishedAt": {
             "format": "date-time",

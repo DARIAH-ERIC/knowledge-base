@@ -21,7 +21,7 @@ const opportunityBaseObject = v.object({
 	}),
 	entity: v.pick(schema.EntitySelectSchema, ["slug"]),
 	publishedAt: v.pipe(v.string(), v.isoTimestamp()),
-	image: ImageSchema,
+	image: v.nullable(ImageSchema),
 });
 
 export const OpportunityBaseSchema = v.pipe(

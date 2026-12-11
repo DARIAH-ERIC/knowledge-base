@@ -224,13 +224,15 @@ test.describe("website opportunities lifecycle", () => {
 			page.getByRole("menuitem", { name: "Edit" }).click(),
 		]);
 
-		// Summary and image are required, so the website, end date and content remain optional.
+		// Only the summary is required, so the website, end date, content and image can be cleared.
 		await opportunitiesPage.fillWebsite("");
 		await opportunitiesPage.clearDatePicker("End date");
 		await opportunitiesPage.removeFirstContentBlock();
+		await opportunitiesPage.removeImage();
 		await opportunitiesPage.submitForm();
 
 		const updated = await db.getOpportunityByTitle(title);
+		expect(updated?.imageId).toBeNull();
 		expect(updated?.website).toBeNull();
 		expect(updated?.duration.end).toBeUndefined();
 		expect(await db.getOpportunityContentBlocksByTitle(title)).toHaveLength(0);

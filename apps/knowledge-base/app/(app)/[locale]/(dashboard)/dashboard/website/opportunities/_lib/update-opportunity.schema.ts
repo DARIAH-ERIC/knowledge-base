@@ -4,13 +4,14 @@ import * as v from "valibot";
 import { DurationInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/_lib/duration-input.schema";
 import { ContentBlockInputSchema } from "@/lib/content-block-input";
 import { EntitySlugInputSchema } from "@/lib/entity-slug-input";
-import { FeaturedImageInputSchema } from "@/lib/featured-image-input";
+import { FeaturedImageCaptionInputSchema } from "@/lib/featured-image-input";
 
 export const UpdateOpportunityActionInputSchema = v.object({
 	slug: EntitySlugInputSchema,
 	documentId: v.pipe(v.string(), v.uuid()),
 	...v.pick(OpportunityUpdateSchema, ["title", "summary", "sourceId", "website"]).entries,
-	...FeaturedImageInputSchema,
+	imageKey: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
+	...FeaturedImageCaptionInputSchema,
 	showTableOfContents: v.pipe(
 		v.optional(v.string(), "false"),
 		v.transform((s) => s === "true"),
