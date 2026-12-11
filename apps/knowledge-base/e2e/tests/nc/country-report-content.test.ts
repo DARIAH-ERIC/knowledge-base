@@ -128,9 +128,18 @@ test.describe("country report content (national coordinator)", () => {
 				.getByRole("checkbox", { name: "Resource-intensive service" });
 		}
 
-		await checkbox(names[0]!).check();
+		// Toggled by keyboard: the checkbox's own indicator sits over its centre and swallows a pointer
+		// click, and Space is how the control is operated anyway.
+		async function toggle(name: string): Promise<void> {
+			await checkbox(name).focus();
+			await page.keyboard.press(" ");
+		}
+
+		await toggle(names[0]!);
+		await expect(checkbox(names[0]!)).toBeChecked();
 		await expect(checkbox(names[2]!)).toBeEnabled();
-		await checkbox(names[1]!).check();
+		await toggle(names[1]!);
+		await expect(checkbox(names[1]!)).toBeChecked();
 		// The limit is reached: the third service can no longer be marked, the marked ones can be unmarked.
 		await expect(checkbox(names[2]!)).toBeDisabled();
 		await expect(checkbox(names[1]!)).toBeEnabled();
@@ -143,7 +152,8 @@ test.describe("country report content (national coordinator)", () => {
 		});
 		expect(await db.getImportantCountryReportServiceIds(reportId!)).toHaveLength(2);
 
-		await checkbox(names[1]!).uncheck();
+		await toggle(names[1]!);
+		await expect(checkbox(names[1]!)).not.toBeChecked();
 		await expect(checkbox(names[2]!)).toBeEnabled();
 	});
 
