@@ -46,6 +46,7 @@ test.describe("country report content (national coordinator)", () => {
 		}
 		// After the campaign: its project contributions reference the projects created here.
 		await db.cleanupWorkerProjects(test.info().workerIndex);
+		await db.cleanupWorkerServices(test.info().workerIndex);
 	});
 
 	test("saves event counts and persists them", async ({ page }) => {
@@ -109,7 +110,15 @@ test.describe("country report content (national coordinator)", () => {
 	});
 
 	test("allows at most two resource-intensive services", async ({ db, page }) => {
-		const names = await db.addNonCoreCountryReportServices(reportId!, 3);
+		const prefix = `[e2e-worker-${String(test.info().workerIndex)}]`;
+		const names = ["A", "B", "C"].map((letter) => `${prefix} Resource-intensive ${letter}`);
+		const services = await Promise.all(
+			names.map((name) => db.createService({ name, type: "community" })),
+		);
+		await db.addCountryReportServices(
+			reportId!,
+			services.map((service) => service.id),
+		);
 		await page.goto(`/en/dashboard/reporting/country-reports/${year!}/${slug!}/edit/services`);
 
 		function checkbox(name: string): Locator {

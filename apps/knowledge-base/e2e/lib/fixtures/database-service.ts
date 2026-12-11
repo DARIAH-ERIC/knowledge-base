@@ -2265,30 +2265,15 @@ export class DatabaseService {
 		return rows.map((row) => row.serviceId);
 	}
 
-	/** Adds `count` non-core services to a country report and returns their names. */
-	async addNonCoreCountryReportServices(
+	async addCountryReportServices(
 		countryReportId: string,
-		count: number,
-	): Promise<Array<string>> {
-		const rows = await this.db
-			.select({ id: schema.services.id, name: schema.services.name })
-			.from(schema.services)
-			.innerJoin(schema.serviceTypes, eq(schema.services.typeId, schema.serviceTypes.id))
-			.where(sql`${schema.serviceTypes.type} <> 'core'`)
-			.orderBy(schema.services.name)
-			.limit(count);
-
-		if (rows.length < count) {
-			throw new Error(`Expected at least ${String(count)} non-core services.`);
-		}
-
+		serviceIds: Array<string>,
+	): Promise<void> {
 		await this.db.insert(schema.countryReportServices).values(
-			rows.map((row) => {
-				return { countryReportId, serviceId: row.id };
+			serviceIds.map((serviceId) => {
+				return { countryReportId, serviceId };
 			}),
 		);
-
-		return rows.map((row) => row.name);
 	}
 
 	async getImportantCountryReportServiceIds(countryReportId: string): Promise<Array<string>> {
