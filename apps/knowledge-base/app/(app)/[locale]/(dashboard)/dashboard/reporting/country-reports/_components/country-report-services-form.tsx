@@ -20,6 +20,7 @@ import { useExtracted } from "next-intl";
 import { Fragment, type ReactNode, useActionState, useState } from "react";
 
 import { ActionForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/action-form";
+import { maxResourceIntensiveServices } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/resource-intensive-services";
 import type {
 	AvailableReportService,
 	ReportServiceWithKpis,
@@ -63,6 +64,29 @@ export function CountryReportServicesForm(
 		saveKpisAction,
 		createActionStateInitial(),
 	);
+	const [resourceIntensiveIds, setResourceIntensiveIds] = useState<ReadonlySet<string>>(
+		() =>
+			new Set(
+				services.filter((service) => !service.isCore && service.isImportant).map((s) => s.id),
+			),
+	);
+	// Count only services still in the report: a removed service may linger in the state.
+	const resourceIntensiveCount = services.filter(
+		(service) => !service.isCore && resourceIntensiveIds.has(service.id),
+	).length;
+	const isResourceIntensiveLimitReached = resourceIntensiveCount >= maxResourceIntensiveServices;
+
+	function setResourceIntensive(serviceId: string, isSelected: boolean): void {
+		setResourceIntensiveIds((current) => {
+			const next = new Set(current);
+			if (isSelected) {
+				next.add(serviceId);
+			} else {
+				next.delete(serviceId);
+			}
+			return next;
+		});
+	}
 
 	return (
 		<div className="flex flex-col gap-y-10">
@@ -75,7 +99,13 @@ export function CountryReportServicesForm(
 				</p>
 				<p className="text-sm text-muted-fg max-inline-md">
 					{t(
-						"Small, medium and large services are counted by their number of visits. Mark a service as important when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold.",
+						"Small, medium and large services are counted by their number of visits. Mark a service as resource-intensive when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold.",
+					)}
+				</p>
+				<p className="text-sm text-muted-fg max-inline-md">
+					{t(
+						"Generally, national consortia declare one resource-intensive service per year, and at most {count}. If you declare a second one, please explain why in the comment section below.",
+						{ count: String(maxResourceIntensiveServices) },
 					)}
 				</p>
 			</div>
@@ -86,7 +116,14 @@ export function CountryReportServicesForm(
 						<li key={service.membershipId}>
 							<ServiceCard
 								deleteAction={deleteAction}
+								isResourceIntensive={resourceIntensiveIds.has(service.id)}
+								isResourceIntensiveDisabled={
+									isResourceIntensiveLimitReached && !resourceIntensiveIds.has(service.id)
+								}
 								kpiCategories={kpiCategories}
+								onResourceIntensiveChange={(isSelected) => {
+									setResourceIntensive(service.id, isSelected);
+								}}
 								reportId={reportId}
 								service={service}
 							/>
@@ -137,6 +174,10 @@ interface ServiceCardProps {
 	reportId: string;
 	kpiCategories: ReadonlyArray<ServiceKpiCategory>;
 	deleteAction: ServerAction;
+	isResourceIntensive: boolean;
+	/** Set once the report has the maximum number of resource-intensive services. */
+	isResourceIntensiveDisabled: boolean;
+	onResourceIntensiveChange: (isSelected: boolean) => void;
 }
 
 interface MetricRow {
@@ -145,10 +186,17 @@ interface MetricRow {
 }
 
 function ServiceCard(props: Readonly<ServiceCardProps>): ReactNode {
-	const { service, reportId, kpiCategories, deleteAction } = props;
+	const {
+		service,
+		reportId,
+		kpiCategories,
+		deleteAction,
+		isResourceIntensive,
+		isResourceIntensiveDisabled,
+		onResourceIntensiveChange,
+	} = props;
 
 	const t = useExtracted();
-	const [isImportant, setIsImportant] = useState(service.isImportant);
 	const [metrics, setMetrics] = useState<Array<MetricRow>>(() =>
 		service.kpis.map((kpi) => {
 			return { kpi: kpi.kpi, value: String(kpi.value) };
@@ -201,10 +249,14 @@ function ServiceCard(props: Readonly<ServiceCardProps>): ReactNode {
 				</p>
 			) : (
 				<Fragment>
-					<Checkbox isSelected={isImportant} onChange={setIsImportant}>
+					<Checkbox
+						isDisabled={isResourceIntensiveDisabled}
+						isSelected={isResourceIntensive}
+						onChange={onResourceIntensiveChange}
+					>
 						{t("Resource-intensive service")}
 					</Checkbox>
-					{isImportant && (
+					{isResourceIntensive && (
 						<input form={KPI_FORM_ID} name={`important.${service.id}`} type="hidden" value="on" />
 					)}
 				</Fragment>

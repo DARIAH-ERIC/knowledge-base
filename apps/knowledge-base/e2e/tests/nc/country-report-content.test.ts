@@ -108,6 +108,36 @@ test.describe("country report content (national coordinator)", () => {
 		expect(await db.getCountryReportServiceIds(reportId!)).toHaveLength(0);
 	});
 
+	test("allows at most two resource-intensive services", async ({ db, page }) => {
+		const names = await db.addNonCoreCountryReportServices(reportId!, 3);
+		await page.goto(`/en/dashboard/reporting/country-reports/${year!}/${slug!}/edit/services`);
+
+		function checkbox(name: string): Locator {
+			return page
+				.getByRole("listitem")
+				.filter({ has: page.getByText(name, { exact: true }) })
+				.getByRole("checkbox", { name: "Resource-intensive service" });
+		}
+
+		await checkbox(names[0]!).check();
+		await expect(checkbox(names[2]!)).toBeEnabled();
+		await checkbox(names[1]!).check();
+		// The limit is reached: the third service can no longer be marked, the marked ones can be unmarked.
+		await expect(checkbox(names[2]!)).toBeDisabled();
+		await expect(checkbox(names[1]!)).toBeEnabled();
+
+		await waitForActionSuccess({
+			page,
+			trigger: async () => {
+				await page.getByRole("button", { name: "Save services" }).click();
+			},
+		});
+		expect(await db.getImportantCountryReportServiceIds(reportId!)).toHaveLength(2);
+
+		await checkbox(names[1]!).uncheck();
+		await expect(checkbox(names[2]!)).toBeEnabled();
+	});
+
 	test("creates a draft project and reports a contribution to it", async ({ db, page }) => {
 		const name = `[e2e-worker-${String(test.info().workerIndex)}] Reported project ${String(Date.now())}`;
 
