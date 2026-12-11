@@ -1,8 +1,9 @@
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { canReadAllWorkingGroupReports } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
-import { and, desc, eq, inArray, sql } from "@/lib/db/sql";
+import { and, asc, desc, eq, inArray, sql } from "@/lib/db/sql";
 
 const chairRoles = ["is_chair_of", "is_vice_chair_of"] as const;
 const coordinatorRoles = ["national_coordinator", "national_coordinator_deputy"] as const;
@@ -326,6 +327,7 @@ async function queryCountryReportHistory(
 
 export interface WorkingGroupReportHistoryItem {
 	reportId: string;
+	workingGroupDocumentId: string;
 	reportHref: string;
 	workingGroupName: string;
 	reportStatus: string;
@@ -333,9 +335,43 @@ export interface WorkingGroupReportHistoryItem {
 	campaignStatus: string;
 }
 
+export interface UserWorkingGroupReportHistoryItem extends WorkingGroupReportHistoryItem {
+	/** The user can read the report, but not edit it (e.g. JRC members viewing another WG's report). */
+	isReadOnly: boolean;
+}
+
+/**
+ * Reports of the working groups the user chairs, plus, for users who may read every working group's
+ * reports (see {@link canReadAllWorkingGroupReports}), all other reports as read-only.
+ */
 export async function getUserAllWorkingGroupReports(
 	user: User,
-): Promise<Array<WorkingGroupReportHistoryItem>> {
+): Promise<Array<UserWorkingGroupReportHistoryItem>> {
+	const [ownWorkingGroupDocumentIds, canReadAll] = await Promise.all([
+		getUserReportingWorkingGroupDocumentIds(user),
+		canReadAllWorkingGroupReports(user),
+	]);
+
+	const workingGroupDocumentIds = canReadAll
+		? await db
+				.selectDistinct({ id: schema.workingGroupReports.workingGroupDocumentId })
+				.from(schema.workingGroupReports)
+				.then((rows) => rows.map((row) => row.id))
+		: ownWorkingGroupDocumentIds;
+
+	const reports = await queryWorkingGroupReportHistory(workingGroupDocumentIds);
+
+	return reports.map((report) => {
+		return {
+			...report,
+			isReadOnly:
+				user.role !== "admin" &&
+				!ownWorkingGroupDocumentIds.includes(report.workingGroupDocumentId),
+		};
+	});
+}
+
+async function getUserReportingWorkingGroupDocumentIds(user: User): Promise<Array<string>> {
 	if (user.personDocumentId == null) {
 		return [];
 	}
@@ -371,7 +407,7 @@ export async function getUserAllWorkingGroupReports(
 			),
 		);
 
-	return queryWorkingGroupReportHistory([...new Set(relations.map((r) => r.orgUnitId))]);
+	return [...new Set(relations.map((r) => r.orgUnitId))];
 }
 
 /** Reports of a single working group across all campaigns. Callers check the user may read them. */
@@ -391,6 +427,7 @@ async function queryWorkingGroupReportHistory(
 	const rows = await db
 		.select({
 			id: schema.workingGroupReports.id,
+			workingGroupDocumentId: schema.workingGroupReports.workingGroupDocumentId,
 			slug: schema.entities.slug,
 			reportStatus: schema.workingGroupReports.status,
 			workingGroupName: schema.organisationalUnits.name,
@@ -416,11 +453,12 @@ async function queryWorkingGroupReportHistory(
 			sql`${schema.organisationalUnits.id} = COALESCE(${schema.documentLifecycle.publishedId}, ${schema.documentLifecycle.draftId})`,
 		)
 		.where(inArray(schema.workingGroupReports.workingGroupDocumentId, workingGroupDocumentIds))
-		.orderBy(desc(schema.reportingCampaigns.year));
+		.orderBy(desc(schema.reportingCampaigns.year), asc(schema.organisationalUnits.name));
 
 	return rows.map((r) => {
 		return {
 			reportId: r.id,
+			workingGroupDocumentId: r.workingGroupDocumentId,
 			reportHref: `/dashboard/reporting/working-group-reports/${r.campaignYear}/${r.slug}`,
 			workingGroupName: r.workingGroupName,
 			reportStatus: r.reportStatus,

@@ -1,5 +1,9 @@
 import * as schema from "@dariah-eric/database/schema";
 
+import {
+	jointResearchCommitteeSlug,
+	nationalCoordinatorCommitteeSlug,
+} from "@/lib/data/governance-body-slugs";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { alias, and, eq, inArray, or, sql } from "@/lib/db/sql";
 
@@ -22,9 +26,6 @@ export const manualCompensationRoles = [
 	"is_chair_of_wg",
 	"is_member_of_jrc",
 ] as const satisfies ReadonlyArray<CompensationRole>;
-
-const jointResearchCommitteeSlug = "joint-research-committee";
-const nationalCoordinatorCommitteeSlug = "national-coordinator-committee";
 
 /**
  * Map a raw person↔org relation (its role + the org it points at) to the compensation role it

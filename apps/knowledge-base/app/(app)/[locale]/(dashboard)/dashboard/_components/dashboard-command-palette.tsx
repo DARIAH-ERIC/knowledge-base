@@ -4,9 +4,11 @@ import { type ReactNode, useState } from "react";
 
 import { CommandPalette } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/command-palette";
 import { DashboardCommandPaletteContext } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-command-palette-context";
+import type { DashboardCapabilities } from "@/lib/auth/permissions";
 import type { UserOrganisationalUnitScopes } from "@/lib/data/user-organisational-units";
 
 interface DashboardCommandPaletteProviderProps {
+	capabilities: DashboardCapabilities;
 	children: ReactNode;
 	isAdmin: boolean;
 	organisationalUnitScopes: UserOrganisationalUnitScopes;
@@ -15,7 +17,7 @@ interface DashboardCommandPaletteProviderProps {
 export function DashboardCommandPaletteProvider(
 	props: Readonly<DashboardCommandPaletteProviderProps>,
 ): ReactNode {
-	const { children, isAdmin, organisationalUnitScopes } = props;
+	const { capabilities, children, isAdmin, organisationalUnitScopes } = props;
 	const [isOpen, setIsOpen] = useState(false);
 
 	return (
@@ -27,6 +29,7 @@ export function DashboardCommandPaletteProvider(
 			}}
 		>
 			<CommandPalette
+				capabilities={capabilities}
 				isAdmin={isAdmin}
 				isOpen={isOpen}
 				organisationalUnitScopes={organisationalUnitScopes}
