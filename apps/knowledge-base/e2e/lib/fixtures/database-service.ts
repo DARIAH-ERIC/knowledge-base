@@ -2265,6 +2265,26 @@ export class DatabaseService {
 		return rows.map((row) => row.serviceId);
 	}
 
+	async addCountryReportServices(
+		countryReportId: string,
+		serviceIds: Array<string>,
+	): Promise<void> {
+		await this.db.insert(schema.countryReportServices).values(
+			serviceIds.map((serviceId) => {
+				return { countryReportId, serviceId };
+			}),
+		);
+	}
+
+	async getImportantCountryReportServiceIds(countryReportId: string): Promise<Array<string>> {
+		const rows = await this.db.query.countryReportServices.findMany({
+			where: { countryReportId, isImportant: true },
+			columns: { serviceId: true },
+		});
+
+		return rows.map((row) => row.serviceId);
+	}
+
 	async createCountryReportProjectContribution(params: {
 		amountEuros: number;
 		countryReportId: string;
