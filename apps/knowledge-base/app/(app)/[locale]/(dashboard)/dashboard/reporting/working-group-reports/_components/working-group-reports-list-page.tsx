@@ -13,11 +13,11 @@ import {
 	formatReportStatus,
 	isReportHistoryItemEditable,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/report-history-list";
-import type { WorkingGroupReportHistoryItem } from "@/lib/data/reporting";
+import type { UserWorkingGroupReportHistoryItem } from "@/lib/data/reporting";
 
 interface WorkingGroupReportsListPageProps {
 	isAdmin: boolean;
-	reports: Array<WorkingGroupReportHistoryItem>;
+	reports: Array<UserWorkingGroupReportHistoryItem>;
 }
 
 export async function WorkingGroupReportsListPage(
@@ -50,9 +50,10 @@ export async function WorkingGroupReportsListPage(
 							title: report.workingGroupName,
 							description: `${String(report.campaignYear)} · ${formatReportStatus(report.reportStatus)}`,
 							href: report.reportHref,
-							editHref: isReportHistoryItemEditable(report, isAdmin)
-								? `${report.reportHref}/edit`
-								: null,
+							editHref:
+								!report.isReadOnly && isReportHistoryItemEditable(report, isAdmin)
+									? `${report.reportHref}/edit`
+									: null,
 						};
 					})}
 				/>

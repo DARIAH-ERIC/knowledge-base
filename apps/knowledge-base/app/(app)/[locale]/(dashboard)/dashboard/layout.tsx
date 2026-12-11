@@ -12,6 +12,7 @@ import { mainContentId } from "@/app/(app)/[locale]/(dashboard)/dashboard/_compo
 import { ImpersonationBanner } from "@/app/(app)/[locale]/_components/impersonation-banner";
 import { SkipLink } from "@/components/skip-link";
 import { canUploadAssets } from "@/lib/auth/asset-permissions";
+import { getDashboardCapabilities } from "@/lib/auth/permissions";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getUserOrganisationalUnitScopes } from "@/lib/data/user-organisational-units";
 
@@ -37,9 +38,10 @@ export default async function DashbardLayout(
 	const defaultOpen = sidebarState ? sidebarState.value === "true" : true;
 
 	const { isImpersonating, realUser, user } = await assertAuthenticated();
-	const [organisationalUnitScopes, canUpload] = await Promise.all([
+	const [organisationalUnitScopes, canUpload, capabilities] = await Promise.all([
 		getUserOrganisationalUnitScopes(user),
 		canUploadAssets(user),
+		getDashboardCapabilities(user),
 	]);
 
 	return (
@@ -48,10 +50,12 @@ export default async function DashbardLayout(
 
 			<SidebarProvider className="min-block-svh" defaultOpen={defaultOpen}>
 				<DashboardCommandPaletteProvider
+					capabilities={capabilities}
 					isAdmin={user.role === "admin"}
 					organisationalUnitScopes={organisationalUnitScopes}
 				>
 					<DashboardSidebar
+						capabilities={capabilities}
 						collapsible="dock"
 						hasPerson={user.personDocumentId != null}
 						isAdmin={user.role === "admin"}

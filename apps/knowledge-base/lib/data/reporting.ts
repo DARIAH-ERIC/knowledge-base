@@ -1,21 +1,23 @@
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import {
+	type Executor,
+	canReadAllWorkingGroupReports,
+	chairRoles,
+	coordinatorRoles,
+	countryReadRoles,
+	memberRoles,
+} from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
-import { and, desc, eq, inArray, sql } from "@/lib/db/sql";
+import { and, asc, desc, eq, inArray, or, sql } from "@/lib/db/sql";
 
-const chairRoles = ["is_chair_of", "is_vice_chair_of"] as const;
-const coordinatorRoles = ["national_coordinator", "national_coordinator_deputy"] as const;
-
-const relevantRoles = [
-	"is_chair_of",
-	"is_vice_chair_of",
-	"national_coordinator",
-	"national_coordinator_deputy",
-	"national_coordination_staff",
-	"national_representative",
-	"national_representative_deputy",
-] as const;
+/**
+ * The roles that let a person open their working group's or country's reports: the same roles
+ * `can()` checks, so these lists never link to a report the user cannot open.
+ */
+const workingGroupReportRoles = [...chairRoles, ...memberRoles] as const;
+const countryReportRoles = countryReadRoles;
 
 export interface WorkingGroupReportScope {
 	reportId: string;
@@ -33,14 +35,17 @@ export interface CountryReportScope {
 	canConfirm: boolean;
 }
 
-export async function getUserReportingScope(user: User): Promise<{
+export async function getUserReportingScope(
+	user: User,
+	executor: Executor = db,
+): Promise<{
 	campaignYear: number | null;
 	workingGroupReports: Array<WorkingGroupReportScope>;
 	countryReports: Array<CountryReportScope>;
 }> {
 	const empty = { campaignYear: null, workingGroupReports: [], countryReports: [] };
 
-	const openCampaign = await db.query.reportingCampaigns.findFirst({
+	const openCampaign = await executor.query.reportingCampaigns.findFirst({
 		where: { status: "open" },
 		columns: { id: true, year: true },
 	});
@@ -57,7 +62,7 @@ export async function getUserReportingScope(user: User): Promise<{
 
 		// `user.personDocumentId` is a person document id, matching the relation table directly. Orgs are
 		// identified by their document id (matched against the reports' resolved document ids below).
-		const relations = await db
+		const relations = await executor
 			.select({
 				orgUnitId: schema.personsToOrganisationalUnits.organisationalUnitDocumentId,
 				orgUnitName: schema.organisationalUnits.name,
@@ -90,8 +95,16 @@ export async function getUserReportingScope(user: User): Promise<{
 				and(
 					eq(schema.personsToOrganisationalUnits.personDocumentId, personDocumentId),
 					sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
-					inArray(schema.organisationalUnitTypes.type, ["working_group", "country"]),
-					inArray(schema.personRoleTypes.type, [...relevantRoles]),
+					or(
+						and(
+							eq(schema.organisationalUnitTypes.type, "working_group"),
+							inArray(schema.personRoleTypes.type, [...workingGroupReportRoles]),
+						),
+						and(
+							eq(schema.organisationalUnitTypes.type, "country"),
+							inArray(schema.personRoleTypes.type, [...countryReportRoles]),
+						),
+					),
 				),
 			);
 
@@ -103,7 +116,7 @@ export async function getUserReportingScope(user: User): Promise<{
 
 		if (wgOrgUnitIds.length > 0) {
 			// reports identify their org by document id, matching `wgOrgUnitIds` directly.
-			const wgReports = await db
+			const wgReports = await executor
 				.select({
 					id: schema.workingGroupReports.id,
 					status: schema.workingGroupReports.status,
@@ -140,7 +153,7 @@ export async function getUserReportingScope(user: User): Promise<{
 
 		if (countryOrgUnitIds.length > 0) {
 			// reports identify their org by document id, matching `countryOrgUnitIds` directly.
-			const personCountryReports = await db
+			const personCountryReports = await executor
 				.select({
 					id: schema.countryReports.id,
 					status: schema.countryReports.status,
@@ -174,7 +187,7 @@ export async function getUserReportingScope(user: User): Promise<{
 
 	if (user.organisationalUnitDocumentId != null) {
 		// The country actor and the report's country are both document ids, matching directly.
-		const report = await db.query.countryReports.findFirst({
+		const report = await executor.query.countryReports.findFirst({
 			where: {
 				campaignId: openCampaign.id,
 				countryDocumentId: user.organisationalUnitDocumentId,
@@ -186,7 +199,7 @@ export async function getUserReportingScope(user: User): Promise<{
 			const alreadyIncluded = countryReportItems.some((r) => r.reportId === report.id);
 			if (!alreadyIncluded) {
 				// resolve the country document → published version for its name/slug.
-				const country = await db
+				const country = await executor
 					.select({ name: schema.organisationalUnits.name, slug: schema.entities.slug })
 					.from(schema.documentLifecycle)
 					.innerJoin(schema.entities, eq(schema.entities.id, schema.documentLifecycle.documentId))
@@ -223,52 +236,72 @@ export interface CountryReportHistoryItem {
 	campaignStatus: string;
 }
 
+/**
+ * Document ids of the units of the given type in which the user's person currently holds one of the
+ * given roles. Ended relations do not count: former role holders lose access, as in `can()`.
+ */
+async function getActiveRelationUnitDocumentIds(
+	user: User,
+	unitType: "country" | "working_group",
+	roles: ReadonlyArray<(typeof schema.personRoleTypesEnum)[number]>,
+	executor: Executor,
+): Promise<Array<string>> {
+	if (user.personDocumentId == null) {
+		return [];
+	}
+
+	const relations = await executor
+		.select({ orgUnitId: schema.personsToOrganisationalUnits.organisationalUnitDocumentId })
+		.from(schema.personsToOrganisationalUnits)
+		.innerJoin(
+			schema.documentLifecycle,
+			eq(
+				schema.documentLifecycle.documentId,
+				schema.personsToOrganisationalUnits.organisationalUnitDocumentId,
+			),
+		)
+		.innerJoin(
+			schema.organisationalUnits,
+			sql`${schema.organisationalUnits.id} = COALESCE(${schema.documentLifecycle.publishedId}, ${schema.documentLifecycle.draftId})`,
+		)
+		.innerJoin(
+			schema.organisationalUnitTypes,
+			eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
+		)
+		.innerJoin(
+			schema.personRoleTypes,
+			eq(schema.personRoleTypes.id, schema.personsToOrganisationalUnits.roleTypeId),
+		)
+		.where(
+			and(
+				eq(schema.personsToOrganisationalUnits.personDocumentId, user.personDocumentId),
+				eq(schema.organisationalUnitTypes.type, unitType),
+				inArray(schema.personRoleTypes.type, [...roles]),
+				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+			),
+		);
+
+	return [...new Set(relations.map((r) => r.orgUnitId))];
+}
+
+/** Reports of the countries the user currently holds a role in, or that their account belongs to. */
 export async function getUserAllCountryReports(
 	user: User,
+	executor: Executor = db,
 ): Promise<Array<CountryReportHistoryItem>> {
-	const countryOrgUnitIds: Array<string> = [];
-
-	if (user.personDocumentId != null) {
-		const { personDocumentId } = user;
-		const relations = await db
-			.select({ orgUnitId: schema.personsToOrganisationalUnits.organisationalUnitDocumentId })
-			.from(schema.personsToOrganisationalUnits)
-			.innerJoin(
-				schema.documentLifecycle,
-				eq(
-					schema.documentLifecycle.documentId,
-					schema.personsToOrganisationalUnits.organisationalUnitDocumentId,
-				),
-			)
-			.innerJoin(
-				schema.organisationalUnits,
-				sql`${schema.organisationalUnits.id} = COALESCE(${schema.documentLifecycle.publishedId}, ${schema.documentLifecycle.draftId})`,
-			)
-			.innerJoin(
-				schema.organisationalUnitTypes,
-				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
-			)
-			.innerJoin(
-				schema.personRoleTypes,
-				eq(schema.personRoleTypes.id, schema.personsToOrganisationalUnits.roleTypeId),
-			)
-			.where(
-				and(
-					eq(schema.personsToOrganisationalUnits.personDocumentId, personDocumentId),
-					eq(schema.organisationalUnitTypes.type, "country"),
-					inArray(schema.personRoleTypes.type, [...relevantRoles]),
-				),
-			);
-
-		countryOrgUnitIds.push(...relations.map((r) => r.orgUnitId));
-	}
+	const countryOrgUnitIds = await getActiveRelationUnitDocumentIds(
+		user,
+		"country",
+		countryReportRoles,
+		executor,
+	);
 
 	if (user.organisationalUnitDocumentId != null) {
 		// The country actor is already a document id, matching `countryOrgUnitIds`.
 		countryOrgUnitIds.push(user.organisationalUnitDocumentId);
 	}
 
-	return queryCountryReportHistory([...new Set(countryOrgUnitIds)]);
+	return queryCountryReportHistory([...new Set(countryOrgUnitIds)], executor);
 }
 
 /** Reports of a single country across all campaigns. Callers check the user may read them. */
@@ -280,12 +313,13 @@ export async function getCountryReportHistory(
 
 async function queryCountryReportHistory(
 	countryDocumentIds: Array<string>,
+	executor: Executor = db,
 ): Promise<Array<CountryReportHistoryItem>> {
 	if (countryDocumentIds.length === 0) {
 		return [];
 	}
 
-	const rows = await db
+	const rows = await executor
 		.select({
 			id: schema.countryReports.id,
 			slug: schema.entities.slug,
@@ -326,6 +360,7 @@ async function queryCountryReportHistory(
 
 export interface WorkingGroupReportHistoryItem {
 	reportId: string;
+	workingGroupDocumentId: string;
 	reportHref: string;
 	workingGroupName: string;
 	reportStatus: string;
@@ -333,45 +368,42 @@ export interface WorkingGroupReportHistoryItem {
 	campaignStatus: string;
 }
 
+export interface UserWorkingGroupReportHistoryItem extends WorkingGroupReportHistoryItem {
+	/** The user can read the report, but not edit it (e.g. JRC members viewing another WG's report). */
+	isReadOnly: boolean;
+}
+
+/**
+ * Reports of the working groups the user currently chairs or is a member of, plus, for users who
+ * may read every working group's reports (see {@link canReadAllWorkingGroupReports}), all other
+ * reports as read-only.
+ */
 export async function getUserAllWorkingGroupReports(
 	user: User,
-): Promise<Array<WorkingGroupReportHistoryItem>> {
-	if (user.personDocumentId == null) {
-		return [];
-	}
+	executor: Executor = db,
+): Promise<Array<UserWorkingGroupReportHistoryItem>> {
+	const [ownWorkingGroupDocumentIds, canReadAll] = await Promise.all([
+		getActiveRelationUnitDocumentIds(user, "working_group", workingGroupReportRoles, executor),
+		canReadAllWorkingGroupReports(user, executor),
+	]);
 
-	const { personDocumentId } = user;
-	const relations = await db
-		.select({ orgUnitId: schema.personsToOrganisationalUnits.organisationalUnitDocumentId })
-		.from(schema.personsToOrganisationalUnits)
-		.innerJoin(
-			schema.documentLifecycle,
-			eq(
-				schema.documentLifecycle.documentId,
-				schema.personsToOrganisationalUnits.organisationalUnitDocumentId,
-			),
-		)
-		.innerJoin(
-			schema.organisationalUnits,
-			sql`${schema.organisationalUnits.id} = COALESCE(${schema.documentLifecycle.publishedId}, ${schema.documentLifecycle.draftId})`,
-		)
-		.innerJoin(
-			schema.organisationalUnitTypes,
-			eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
-		)
-		.innerJoin(
-			schema.personRoleTypes,
-			eq(schema.personRoleTypes.id, schema.personsToOrganisationalUnits.roleTypeId),
-		)
-		.where(
-			and(
-				eq(schema.personsToOrganisationalUnits.personDocumentId, personDocumentId),
-				eq(schema.organisationalUnitTypes.type, "working_group"),
-				inArray(schema.personRoleTypes.type, [...relevantRoles]),
-			),
-		);
+	const workingGroupDocumentIds = canReadAll
+		? await executor
+				.selectDistinct({ id: schema.workingGroupReports.workingGroupDocumentId })
+				.from(schema.workingGroupReports)
+				.then((rows) => rows.map((row) => row.id))
+		: ownWorkingGroupDocumentIds;
 
-	return queryWorkingGroupReportHistory([...new Set(relations.map((r) => r.orgUnitId))]);
+	const reports = await queryWorkingGroupReportHistory(workingGroupDocumentIds, executor);
+
+	return reports.map((report) => {
+		return {
+			...report,
+			isReadOnly:
+				user.role !== "admin" &&
+				!ownWorkingGroupDocumentIds.includes(report.workingGroupDocumentId),
+		};
+	});
 }
 
 /** Reports of a single working group across all campaigns. Callers check the user may read them. */
@@ -383,14 +415,16 @@ export async function getWorkingGroupReportHistory(
 
 async function queryWorkingGroupReportHistory(
 	workingGroupDocumentIds: Array<string>,
+	executor: Executor = db,
 ): Promise<Array<WorkingGroupReportHistoryItem>> {
 	if (workingGroupDocumentIds.length === 0) {
 		return [];
 	}
 
-	const rows = await db
+	const rows = await executor
 		.select({
 			id: schema.workingGroupReports.id,
+			workingGroupDocumentId: schema.workingGroupReports.workingGroupDocumentId,
 			slug: schema.entities.slug,
 			reportStatus: schema.workingGroupReports.status,
 			workingGroupName: schema.organisationalUnits.name,
@@ -416,11 +450,12 @@ async function queryWorkingGroupReportHistory(
 			sql`${schema.organisationalUnits.id} = COALESCE(${schema.documentLifecycle.publishedId}, ${schema.documentLifecycle.draftId})`,
 		)
 		.where(inArray(schema.workingGroupReports.workingGroupDocumentId, workingGroupDocumentIds))
-		.orderBy(desc(schema.reportingCampaigns.year));
+		.orderBy(desc(schema.reportingCampaigns.year), asc(schema.organisationalUnits.name));
 
 	return rows.map((r) => {
 		return {
 			reportId: r.id,
+			workingGroupDocumentId: r.workingGroupDocumentId,
 			reportHref: `/dashboard/reporting/working-group-reports/${r.campaignYear}/${r.slug}`,
 			workingGroupName: r.workingGroupName,
 			reportStatus: r.reportStatus,
