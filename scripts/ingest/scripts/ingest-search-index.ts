@@ -40,6 +40,7 @@ const search = createSearchAdminService({
 			protocol: env.TYPESENSE_PROTOCOL,
 		},
 	],
+	serviceId: env.APP_SERVICE_ID,
 });
 
 const searchService = createSearchService({

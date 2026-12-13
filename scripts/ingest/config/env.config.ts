@@ -3,6 +3,7 @@ import * as v from "valibot";
 
 const validate = define({
 	envVars: v.object({
+		APP_SERVICE_ID: v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
 		CAMPUS_API_BASE_URL: v.optional(v.pipe(v.string(), v.url())),
 		DATABASE_HOST: v.pipe(v.string(), v.nonEmpty()),
 		DATABASE_NAME: v.pipe(v.string(), v.nonEmpty()),
@@ -39,6 +40,7 @@ const validate = define({
 
 export const env = validate({
 	environment: {
+		APP_SERVICE_ID: process.env.APP_SERVICE_ID,
 		CAMPUS_API_BASE_URL: process.env.CAMPUS_API_BASE_URL,
 		DATABASE_HOST: process.env.DATABASE_HOST,
 		DATABASE_NAME: process.env.DATABASE_NAME,

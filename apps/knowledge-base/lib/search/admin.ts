@@ -18,4 +18,5 @@ export const search = createSearchAdminService({
 			protocol: env.NEXT_PUBLIC_TYPESENSE_PROTOCOL,
 		},
 	],
+	serviceId: env.NEXT_PUBLIC_APP_SERVICE_ID,
 });
