@@ -11,13 +11,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
 	plugins: [reactPlugin(), tailwindcssPlugin()],
 	resolve: {
-		/**
-		 * The `@/` alias, spelled out rather than read from the tsconfig with `tsconfigPaths`: that
-		 * also applies the shared tsconfig's `customConditions: ["react-server"]`, meant for type
-		 * checking, and resolves packages such as `next-intl` to their server builds, which fail
-		 * outside Next.js.
-		 */
-		alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/` }],
+		tsconfigPaths: true,
 	},
 	test: {
 		projects: [
