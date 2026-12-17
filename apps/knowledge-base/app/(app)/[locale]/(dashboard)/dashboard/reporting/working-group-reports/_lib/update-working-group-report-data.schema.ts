@@ -12,10 +12,16 @@ export const UpdateWorkingGroupReportDataActionInputSchema = v.pipe(
 	v.forward(
 		v.check(
 			(input) =>
-				input.numberOfWomen == null && input.numberOfMen == null
-					? true
-					: input.numberOfMembers != null &&
-						(input.numberOfWomen ?? 0) + (input.numberOfMen ?? 0) <= input.numberOfMembers,
+				(input.numberOfWomen == null && input.numberOfMen == null) || input.numberOfMembers != null,
+			"Enter the number of members to record numbers of women and men.",
+		),
+		["numberOfMembers"],
+	),
+	v.forward(
+		v.check(
+			(input) =>
+				input.numberOfMembers == null ||
+				(input.numberOfWomen ?? 0) + (input.numberOfMen ?? 0) <= input.numberOfMembers,
 			"Women and men together cannot exceed the number of members.",
 		),
 		["numberOfMembers"],
