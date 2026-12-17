@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import { getExtracted, getFormatter } from "next-intl/server";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { NameWithDraftBadge } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/draft-badge";
 import { RichTextView } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/rich-text-view";
@@ -9,11 +9,14 @@ import {
 	ReportSummarySection,
 	type ReportSummarySectionLink,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/report-summary-section";
-import { percentageFormatOptions } from "@/lib/number-format-options";
+import {
+	type GenderBalance,
+	getShareOfMembers,
+} from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/gender-balance";
 
 export interface WorkingGroupReportSummaryData {
 	numberOfMembers: number | null;
-	percentageOfWomen: number | null;
+	genderBalance: GenderBalance;
 	chairs: Array<{ id: string; personName: string; personIsDraft?: boolean; roleType: string }>;
 	events: Array<{
 		id: string;
@@ -48,6 +51,14 @@ export async function WorkingGroupReportSummary(
 	const format = await getFormatter();
 
 	const dataLabel = t("Working group data");
+
+	const genderBalanceRows = [
+		{ label: t("Number of women"), count: data.genderBalance.women },
+		{ label: t("Number of men"), count: data.genderBalance.men },
+		{ label: t("Other or not disclosed"), count: data.genderBalance.otherOrNotDisclosed },
+	].map((row) => {
+		return { ...row, share: getShareOfMembers(row.count, data.numberOfMembers) };
+	});
 	const chairsLabel = t("Chairs");
 	const eventsLabel = t("Events");
 	const questionsLabel = t("Questions");
@@ -85,12 +96,17 @@ export async function WorkingGroupReportSummary(
 					<dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-3 text-sm max-inline-sm">
 						<dt className="text-muted-fg">{t("Number of members")}</dt>
 						<dd>{data.numberOfMembers ?? "—"}</dd>
-						<dt className="text-muted-fg">{t("Percentage of women among members")}</dt>
-						<dd>
-							{data.percentageOfWomen != null
-								? format.number(data.percentageOfWomen, percentageFormatOptions)
-								: "—"}
-						</dd>
+						{genderBalanceRows.map((row) => (
+							<Fragment key={row.label}>
+								<dt className="text-muted-fg">{row.label}</dt>
+								<dd>
+									{row.count ?? "—"}
+									{row.share != null
+										? ` (${format.number(row.share, { style: "percent", maximumFractionDigits: 0 })})`
+										: null}
+								</dd>
+							</Fragment>
+						))}
 					</dl>
 				</ReportSummarySection>
 

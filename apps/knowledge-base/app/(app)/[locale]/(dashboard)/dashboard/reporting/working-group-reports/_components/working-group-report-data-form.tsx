@@ -3,7 +3,7 @@
 import type * as schema from "@dariah-eric/database/schema";
 import { createActionStateInitial } from "@dariah-eric/next-lib/actions";
 import { Button } from "@dariah-eric/ui/button";
-import { FieldError, Label } from "@dariah-eric/ui/field";
+import { Description, FieldError, Label } from "@dariah-eric/ui/field";
 import { Form } from "@dariah-eric/ui/form";
 import { FormStatus } from "@dariah-eric/ui/form-status";
 import { Input } from "@dariah-eric/ui/input";
@@ -12,11 +12,14 @@ import { ProgressCircle } from "@dariah-eric/ui/progress-circle";
 import { useExtracted } from "next-intl";
 import { Fragment, type ReactNode, useActionState } from "react";
 
-import { countFormatOptions, percentageFormatOptions } from "@/lib/number-format-options";
+import { countFormatOptions } from "@/lib/number-format-options";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
 interface WorkingGroupReportDataFormProps {
-	report: Pick<schema.WorkingGroupReport, "id" | "numberOfMembers" | "percentageOfWomen">;
+	report: Pick<
+		schema.WorkingGroupReport,
+		"id" | "numberOfMembers" | "numberOfWomen" | "numberOfMen"
+	>;
 	formAction: ServerAction;
 }
 
@@ -44,13 +47,24 @@ export function WorkingGroupReportDataForm(
 			</NumberField>
 
 			<NumberField
-				defaultValue={report.percentageOfWomen ?? undefined}
-				formatOptions={percentageFormatOptions}
-				maxValue={100}
+				defaultValue={report.numberOfWomen ?? undefined}
+				formatOptions={countFormatOptions}
 				minValue={0}
-				name="percentageOfWomen"
+				name="numberOfWomen"
 			>
-				<Label>{t("Percentage of women among members")}</Label>
+				<Label>{t("Number of women")}</Label>
+				<Input />
+				<FieldError />
+			</NumberField>
+
+			<NumberField
+				defaultValue={report.numberOfMen ?? undefined}
+				formatOptions={countFormatOptions}
+				minValue={0}
+				name="numberOfMen"
+			>
+				<Label>{t("Number of men")}</Label>
+				<Description>{t("Other members are counted as other or not disclosed.")}</Description>
 				<Input />
 				<FieldError />
 			</NumberField>
