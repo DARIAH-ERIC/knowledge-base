@@ -12,6 +12,7 @@ import {
 	getWorkingGroupExternalResourceSnapshots,
 } from "@/lib/data/report-marketplace-resources";
 import { defaultLocale } from "@/lib/i18n/locales";
+import { percentageFormatOptions } from "@/lib/number-format-options";
 
 function value(value: number | string | null): string {
 	return value == null || value === "" ? "—" : String(value);
@@ -115,7 +116,16 @@ export async function GET(
 				{ kind: "heading", text: "Working group data" },
 				{
 					kind: "definitionList",
-					rows: [{ label: "Number of members", value: value(summary.numberOfMembers) }],
+					rows: [
+						{ label: "Number of members", value: value(summary.numberOfMembers) },
+						{
+							label: "Percentage of women among members",
+							value:
+								summary.percentageOfWomen != null
+									? format.number(summary.percentageOfWomen, percentageFormatOptions)
+									: value(null),
+						},
+					],
 				},
 			];
 

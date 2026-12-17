@@ -36,6 +36,7 @@ export async function WorkingGroupReportDataScreen(
 				columns: {
 					id: true,
 					numberOfMembers: true,
+					percentageOfWomen: true,
 					workingGroupDocumentId: true,
 					campaignId: true,
 				},

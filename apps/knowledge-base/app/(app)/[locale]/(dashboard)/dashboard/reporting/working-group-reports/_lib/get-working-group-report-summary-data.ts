@@ -34,6 +34,7 @@ async function getWorkingGroupReportData(id: string): Promise<WorkingGroupReport
 			id: true,
 			status: true,
 			numberOfMembers: true,
+			percentageOfWomen: true,
 			campaignId: true,
 			workingGroupDocumentId: true,
 		},
@@ -76,6 +77,7 @@ async function getWorkingGroupReportData(id: string): Promise<WorkingGroupReport
 		campaign: report.campaign,
 		summary: {
 			numberOfMembers: report.numberOfMembers,
+			percentageOfWomen: report.percentageOfWomen,
 			chairs: chairs.map((chair) => {
 				return {
 					id: chair.id,

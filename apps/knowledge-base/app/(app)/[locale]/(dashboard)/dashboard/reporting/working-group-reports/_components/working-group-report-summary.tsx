@@ -9,9 +9,11 @@ import {
 	ReportSummarySection,
 	type ReportSummarySectionLink,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/_components/report-summary-section";
+import { percentageFormatOptions } from "@/lib/number-format-options";
 
 export interface WorkingGroupReportSummaryData {
 	numberOfMembers: number | null;
+	percentageOfWomen: number | null;
 	chairs: Array<{ id: string; personName: string; personIsDraft?: boolean; roleType: string }>;
 	events: Array<{
 		id: string;
@@ -83,6 +85,12 @@ export async function WorkingGroupReportSummary(
 					<dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-3 text-sm max-inline-sm">
 						<dt className="text-muted-fg">{t("Number of members")}</dt>
 						<dd>{data.numberOfMembers ?? "—"}</dd>
+						<dt className="text-muted-fg">{t("Percentage of women among members")}</dt>
+						<dd>
+							{data.percentageOfWomen != null
+								? format.number(data.percentageOfWomen, percentageFormatOptions)
+								: "—"}
+						</dd>
 					</dl>
 				</ReportSummarySection>
 

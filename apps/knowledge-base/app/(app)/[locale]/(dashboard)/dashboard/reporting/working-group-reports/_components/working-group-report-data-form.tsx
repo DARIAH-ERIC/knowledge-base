@@ -12,11 +12,11 @@ import { ProgressCircle } from "@dariah-eric/ui/progress-circle";
 import { useExtracted } from "next-intl";
 import { Fragment, type ReactNode, useActionState } from "react";
 
-import { countFormatOptions } from "@/lib/number-format-options";
+import { countFormatOptions, percentageFormatOptions } from "@/lib/number-format-options";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
 interface WorkingGroupReportDataFormProps {
-	report: Pick<schema.WorkingGroupReport, "id" | "numberOfMembers">;
+	report: Pick<schema.WorkingGroupReport, "id" | "numberOfMembers" | "percentageOfWomen">;
 	formAction: ServerAction;
 }
 
@@ -39,6 +39,18 @@ export function WorkingGroupReportDataForm(
 				name="numberOfMembers"
 			>
 				<Label>{t("Number of members")}</Label>
+				<Input />
+				<FieldError />
+			</NumberField>
+
+			<NumberField
+				defaultValue={report.percentageOfWomen ?? undefined}
+				formatOptions={percentageFormatOptions}
+				maxValue={100}
+				minValue={0}
+				name="percentageOfWomen"
+			>
+				<Label>{t("Percentage of women among members")}</Label>
 				<Input />
 				<FieldError />
 			</NumberField>

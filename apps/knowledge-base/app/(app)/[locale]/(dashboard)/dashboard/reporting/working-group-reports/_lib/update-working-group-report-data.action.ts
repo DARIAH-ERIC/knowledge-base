@@ -28,6 +28,7 @@ export const updateWorkingGroupReportDataAction = createMutationAction({
 			.update(schema.workingGroupReports)
 			.set({
 				numberOfMembers: input.numberOfMembers ?? null,
+				percentageOfWomen: input.percentageOfWomen ?? null,
 			})
 			.where(eq(schema.workingGroupReports.id, input.id));
 
