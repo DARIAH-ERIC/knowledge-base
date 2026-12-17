@@ -37,6 +37,8 @@ export default defineConfig({
 				],
 				test: {
 					name: "storybook",
+					/** The form-fields stories fill in every kind of field, which takes ~10s in isolation. */
+					testTimeout: 30_000,
 					browser: {
 						enabled: true,
 						headless: true,
