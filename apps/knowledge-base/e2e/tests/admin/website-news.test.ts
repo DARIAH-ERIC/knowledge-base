@@ -65,6 +65,22 @@ function blockHolding(doc: JSONContent, text: string): JSONContent | undefined {
 	return undefined;
 }
 
+/** The first node of a type anywhere in the document, depth first. */
+function findNode(doc: JSONContent, type: string): JSONContent | undefined {
+	if (doc.type === type) {
+		return doc;
+	}
+
+	for (const child of doc.content ?? []) {
+		const found = findNode(child, type);
+		if (found != null) {
+			return found;
+		}
+	}
+
+	return undefined;
+}
+
 test.describe("website news admin", () => {
 	/**
 	 * Run sequentially within this file. Suites may run concurrently because test data is isolated by
@@ -1070,6 +1086,72 @@ test.describe("website news admin", () => {
 		contentBlocks = await db.getNewsContentBlocksByTitle(title);
 		expect(contentBlocks.map(({ type }) => type)).toStrictEqual(["rich_text", "embed"]);
 		expect(contentBlocks[1]).toMatchObject({ embedTitle, embedUrl });
+	});
+
+	/**
+	 * Code blocks and diagrams are drawn in the browser, from what is stored: the editor highlights
+	 * code with a ProseMirror plugin and draws a diagram from its Graphviz source, and the details
+	 * page's preview does both again without the editor. A broken highlighter or renderer leaves the
+	 * stored document intact, so only looking at the page catches it.
+	 *
+	 * The code block is typed rather than inserted: the ` ``` ` fence and the triple Enter that
+	 * leaves the block are transactions of several steps, the path a highlighter dependency has
+	 * broken on.
+	 */
+	test("should highlight code blocks and draw diagrams in the editor and the preview", async ({
+		createWebsiteNewsPage,
+		db,
+	}) => {
+		const newsPage = createWebsiteNewsPage(test.info().workerIndex);
+		const title = `${newsPage.workerPrefix} Code And Diagram ${randomUUID()}`;
+		const above = `Rich text above ${randomUUID()}`;
+		const code = 'print("Hello, world")';
+		const diagramSource = "digraph {\n  rankdir=LR\n  submitted -> reviewed -> published\n}";
+		const diagramAlt = `A record goes from submitted to reviewed to published ${randomUUID()}`;
+
+		await newsPage.gotoCreate();
+		await newsPage.fillTitle(title);
+		await newsPage.fillSummary("E2E test news item with a code block and a diagram");
+		await newsPage.selectImageFromMediaLibrary("E2E Test Asset");
+
+		await newsPage.addContentBlock(above);
+		await newsPage.startNewParagraph();
+		/** `py` is normalised to the stored `python`, which the picker labels "Python". */
+		await newsPage.typeCodeBlock({ fence: "py", code });
+		await expect(newsPage.codeBlock("Python")).toContainText(code);
+		await newsPage.expectSyntaxHighlighted(newsPage.codeBlockTokens("Python"));
+
+		await newsPage.insertDiagram({ source: diagramSource, alt: diagramAlt });
+		await expect(newsPage.diagram(diagramAlt).locator("svg")).toContainText("reviewed");
+
+		await newsPage.submitForm();
+
+		const contentBlocks = await db.getNewsContentBlocksByTitle(title);
+		expect(contentBlocks.map(({ type }) => type)).toStrictEqual(["rich_text"]);
+		const doc = contentBlocks[0]!.content as JSONContent;
+		const codeBlock = findNode(doc, "codeBlock");
+		expect(codeBlock?.attrs?.language).toBe("python");
+		/** The triple Enter leaves the block without the two newlines it typed on the way out. */
+		expect(codeBlock?.content?.map((node) => node.text).join("")).toBe(code);
+		expect(findNode(doc, "diagram")?.attrs).toMatchObject({
+			syntax: "graphviz",
+			source: diagramSource,
+			alt: diagramAlt,
+		});
+
+		/** The preview draws both without the editor. */
+		await newsPage.searchByTitle(title);
+		await newsPage.gotoDetailsFromList(title);
+		await newsPage.expectSyntaxHighlighted(
+			newsPage.page.locator("[data-language='python'] pre.shiki span[style]"),
+		);
+		await expect(newsPage.diagram(diagramAlt).locator("svg")).toContainText("reviewed");
+
+		/** And the editor does again for a stored document, which it highlights as it loads. */
+		await newsPage.gotoEditFromDetails();
+		await expect(newsPage.codeBlock("Python")).toContainText(code);
+		await newsPage.expectSyntaxHighlighted(newsPage.codeBlockTokens("Python"));
+		await expect(newsPage.diagram(diagramAlt).locator("svg")).toContainText("reviewed");
 	});
 
 	/**
