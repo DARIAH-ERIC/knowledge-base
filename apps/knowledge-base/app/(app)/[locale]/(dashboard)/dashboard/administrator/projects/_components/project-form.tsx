@@ -101,7 +101,11 @@ export function ProjectFormFields(props: Readonly<ProjectFormFieldsProps>): Reac
 				>
 					<Label>{t("Funding")}</Label>
 					<Input />
-					<Description>{t("Enter the funding amount in euros.")}</Description>
+					<Description>
+						{t(
+							"The funding of the whole project, across all partners and its whole duration, in euros.",
+						)}
+					</Description>
 					<FieldError />
 				</NumberField>
 

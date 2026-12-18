@@ -51,7 +51,7 @@ export async function CountryReportProjectsScreen(
 	}
 	const report = result.data;
 
-	const [allProjects, { items: initialAssets }, initialSocialMedia, projectScopes] =
+	const [allProjects, { items: initialAssets }, initialSocialMedia, projectScopes, projectRoles] =
 		await Promise.all([
 			getCountryReportProjectOptions(),
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
@@ -59,6 +59,10 @@ export async function CountryReportProjectsScreen(
 			db.query.projectScopes.findMany({
 				orderBy: { scope: "asc" },
 				columns: { id: true, scope: true },
+			}),
+			db.query.projectRoles.findMany({
+				orderBy: { role: "asc" },
+				columns: { id: true, role: true },
 			}),
 		]);
 
@@ -73,6 +77,7 @@ export async function CountryReportProjectsScreen(
 					initialAssets,
 					initialSocialMediaItems: initialSocialMedia.items,
 					initialSocialMediaTotal: initialSocialMedia.total,
+					roles: projectRoles,
 					scopes: projectScopes,
 				}}
 				deleteAction={deleteCountryReportProjectContributionAction}

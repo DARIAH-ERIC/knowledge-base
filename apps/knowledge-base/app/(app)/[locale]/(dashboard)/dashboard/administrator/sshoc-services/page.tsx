@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { ServicesPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/sshoc-services/_components/services-page";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getServicesForAdmin } from "@/lib/data/services";
 import type { IntlLocale } from "@/lib/i18n/locales";
@@ -18,15 +19,7 @@ import {
 interface DashboardAdministratorSshocServicesPageProps extends PageProps<"/[locale]/dashboard/administrator/sshoc-services"> {}
 
 const pageSize = dashboardPageSize;
-const defaultSort = "name" as const;
-const validSorts = [
-	"name",
-	"type",
-	"status",
-	"sshocMarketplaceId",
-	"serviceOwners",
-	"serviceProviders",
-] as const;
+const { defaultSort, validSorts } = adminListSorts.sshocServices;
 
 function createListHref(
 	q: string,

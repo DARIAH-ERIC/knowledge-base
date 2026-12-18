@@ -38,6 +38,7 @@ import { useExtracted, useFormatter } from "next-intl";
 import { Fragment, type ReactNode, useOptimistic, useState, useTransition } from "react";
 
 import {
+	DownloadJsonLink,
 	EntityDeleteModal,
 	EntityListHeader,
 	EntityListPagination,
@@ -289,6 +290,7 @@ export function ContributionsPage(props: Readonly<ContributionsPageProps>): Reac
 				action={
 					<Fragment>
 						<EntityListSearchField search={search} />
+						<DownloadJsonLink href="/api/exports/person-relations" search={search} />
 						<Button
 							className="shrink-0 whitespace-pre"
 							intent="secondary"

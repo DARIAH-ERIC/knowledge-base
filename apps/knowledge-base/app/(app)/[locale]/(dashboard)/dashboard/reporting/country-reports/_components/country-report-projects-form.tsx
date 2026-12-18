@@ -3,7 +3,7 @@
 import type * as schema from "@dariah-eric/database/schema";
 import { createActionStateInitial } from "@dariah-eric/next-lib/actions";
 import { Button } from "@dariah-eric/ui/button";
-import { FieldError, Label } from "@dariah-eric/ui/field";
+import { Description, FieldError, Label } from "@dariah-eric/ui/field";
 import { Form } from "@dariah-eric/ui/form";
 import { FormStatus } from "@dariah-eric/ui/form-status";
 import { Input } from "@dariah-eric/ui/input";
@@ -25,6 +25,7 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/draft-badge";
 import { EntityFormSheet } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/entity-form-sheet";
 import { ProjectFormFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-form";
+import { ProjectPartnersFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields";
 import { LocaleLink } from "@/lib/navigation/navigation";
 import { euroFormatOptions } from "@/lib/number-format-options";
 import type { ServerAction } from "@/lib/server/create-server-action";
@@ -54,6 +55,8 @@ interface CreateProject extends Pick<
 	"initialAssets" | "initialSocialMediaItems" | "initialSocialMediaTotal" | "scopes"
 > {
 	action: ServerAction;
+	/** Project roles for the partners chosen with the new project. */
+	roles: ComponentProps<typeof ProjectPartnersFields>["roles"];
 }
 
 interface CountryReportProjectsFormProps {
@@ -209,6 +212,11 @@ export function CountryReportProjectsForm(
 					>
 						<Label>{t("Total funding amount")}</Label>
 						<Input />
+						<Description>
+							{t(
+								"The national consortium's share of the project's funding over the whole project duration (not per year), in euros.",
+							)}
+						</Description>
 						<FieldError />
 					</NumberField>
 
@@ -249,6 +257,7 @@ export function CountryReportProjectsForm(
 					scopes={createProject.scopes}
 					showSlug={false}
 				/>
+				<ProjectPartnersFields roles={createProject.roles} />
 				<input name="countryReportId" type="hidden" value={report.id} />
 			</EntityFormSheet>
 		</div>

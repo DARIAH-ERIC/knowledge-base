@@ -16,6 +16,7 @@ import { Fragment, type ReactNode, useOptimistic, useState, useTransition } from
 
 import { EntityLifecycleStatusBadge } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-status-badge";
 import {
+	DownloadJsonLink,
 	EntityDeleteModal,
 	EntityListHeader,
 	EntityListPagination,
@@ -83,6 +84,7 @@ export function InstitutionsPage(props: Readonly<InstitutionsPageProps>): ReactN
 				action={
 					<Fragment>
 						<EntityListSearchField search={search} />
+						<DownloadJsonLink href="/api/exports/institutions" search={search} />
 						<NewLink href="/dashboard/administrator/institutions/create">{t("New")}</NewLink>
 					</Fragment>
 				}

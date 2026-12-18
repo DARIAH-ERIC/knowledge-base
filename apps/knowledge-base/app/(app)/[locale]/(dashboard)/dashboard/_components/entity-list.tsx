@@ -5,7 +5,7 @@ import { buttonStyles } from "@dariah-eric/ui/button-styles";
 import { Link } from "@dariah-eric/ui/link";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator } from "@dariah-eric/ui/menu";
 import { SearchField, SearchInput } from "@dariah-eric/ui/search-field";
-import { EllipsisHorizontalIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, EllipsisHorizontalIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useExtracted } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -78,6 +78,53 @@ export function NewLink(props: Readonly<NewLinkProps>): ReactNode {
 			<PlusIcon className="me-2 block-4 inline-4" />
 			{children}
 		</Link>
+	);
+}
+
+// ---------------------------------------------------------------------------
+// DownloadJsonLink — downloads the list, as currently searched and sorted, as JSON
+// ---------------------------------------------------------------------------
+
+interface DownloadBinding {
+	dir?: string | undefined;
+	q?: string;
+	sort?: string | undefined;
+}
+
+interface DownloadJsonLinkProps {
+	/** The list's export route, e.g. `/api/exports/internal-services`. */
+	href: string;
+	/** The list's current search and sort; the download holds every matching row, not one page. */
+	search?: DownloadBinding;
+}
+
+export function DownloadJsonLink(props: Readonly<DownloadJsonLinkProps>): ReactNode {
+	const { href, search } = props;
+	const t = useExtracted();
+
+	const searchParams = new URLSearchParams();
+
+	if (search?.q != null && search.q !== "") {
+		searchParams.set("q", search.q);
+	}
+
+	if (search?.sort != null && search.sort !== "") {
+		searchParams.set("sort", search.sort);
+		searchParams.set("dir", search.dir ?? "asc");
+	}
+
+	const query = searchParams.toString();
+
+	return (
+		// A plain anchor, not the router-aware `Link`: the route answers with a file download.
+		<a
+			className={buttonStyles({ intent: "secondary" })}
+			download={true}
+			href={query !== "" ? `${href}?${query}` : href}
+		>
+			<ArrowDownTrayIcon className="me-2 block-4 inline-4" />
+			{t("Download JSON")}
+		</a>
 	);
 }
 
