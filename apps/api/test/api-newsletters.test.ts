@@ -1,8 +1,8 @@
 import { HttpError } from "@dariah-eric/request/errors";
 import { Result } from "better-result";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { subscribeToNewsletter } from "@/routes/newsletters/service";
+import { getNewsletters, subscribeToNewsletter } from "@/routes/newsletters/service";
 import { env } from "~/config/env.config";
 import { createTestClient } from "~/test/lib/create-test-client";
 
@@ -145,6 +145,64 @@ describe("newsletters", () => {
 
 			expect(response.status).toBe(400);
 			expect(mailchimp.get).not.toHaveBeenCalled();
+		});
+	});
+
+	/** Each test uses its own `offset`, because the cache is shared. */
+	describe("newsletters cache", () => {
+		const success = Result.ok({
+			data: { campaigns: [], total_items: 1 },
+			headers: new Headers(),
+		});
+		const failure = Result.err(new Error("getaddrinfo EAI_AGAIN"));
+
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ["Date"] });
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it("should reuse a response for five minutes", async () => {
+			mailchimp.get.mockResolvedValue(success);
+
+			await getNewsletters({ offset: 100 });
+			await getNewsletters({ offset: 100 });
+			expect(mailchimp.get).toHaveBeenCalledTimes(1);
+
+			vi.advanceTimersByTime(1000 * 60 * 5);
+
+			await getNewsletters({ offset: 100 });
+			expect(mailchimp.get).toHaveBeenCalledTimes(2);
+		});
+
+		it("should fall back to the last response when mailchimp is unavailable", async () => {
+			const logger = { error: vi.fn() };
+
+			mailchimp.get.mockResolvedValueOnce(success);
+			const expected = await getNewsletters({ offset: 200, logger });
+
+			vi.advanceTimersByTime(1000 * 60 * 5);
+			mailchimp.get.mockResolvedValue(failure);
+
+			await expect(getNewsletters({ offset: 200, logger })).resolves.toEqual(expected);
+			await expect(getNewsletters({ offset: 200, logger })).resolves.toEqual(expected);
+			expect(mailchimp.get).toHaveBeenCalledTimes(2);
+			expect(logger.error).toHaveBeenCalledTimes(1);
+
+			vi.advanceTimersByTime(1000 * 30);
+
+			await getNewsletters({ offset: 200, logger });
+			expect(mailchimp.get).toHaveBeenCalledTimes(3);
+		});
+
+		it("should not cache failures", async () => {
+			mailchimp.get.mockResolvedValueOnce(failure);
+			await expect(getNewsletters({ offset: 300 })).rejects.toThrow();
+
+			mailchimp.get.mockResolvedValueOnce(success);
+			await expect(getNewsletters({ offset: 300 })).resolves.toMatchObject({ total: 1 });
 		});
 	});
 

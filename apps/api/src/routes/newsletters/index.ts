@@ -44,7 +44,9 @@ export const router = createRouter()
 		async (c) => {
 			const { limit, offset, year } = c.req.valid("query");
 
-			const data = await getNewsletters({ limit, offset, year });
+			const logger = c.get("logger");
+
+			const data = await getNewsletters({ limit, offset, year, logger });
 
 			const payload = await validate(GetNewsletters.ResponseSchema, data, 500);
 
