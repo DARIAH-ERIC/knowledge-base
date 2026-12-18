@@ -310,3 +310,28 @@ export async function getOrganisationalUnitById(params: GetOrganisationalUnitByI
 
 export type OrganisationalUnitsWithEntities = Awaited<ReturnType<typeof getOrganisationalUnits>>;
 export type OrganisationalUnitWithEntities = Awaited<ReturnType<typeof getOrganisationalUnitById>>;
+
+/**
+ * Whether every id in `documentIds` is a published organisational unit. Relation foreign keys only
+ * reference `entities`, so submitted ids have to be checked to be organisational units at all.
+ */
+export async function arePublishedOrganisationalUnitDocuments(
+	documentIds: ReadonlyArray<string>,
+	queryDb: Database | Transaction = db,
+): Promise<boolean> {
+	const uniqueDocumentIds = [...new Set(documentIds)];
+	if (uniqueDocumentIds.length === 0) {
+		return true;
+	}
+
+	const rows = await queryDb
+		.select({ documentId: schema.documentLifecycle.documentId })
+		.from(schema.documentLifecycle)
+		.innerJoin(
+			schema.organisationalUnits,
+			eq(schema.organisationalUnits.id, schema.documentLifecycle.publishedId),
+		)
+		.where(inArray(schema.documentLifecycle.documentId, uniqueDocumentIds));
+
+	return rows.length === uniqueDocumentIds.length;
+}
