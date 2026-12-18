@@ -19,6 +19,11 @@ interface ProjectDraftInput extends Pick<
 	relatedEntityIds: Array<string>;
 	relatedResourceIds: Array<string>;
 	socialMediaIds: Array<string>;
+	/**
+	 * Partner organisations (published) and their roles. Document-level, so they need no copying when
+	 * the draft is published. Duplicates are dropped.
+	 */
+	partners?: Array<{ unitDocumentId: string; roleId: string }>;
 }
 
 /**
@@ -88,6 +93,24 @@ export async function createProjectDraft(
 	}
 
 	await syncProjectSocialMedia(tx, created.versionId, input.socialMediaIds);
+
+	const partners = new Map(
+		(input.partners ?? []).map((partner) => [
+			`${partner.unitDocumentId}:${partner.roleId}`,
+			partner,
+		]),
+	);
+	if (partners.size > 0) {
+		await tx.insert(schema.projectsToOrganisationalUnits).values(
+			[...partners.values()].map((partner) => {
+				return {
+					projectDocumentId: created.documentId,
+					unitDocumentId: partner.unitDocumentId,
+					roleId: partner.roleId,
+				};
+			}),
+		);
+	}
 
 	return created;
 }

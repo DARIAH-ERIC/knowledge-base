@@ -1607,6 +1607,99 @@ export class DatabaseService {
 		return role;
 	}
 
+	async getProjectRoleByType(
+		role: (typeof schema.projectRolesEnum)[number],
+	): Promise<{ id: string; role: string }> {
+		const row = await this.db.query.projectRoles.findFirst({
+			where: { role },
+			columns: { id: true, role: true },
+		});
+
+		if (row == null) {
+			throw new Error(`Expected project role "${role}" for e2e tests.`);
+		}
+
+		return row;
+	}
+
+	/**
+	 * A project the test owns outright, as a draft-only or a published document. Name it with the
+	 * worker prefix so `cleanupWorkerProjects` removes it.
+	 */
+	async createProject(params: {
+		name: string;
+		slug: string;
+		status: "draft" | "published";
+	}): Promise<{ documentId: string; versionId: string }> {
+		const scope = await this.getProjectScope();
+
+		return this.db.transaction(async (tx) => {
+			const [type, status] = await Promise.all([
+				tx.query.entityTypes.findFirst({ where: { type: "projects" }, columns: { id: true } }),
+				tx.query.entityStatus.findFirst({ where: { type: params.status }, columns: { id: true } }),
+			]);
+			if (type == null || status == null) {
+				throw new Error(`Missing lookup rows for a ${params.status} project.`);
+			}
+
+			const [document] = await tx
+				.insert(schema.entities)
+				.values({ slug: params.slug, typeId: type.id })
+				.returning({ id: schema.entities.id });
+			if (document == null) {
+				throw new Error("Failed to insert project document.");
+			}
+
+			const [version] = await tx
+				.insert(schema.entityVersions)
+				.values({ entityId: document.id, statusId: status.id })
+				.returning({ id: schema.entityVersions.id });
+			if (version == null) {
+				throw new Error("Failed to insert project version.");
+			}
+
+			await tx.insert(schema.projects).values({
+				id: version.id,
+				name: params.name,
+				duration: { start: new Date("2020-01-01T00:00:00.000Z") },
+				scopeId: scope.id,
+			});
+
+			return { documentId: document.id, versionId: version.id };
+		});
+	}
+
+	/** Document-level project partners, whatever the project's or the organisation's status. */
+	async getProjectPartnersByDocumentId(
+		projectDocumentId: string,
+	): Promise<Array<{ id: string; roleId: string; unitDocumentId: string }>> {
+		return this.db
+			.select({
+				id: schema.projectsToOrganisationalUnits.id,
+				roleId: schema.projectsToOrganisationalUnits.roleId,
+				unitDocumentId: schema.projectsToOrganisationalUnits.unitDocumentId,
+			})
+			.from(schema.projectsToOrganisationalUnits)
+			.where(eq(schema.projectsToOrganisationalUnits.projectDocumentId, projectDocumentId));
+	}
+
+	async createProjectPartner(params: {
+		projectDocumentId: string;
+		roleId: string;
+		unitDocumentId: string;
+	}): Promise<{ id: string }> {
+		const [row] = await this.db
+			.insert(schema.projectsToOrganisationalUnits)
+			.values(params)
+			.returning({ id: schema.projectsToOrganisationalUnits.id });
+
+		if (row == null) {
+			throw new Error("Failed to create project partner.");
+		}
+
+		return row;
+	}
+
 	async getProjectRelationsByName(name: string): Promise<{
 		partners: Array<{
 			duration: { start?: Date; end?: Date } | null;
@@ -3733,6 +3826,10 @@ export class DatabaseService {
 			await tx
 				.delete(schema.personsToOrganisationalUnits)
 				.where(eq(schema.personsToOrganisationalUnits.organisationalUnitDocumentId, documentId));
+			// A test institution may be a partner of a project the test created.
+			await tx
+				.delete(schema.projectsToOrganisationalUnits)
+				.where(eq(schema.projectsToOrganisationalUnits.unitDocumentId, documentId));
 			await tx
 				.delete(schema.organisationalUnitsRelations)
 				.where(

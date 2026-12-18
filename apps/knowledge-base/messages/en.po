@@ -1454,6 +1454,7 @@ msgid "Cancel"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/content-blocks.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/campaign-questions-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-claimed-contributors-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
@@ -1832,6 +1833,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/contributions-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
 msgctxt "2DtRHF"
 msgid "No organisations found."
@@ -2175,6 +2177,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/merge-summary-list.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-edit-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
 msgctxt "j4CVWS"
 msgid "Project partners"
@@ -6683,12 +6686,14 @@ msgid "Review and manage project-to-organisation partner relations."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
 msgctxt "C-fVpu"
 msgid "Add partner"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
 msgctxt "MToUjW"
 msgid "Partner"
@@ -6706,6 +6711,7 @@ msgid "Select the project, partner organisation, role, and optional duration."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
 msgctxt "K6oX4Z"
 msgid "No partner selected"
@@ -6717,6 +6723,7 @@ msgid "project partner"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_lib/upsert-project-partner.action.ts
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 msgctxt "Ptmgrb"
 msgid "This partner already exists."
 msgstr ""
@@ -6782,9 +6789,9 @@ msgid "Enter the project details."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-form.tsx
-msgctxt "jFTGcF"
-msgid "Enter the funding amount in euros."
-msgstr ""
+msgctxt "ctEjHU"
+msgid "The funding of the whole project, across all partners and its whole duration, in euros."
+msgstr "The funding of the whole project, across all partners and its whole duration, in euros."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-form.tsx
 msgctxt "85T2Oj"
@@ -6796,14 +6803,45 @@ msgctxt "s_cah8"
 msgid "Link social media accounts to this project."
 msgstr ""
 
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
-msgctxt "GANHz2"
-msgid "Delete partner"
-msgstr ""
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
+msgctxt "KN-Md8"
+msgid "Affiliated"
+msgstr "Affiliated"
 
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
+msgctxt "gWc5Mu"
+msgid "Coordinator"
+msgstr "Coordinator"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
+msgctxt "Fcb_BA"
+msgid "Funder"
+msgstr "Funder"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
+msgctxt "fVMECF"
+msgid "Participant"
+msgstr "Participant"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
+msgctxt "iXZFhM"
+msgid "Remove partner {name}"
+msgstr "Remove partner {name}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
 msgctxt "ksYe-f"
 msgid "No project partners."
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-fields.tsx
+msgctxt "QY5Aak"
+msgid "Partner role"
+msgstr "Partner role"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
+msgctxt "GANHz2"
+msgid "Delete partner"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-partners-section.tsx
@@ -8497,6 +8535,11 @@ msgid "Create new project"
 msgstr "Create new project"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
+msgctxt "VAOxMy"
+msgid "The national consortium's share of the project's funding over the whole project duration (not per year), in euros."
+msgstr "The national consortium's share of the project's funding over the whole project duration (not per year), in euros."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-projects-form.tsx
 msgctxt "nTyRaD"
 msgid "The new project is selected above. Enter the funding amount and press \"Add\" to report it. The project is saved as a draft until an administrator publishes it."
 msgstr "The new project is selected above. Enter the funding amount and press \"Add\" to report it. The project is saved as a draft until an administrator publishes it."
@@ -8858,6 +8901,11 @@ msgstr "Select a project."
 msgctxt "Z_bks4"
 msgid "A contribution for this project already exists."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-delegated-project.action.ts
+msgctxt "wFA3L7"
+msgid "Project partners must be published organisations."
+msgstr "Project partners must be published organisations."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-delegated-project.action.ts
 msgctxt "y6T-9B"
