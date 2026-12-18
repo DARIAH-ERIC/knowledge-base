@@ -2,11 +2,17 @@
 
 import * as schema from "@dariah-eric/database/schema";
 import { serviceKpiCategoryEnum } from "@dariah-eric/database/schema";
+import { createActionStateError } from "@dariah-eric/next-lib/actions";
 import { getExtracted } from "next-intl/server";
 import * as v from "valibot";
 
+import {
+	getResourceIntensiveServiceIds,
+	maxResourceIntensiveServices,
+} from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/resource-intensive-services";
 import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
 import { countryReportRevalidatePaths } from "@/lib/data/reporting-urls";
+import { db } from "@/lib/db";
 import { and, eq, inArray } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 
@@ -25,11 +31,28 @@ const UpsertCountryReportServiceKpisSchema = v.object({
 	important: v.optional(v.record(v.string(), v.literal("on"))),
 });
 
+type ServiceMembership = Awaited<ReturnType<typeof findServiceMemberships>>[number];
+
+function findServiceMemberships(executor: Pick<typeof db, "query">, countryReportId: string) {
+	return executor.query.countryReportServices.findMany({
+		where: { countryReportId },
+		columns: { serviceId: true },
+		with: { service: { columns: {}, with: { type: { columns: { type: true } } } } },
+	});
+}
+
+function toResourceIntensiveCandidates(memberships: Array<ServiceMembership>) {
+	return memberships.map((membership) => {
+		return { serviceId: membership.serviceId, isCore: membership.service.type.type === "core" };
+	});
+}
+
 /**
- * Saves the per-service KPI values and "important" marks for a country report. Replace-set
- * semantics scoped to the country's services (resolved via its consortium): a removed/blanked
- * metric is dropped from the form data, so re-writing the set is what clears it, and a forged
- * `serviceId` outside the country's services is ignored.
+ * Saves the per-service KPI values and "important" (resource-intensive) marks for a country report.
+ * Replace-set semantics scoped to the country's services (resolved via its consortium): a
+ * removed/blanked metric is dropped from the form data, so re-writing the set is what clears it,
+ * and a forged `serviceId` outside the country's services is ignored. At most
+ * `maxResourceIntensiveServices` services may be marked; a save with more is rejected.
  */
 export const upsertCountryReportServiceKpisAction = createMutationAction({
 	schema: UpsertCountryReportServiceKpisSchema,
@@ -40,17 +63,28 @@ export const upsertCountryReportServiceKpisAction = createMutationAction({
 	async preCheck({ input, ctx }) {
 		await assertCan(ctx.user, "update", { type: "country_report", id: input.id });
 		await assertReportEditable(ctx.user, { type: "country_report", id: input.id });
+
+		const memberships = await findServiceMemberships(db, input.id);
+		const marked = getResourceIntensiveServiceIds(
+			toResourceIntensiveCandidates(memberships),
+			input.important,
+		);
+		if (marked.size > maxResourceIntensiveServices) {
+			const t = await getExtracted();
+			return createActionStateError({
+				message: t("Mark at most {count} services as resource-intensive.", {
+					count: String(maxResourceIntensiveServices),
+				}),
+			});
+		}
+
 		return undefined;
 	},
 
 	async mutate(tx, input) {
 		const t = await getExtracted();
 
-		const memberships = await tx.query.countryReportServices.findMany({
-			where: { countryReportId: input.id },
-			columns: { serviceId: true },
-			with: { service: { columns: {}, with: { type: { columns: { type: true } } } } },
-		});
+		const memberships = await findServiceMemberships(tx, input.id);
 		const allowedServiceIds = new Set(memberships.map((membership) => membership.serviceId));
 
 		const rows = Object.entries(input.kpis ?? {}).flatMap(([serviceId, kpiValues]) => {
@@ -81,15 +115,9 @@ export const upsertCountryReportServiceKpisAction = createMutationAction({
 				await tx.insert(schema.countryReportServiceKpis).values(rows);
 			}
 
-			// Core services are sized by their type, so a mark on one would have no effect.
-			const importantServiceIds = new Set(
-				memberships
-					.filter(
-						(membership) =>
-							membership.service.type.type !== "core" &&
-							Object.hasOwn(input.important ?? {}, membership.serviceId),
-					)
-					.map((membership) => membership.serviceId),
+			const importantServiceIds = getResourceIntensiveServiceIds(
+				toResourceIntensiveCandidates(memberships),
+				input.important,
 			);
 			const otherServiceIds = [...allowedServiceIds].filter((id) => !importantServiceIds.has(id));
 			for (const [isImportant, serviceIds] of [

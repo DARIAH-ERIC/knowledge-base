@@ -46,6 +46,7 @@ test.describe("country report content (national coordinator)", () => {
 		}
 		// After the campaign: its project contributions reference the projects created here.
 		await db.cleanupWorkerProjects(test.info().workerIndex);
+		await db.cleanupWorkerServices(test.info().workerIndex);
 	});
 
 	test("saves event counts and persists them", async ({ page }) => {
@@ -106,6 +107,54 @@ test.describe("country report content (national coordinator)", () => {
 		await page.getByRole("button", { name: "Remove service" }).click();
 		await expect(serviceCard).toHaveCount(0);
 		expect(await db.getCountryReportServiceIds(reportId!)).toHaveLength(0);
+	});
+
+	test("allows at most two resource-intensive services", async ({ db, page }) => {
+		const prefix = `[e2e-worker-${String(test.info().workerIndex)}]`;
+		const names = ["A", "B", "C"].map((letter) => `${prefix} Resource-intensive ${letter}`);
+		const services = await Promise.all(
+			names.map((name) => db.createService({ name, type: "community" })),
+		);
+		await db.addCountryReportServices(
+			reportId!,
+			services.map((service) => service.id),
+		);
+		await page.goto(`/en/dashboard/reporting/country-reports/${year!}/${slug!}/edit/services`);
+
+		function checkbox(name: string): Locator {
+			return page
+				.getByRole("listitem")
+				.filter({ has: page.getByText(name, { exact: true }) })
+				.getByRole("checkbox", { name: "Resource-intensive service" });
+		}
+
+		// Toggled by keyboard: the checkbox's own indicator sits over its centre and swallows a pointer
+		// click, and Space is how the control is operated anyway.
+		async function toggle(name: string): Promise<void> {
+			await checkbox(name).focus();
+			await page.keyboard.press(" ");
+		}
+
+		await toggle(names[0]!);
+		await expect(checkbox(names[0]!)).toBeChecked();
+		await expect(checkbox(names[2]!)).toBeEnabled();
+		await toggle(names[1]!);
+		await expect(checkbox(names[1]!)).toBeChecked();
+		// The limit is reached: the third service can no longer be marked, the marked ones can be unmarked.
+		await expect(checkbox(names[2]!)).toBeDisabled();
+		await expect(checkbox(names[1]!)).toBeEnabled();
+
+		await waitForActionSuccess({
+			page,
+			trigger: async () => {
+				await page.getByRole("button", { name: "Save services" }).click();
+			},
+		});
+		expect(await db.getImportantCountryReportServiceIds(reportId!)).toHaveLength(2);
+
+		await toggle(names[1]!);
+		await expect(checkbox(names[1]!)).not.toBeChecked();
+		await expect(checkbox(names[2]!)).toBeEnabled();
 	});
 
 	test("creates a draft project and reports a contribution to it", async ({ db, page }) => {

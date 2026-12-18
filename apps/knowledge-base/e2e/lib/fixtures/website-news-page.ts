@@ -698,6 +698,77 @@ export class WebsiteNewsPage {
 		await this.contentBlockEditor().pressSequentially(text);
 	}
 
+	/** A code block in the editor, named by the language label its picker shows. */
+	codeBlock(languageLabel: string): Locator {
+		return this.page.getByRole("group", { name: `Code block: ${languageLabel}`, exact: true });
+	}
+
+	/**
+	 * Write a code block the way authors usually do: a ` ``` ` fence with a language and a space, the
+	 * code, then a triple Enter to leave it for a fresh paragraph below.
+	 *
+	 * The fence and the exit each make one transaction of several steps, which is what the
+	 * highlighter has to map its decorations through, so typing is the point here, not a shortcut.
+	 */
+	async typeCodeBlock(options: { fence: string; code: string }): Promise<void> {
+		const editor = this.contentBlockEditor();
+		await editor.pressSequentially(`\`\`\`${options.fence} `);
+		await editor.pressSequentially(options.code);
+		await editor.press("Enter");
+		await editor.press("Enter");
+		await editor.press("Enter");
+	}
+
+	/**
+	 * Assert that code tokens are syntax highlighted, not merely wrapped: plain text gets token spans
+	 * too, all in the theme's one foreground colour, so it takes more than one colour to tell. Shiki
+	 * and each grammar load on first use, so the colours arrive a moment after the text.
+	 */
+	async expectSyntaxHighlighted(tokens: Locator): Promise<void> {
+		await expect
+			.poll(
+				async () => {
+					const colors = await tokens.evaluateAll((elements) =>
+						elements.map((element) => getComputedStyle(element).color),
+					);
+					return new Set(colors).size;
+				},
+				{ timeout: 10_000 },
+			)
+			.toBeGreaterThan(1);
+	}
+
+	/** The highlighted tokens of a code block in the editor. */
+	codeBlockTokens(languageLabel: string): Locator {
+		return this.codeBlock(languageLabel).locator("code span.shiki");
+	}
+
+	private diagramBlock(): Locator {
+		return this.page.getByRole("group", { name: "Diagram block", exact: true });
+	}
+
+	/**
+	 * Insert a Graphviz diagram at the cursor and fill its panel. Apply only enables once the preview
+	 * has drawn the source, so waiting for it also proves the source draws.
+	 */
+	async insertDiagram(options: { source: string; alt: string }): Promise<void> {
+		await this.chooseInsert("Diagram");
+
+		const block = this.diagramBlock();
+		await block.getByLabel("Graphviz source", { exact: true }).fill(options.source);
+		await block.getByLabel("Alternative text", { exact: true }).fill(options.alt);
+
+		const apply = block.getByRole("button", { name: "Apply" });
+		await expect(apply).toBeEnabled({ timeout: 10_000 });
+		await apply.click();
+		await expect(apply).toBeHidden();
+	}
+
+	/** A drawn diagram, named by its alt text: the editor's node view and the preview both draw one. */
+	diagram(alt: string): Locator {
+		return this.page.getByRole("img", { name: alt, exact: true });
+	}
+
 	/**
 	 * Select a whole paragraph by position, the way a triple click does.
 	 *

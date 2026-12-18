@@ -277,6 +277,11 @@ msgid "Divider"
 msgstr ""
 
 #: ../../packages/ui/lib/rich-text-actions.tsx
+msgctxt "ui.8typ4g"
+msgid "Code block"
+msgstr "Code block"
+
+#: ../../packages/ui/lib/rich-text-actions.tsx
 msgctxt "ui.-0zv6g"
 msgid "Image"
 msgstr ""
@@ -285,6 +290,11 @@ msgstr ""
 msgctxt "ui.bp3HuS"
 msgid "Embed"
 msgstr ""
+
+#: ../../packages/ui/lib/rich-text-actions.tsx
+msgctxt "ui.PBUs06"
+msgid "Diagram"
+msgstr "Diagram"
 
 #: ../../packages/ui/lib/rich-text-actions.tsx
 msgctxt "ui.fErjHU"
@@ -8502,9 +8512,14 @@ msgid "The services this report covers. Add the relevant metrics per service —
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
-msgctxt "Cvwzdz"
-msgid "Small, medium and large services are counted by their number of visits. Mark a service as important when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold."
-msgstr "Small, medium and large services are counted by their number of visits. Mark a service as important when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold."
+msgctxt "iGhAM4"
+msgid "Small, medium and large services are counted by their number of visits. Mark a service as resource-intensive when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold."
+msgstr "Small, medium and large services are counted by their number of visits. Mark a service as resource-intensive when it matters, for example because of the investment in it, but does not track visits or does not reach the large threshold."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
+msgctxt "7TpRkV"
+msgid "Generally, national consortia declare one resource-intensive service per year, and at most {count}. If you declare a second one, please explain why in the comment section below."
+msgstr "Generally, national consortia declare one resource-intensive service per year, and at most {count}. If you declare a second one, please explain why in the comment section below."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/country-report-services-form.tsx
 msgctxt "dnUQR8"
@@ -8882,6 +8897,11 @@ msgstr ""
 msgctxt "fGcSMi"
 msgid "Only a draft report in an open campaign can be submitted. Refresh the page and try again."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/upsert-country-report-service-kpis.action.ts
+msgctxt "dbIvrV"
+msgid "Mark at most {count} services as resource-intensive."
+msgstr "Mark at most {count} services as resource-intensive."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/[year]/[slug]/edit/contributors/page.tsx
 msgctxt "loiFYi"
