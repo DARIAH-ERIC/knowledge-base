@@ -14,6 +14,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { EntityLifecycleStatusBadge } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-status-badge";
 import {
+	DownloadJsonLink,
 	EntityListHeader,
 	RowActionsMenu,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/entity-list";
@@ -36,6 +37,7 @@ export function EricPage(props: Readonly<EricPageProps>): ReactNode {
 			<EntityListHeader
 				title={t("DARIAH ERIC")}
 				description={t("Manage DARIAH ERIC and its member and partner relations.")}
+				action={<DownloadJsonLink href="/api/exports/eric" />}
 			/>
 
 			<Table

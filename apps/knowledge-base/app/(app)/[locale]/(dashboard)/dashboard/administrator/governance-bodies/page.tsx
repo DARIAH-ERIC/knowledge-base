@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { GovernanceBodiesPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-bodies-page";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getGovernanceBodiesForAdmin } from "@/lib/data/cached/governance-bodies";
 import type { IntlLocale } from "@/lib/i18n/locales";
@@ -18,8 +19,7 @@ import {
 interface DashboardAdministratorGovernanceBodiesPageProps extends PageProps<"/[locale]/dashboard/administrator/governance-bodies"> {}
 
 const pageSize = dashboardPageSize;
-const defaultSort = "name" as const;
-const validSorts = ["acronym", "name"] as const;
+const { defaultSort, validSorts } = adminListSorts.governanceBodies;
 
 function createListHref(
 	q: string,

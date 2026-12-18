@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { ProjectsPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/projects-page";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getProjectsForAdmin } from "@/lib/data/cached/projects";
 import type { IntlLocale } from "@/lib/i18n/locales";
@@ -18,8 +19,7 @@ import {
 interface DashboardAdministratorProjectsPageProps extends PageProps<"/[locale]/dashboard/administrator/projects"> {}
 
 const pageSize = dashboardPageSize;
-const defaultSort = "name" as const;
-const validSorts = ["name", "acronym", "funding", "scope"] as const;
+const { defaultSort, validSorts } = adminListSorts.projects;
 
 function createListHref(
 	q: string,

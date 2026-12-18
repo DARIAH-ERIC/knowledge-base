@@ -32,6 +32,7 @@ import { useExtracted, useFormatter } from "next-intl";
 import { Fragment, type ReactNode, useOptimistic, useState, useTransition } from "react";
 
 import {
+	DownloadJsonLink,
 	EntityDeleteModal,
 	EntityListHeader,
 	EntityListPagination,
@@ -243,6 +244,7 @@ export function ProjectPartnersPage(props: Readonly<ProjectPartnersPageProps>): 
 				action={
 					<Fragment>
 						<EntityListSearchField search={search} />
+						<DownloadJsonLink href="/api/exports/project-partners" search={search} />
 						<Button
 							className="shrink-0 whitespace-pre"
 							intent="secondary"

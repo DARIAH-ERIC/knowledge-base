@@ -15,6 +15,7 @@ import { useExtracted } from "next-intl";
 import { Fragment, type ReactNode, useOptimistic } from "react";
 
 import {
+	DownloadJsonLink,
 	EntityListHeader,
 	EntityListPagination,
 	EntityListSearchField,
@@ -84,7 +85,12 @@ export function ServicesPage(props: Readonly<ServicesPageProps>): ReactNode {
 			<EntityListHeader
 				title={t("Services")}
 				description={t("Manage all SSHOC services in the DARIAH knowledge base.")}
-				action={<EntityListSearchField search={search} />}
+				action={
+					<Fragment>
+						<EntityListSearchField search={search} />
+						<DownloadJsonLink href="/api/exports/sshoc-services" search={search} />
+					</Fragment>
+				}
 			/>
 
 			<Table
