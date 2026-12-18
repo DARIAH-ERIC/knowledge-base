@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { InstitutionRelationsPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institution-relations/_components/institution-relations-page";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getInstitutionRelationsForAdmin } from "@/lib/data/institution-relations";
 import { getUnitRelationStatusOptions } from "@/lib/data/unit-relations";
@@ -19,15 +20,7 @@ import {
 interface DashboardAdministratorInstitutionRelationsPageProps extends PageProps<"/[locale]/dashboard/administrator/institution-relations"> {}
 
 const pageSize = dashboardPageSize;
-const defaultSort = "institutionName" as const;
-const validSorts = [
-	"institutionName",
-	"statusType",
-	"relatedUnitName",
-	"relatedUnitType",
-	"durationStart",
-	"durationEnd",
-] as const;
+const { defaultSort, validSorts } = adminListSorts.institutionRelations;
 
 function createListHref(
 	q: string,

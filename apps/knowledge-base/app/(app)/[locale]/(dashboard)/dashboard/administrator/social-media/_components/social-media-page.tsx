@@ -14,6 +14,7 @@ import { useExtracted } from "next-intl";
 import { Fragment, type ReactNode, useOptimistic, useState, useTransition } from "react";
 
 import {
+	DownloadJsonLink,
 	EntityDeleteModal,
 	EntityListHeader,
 	EntityListPagination,
@@ -78,6 +79,7 @@ export function SocialMediaPage(props: Readonly<SocialMediaPageProps>): ReactNod
 				action={
 					<Fragment>
 						<EntityListSearchField search={search} />
+						<DownloadJsonLink href="/api/exports/social-media" search={search} />
 						<NewLink href="/dashboard/administrator/social-media/create">{t("New")}</NewLink>
 					</Fragment>
 				}

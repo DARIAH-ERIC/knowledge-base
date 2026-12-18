@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { WorkingGroupsPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getWorkingGroupsForAdmin } from "@/lib/data/cached/working-groups";
 import type { IntlLocale } from "@/lib/i18n/locales";
@@ -18,8 +19,7 @@ import {
 interface DashboardAdministratorWorkingGroupsPageProps extends PageProps<"/[locale]/dashboard/administrator/working-groups"> {}
 
 const pageSize = dashboardPageSize;
-const defaultSort = "name" as const;
-const validSorts = ["name"] as const;
+const { defaultSort, validSorts } = adminListSorts.workingGroups;
 
 function createListHref(
 	q: string,

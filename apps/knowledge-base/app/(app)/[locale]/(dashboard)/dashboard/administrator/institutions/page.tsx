@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { InstitutionsPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institutions-page";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getInstitutionsForAdmin } from "@/lib/data/cached/institutions";
 import type { IntlLocale } from "@/lib/i18n/locales";
@@ -18,8 +19,7 @@ import {
 interface DashboardAdministratorInstitutionsPageProps extends PageProps<"/[locale]/dashboard/administrator/institutions"> {}
 
 const pageSize = dashboardPageSize;
-const defaultSort = "name" as const;
-const validSorts = ["name"] as const;
+const { defaultSort, validSorts } = adminListSorts.institutions;
 
 function createListHref(
 	q: string,

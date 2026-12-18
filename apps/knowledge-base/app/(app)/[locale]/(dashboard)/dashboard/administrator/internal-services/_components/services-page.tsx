@@ -15,6 +15,7 @@ import { useExtracted } from "next-intl";
 import { Fragment, type ReactNode, useOptimistic, useState, useTransition } from "react";
 
 import {
+	DownloadJsonLink,
 	EntityDeleteModal,
 	EntityListHeader,
 	EntityListPagination,
@@ -94,6 +95,7 @@ export function ServicesPage(props: Readonly<ServicesPageProps>): ReactNode {
 				action={
 					<Fragment>
 						<EntityListSearchField search={search} />
+						<DownloadJsonLink href="/api/exports/internal-services" search={search} />
 						<NewLink href="/dashboard/administrator/internal-services/create">{t("New")}</NewLink>
 					</Fragment>
 				}

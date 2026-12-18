@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { SocialMediaPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-page";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getSocialMediaForAdmin } from "@/lib/data/social-media";
 import type { IntlLocale } from "@/lib/i18n/locales";
@@ -18,8 +19,7 @@ import {
 interface DashboardAdministratorSocialMediaPageProps extends PageProps<"/[locale]/dashboard/administrator/social-media"> {}
 
 const pageSize = dashboardPageSize;
-const defaultSort = "name" as const;
-const validSorts = ["name", "type"] as const;
+const { defaultSort, validSorts } = adminListSorts.socialMedia;
 
 function createListHref(
 	q: string,
