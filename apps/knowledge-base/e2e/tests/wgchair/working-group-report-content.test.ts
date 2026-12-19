@@ -47,6 +47,8 @@ test.describe("working group report content (chair)", () => {
 		await page.goto(`/en/dashboard/reporting/working-group-reports/${year!}/${slug!}/edit/data`);
 
 		await page.getByLabel("Number of members").fill("15");
+		await page.getByLabel("Number of women").fill("6");
+		await page.getByLabel("Number of men").fill("7");
 		// Scope to the data form: the screen also renders a comment section with its own "Save". Wait for
 		// the (non-redirecting) save action to finish before reloading, otherwise the reload aborts the
 		// in-flight POST and nothing is persisted.
@@ -65,6 +67,8 @@ test.describe("working group report content (chair)", () => {
 
 		await page.reload();
 		await expect(page.getByLabel("Number of members")).toHaveValue("15");
+		await expect(page.getByLabel("Number of women")).toHaveValue("6");
+		await expect(page.getByLabel("Number of men")).toHaveValue("7");
 	});
 
 	test("saves a rich-text answer", async ({ page, db }) => {

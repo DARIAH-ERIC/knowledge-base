@@ -133,12 +133,22 @@ export const workingGroupReports = p.snakeCase.table(
 			.references(() => entities.id),
 		status: p.text("status", { enum: reportStatusEnum }).notNull().default("draft"),
 		numberOfMembers: p.integer("number_of_members"),
+		/**
+		 * Gender balance among the working group's members. Members not counted as women or men are
+		 * "other or not disclosed": `numberOfMembers - numberOfWomen - numberOfMen`.
+		 */
+		numberOfWomen: p.integer("number_of_women"),
+		numberOfMen: p.integer("number_of_men"),
 		...f.timestamps(),
 	},
 	(t) => [
 		p
 			.unique("working_group_reports_campaign_wg_document_unique")
 			.on(t.campaignId, t.workingGroupDocumentId),
+		p.check(
+			"working_group_reports_gender_balance_check",
+			sql`${t.numberOfWomen} >= 0 AND ${t.numberOfMen} >= 0 AND COALESCE(${t.numberOfWomen}, 0) + COALESCE(${t.numberOfMen}, 0) <= ${t.numberOfMembers}`,
+		),
 		p.check("working_group_reports_status_enum_check", inArray(t.status, reportStatusEnum)),
 	],
 );

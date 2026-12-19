@@ -9096,6 +9096,23 @@ msgctxt "gaA2p7"
 msgid "Number of members"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-data-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
+msgctxt "KPNln2"
+msgid "Number of women"
+msgstr "Number of women"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-data-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
+msgctxt "mdQw8l"
+msgid "Number of men"
+msgstr "Number of men"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-data-form.tsx
+msgctxt "C0xg4m"
+msgid "Other members are counted as other or not disclosed."
+msgstr "Other members are counted as other or not disclosed."
+
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-events-form.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/featured/_components/featured-items-form.tsx
 msgctxt "sIIsRG"
@@ -9116,6 +9133,11 @@ msgstr "Question {number}"
 msgctxt "3BU43Q"
 msgid "Answer to question {number}"
 msgstr "Answer to question {number}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
+msgctxt "NoeGew"
+msgid "Other or not disclosed"
+msgstr "Other or not disclosed"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary.tsx
 msgctxt "P3sLui"
