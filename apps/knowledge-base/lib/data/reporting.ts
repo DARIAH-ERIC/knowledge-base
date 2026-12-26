@@ -1,4 +1,5 @@
 import type { User } from "@dariah-eric/auth";
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import {
@@ -94,7 +95,7 @@ export async function getUserReportingScope(
 			.where(
 				and(
 					eq(schema.personsToOrganisationalUnits.personDocumentId, personDocumentId),
-					sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+					isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 					or(
 						and(
 							eq(schema.organisationalUnitTypes.type, "working_group"),
@@ -277,7 +278,7 @@ async function getActiveRelationUnitDocumentIds(
 				eq(schema.personsToOrganisationalUnits.personDocumentId, user.personDocumentId),
 				eq(schema.organisationalUnitTypes.type, unitType),
 				inArray(schema.personRoleTypes.type, [...roles]),
-				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 			),
 		);
 

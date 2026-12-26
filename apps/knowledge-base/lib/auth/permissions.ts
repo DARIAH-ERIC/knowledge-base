@@ -1,4 +1,5 @@
 import type { User } from "@dariah-eric/auth";
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 import { getLocale } from "next-intl/server";
 
@@ -67,7 +68,7 @@ async function getOrganisationalUnitPermissionTarget(executor: Executor, documen
 			and(
 				eq(schema.organisationalUnitsRelations.unitDocumentId, documentId),
 				eq(schema.organisationalUnitStatus.status, "is_national_consortium_of"),
-				sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.organisationalUnitsRelations.duration),
 			),
 		)
 		.limit(1)
@@ -96,7 +97,7 @@ async function hasActiveRelation(
 				eq(schema.personsToOrganisationalUnits.personDocumentId, personDocumentId),
 				eq(schema.personsToOrganisationalUnits.organisationalUnitDocumentId, orgUnitDocumentId),
 				inArray(schema.personRoleTypes.type, roleTypes),
-				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 			),
 		)
 		.limit(1);
@@ -143,7 +144,7 @@ export async function isActiveJrcMember(user: User, executor: Executor = db): Pr
 				eq(schema.entities.slug, jointResearchCommitteeSlug),
 				eq(schema.organisationalUnitTypes.type, "governance_body"),
 				inArray(schema.personRoleTypes.type, [...chairRoles, ...memberRoles]),
-				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 			),
 		)
 		.limit(1);

@@ -1,6 +1,7 @@
 import type { Database } from "@dariah-eric/database";
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
-import { and, eq, sql } from "@dariah-eric/database/sql";
+import { and, eq } from "@dariah-eric/database/sql";
 
 import type { OrgUnitResourceLookups } from "./resources";
 
@@ -82,7 +83,7 @@ export async function loadOrgUnitLookups(db: Database): Promise<OrgUnitResourceL
 		.where(
 			and(
 				eq(schema.organisationalUnitStatus.status, "is_national_consortium_of"),
-				sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.organisationalUnitsRelations.duration),
 			),
 		);
 

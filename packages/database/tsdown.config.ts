@@ -14,6 +14,7 @@ export default defineConfig({
 		"./lib/content-block-cleanup-service.ts",
 		"./lib/social-media-cleanup-service.ts",
 		"./lib/diagram-syntaxes.ts",
+		"./lib/duration.ts",
 		"./lib/errors.ts",
 		"./lib/image-captions.ts",
 		"./lib/integrity-service.ts",

@@ -1,5 +1,6 @@
 import { log } from "@acdh-oeaw/lib";
 import type { Database } from "@dariah-eric/database";
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import {
 	annotatePlaceholderValues,
 	collectPlaceholderValueKinds,
@@ -447,7 +448,7 @@ async function getCountryScopedUnits(
 		eq(publishedEntityStatus.type, "published"),
 		eq(organisationalUnitType.type, unitType),
 		eq(organisationalRelationStatus.status, relationStatus),
-		sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+		isCurrentDuration(schema.organisationalUnitsRelations.duration),
 	];
 
 	if (entityId != null) {
@@ -469,7 +470,7 @@ async function getCountryScopedUnits(
 					eric_relations.unit_document_id = ${itemEntities.id}
 					AND eric_relation_status.status = ${ericRelationStatus}
 					AND related_unit_types.type = 'eric'
-					AND eric_relations.duration @> NOW()::TIMESTAMPTZ
+					AND ${isCurrentDuration(sql`eric_relations.duration`)}
 			)
 		`);
 	}

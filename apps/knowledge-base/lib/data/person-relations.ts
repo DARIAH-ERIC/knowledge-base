@@ -1,3 +1,4 @@
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import { db } from "@/lib/db";
@@ -153,7 +154,7 @@ export async function getCurrentRelationsOfPerson(personDocumentId: string) {
 		.where(
 			and(
 				eq(schema.personsToOrganisationalUnits.personDocumentId, personDocumentId),
-				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 			),
 		)
 		.orderBy(schema.organisationalUnits.name);

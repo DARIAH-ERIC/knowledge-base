@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import { getContentBlocks } from "@/lib/content-blocks";
@@ -34,7 +35,7 @@ export async function getProjects(db: Database | Transaction, params: GetProject
 				RAW:
 					status != null
 						? (t) => {
-								const durationContainsNow = sql`${t.duration} @> NOW()::TIMESTAMPTZ`;
+								const durationContainsNow = isCurrentDuration(t.duration);
 								return status === "active"
 									? durationContainsNow
 									: sql`not (${durationContainsNow})`;
@@ -96,8 +97,8 @@ export async function getProjects(db: Database | Transaction, params: GetProject
 			.where(
 				status != null
 					? status === "active"
-						? sql`${schema.projects.duration} @> NOW()::TIMESTAMPTZ`
-						: not(sql`${schema.projects.duration} @> NOW()::TIMESTAMPTZ`)
+						? isCurrentDuration(schema.projects.duration)
+						: not(isCurrentDuration(schema.projects.duration))
 					: undefined,
 			),
 	]);

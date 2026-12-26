@@ -1,4 +1,5 @@
 import type { User } from "@dariah-eric/auth";
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 import { cache } from "react";
 
@@ -83,7 +84,7 @@ async function getUserOrganisationalUnitScopesUncached(
 							inArray(schema.personRoleTypes.type, workingGroupRoles),
 						),
 					),
-					sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+					isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 				),
 			);
 		for (const relation of relations) {
@@ -153,7 +154,7 @@ async function getUserOrganisationalUnitScopesUncached(
 				and(
 					inArray(schema.organisationalUnitsRelations.relatedUnitDocumentId, countryIds),
 					eq(schema.organisationalUnitStatus.status, "is_national_consortium_of"),
-					sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+					isCurrentDuration(schema.organisationalUnitsRelations.duration),
 				),
 			);
 		for (const consortium of consortia) {
