@@ -43,7 +43,7 @@ export const createPartnerInstitutionAction = createMutationAction({
 	async mutate(tx, input, { formData, user }) {
 		const t = await getExtracted();
 
-		const eric = await getUnitReferenceBySlug(tx, "dariah-eu");
+		const eric = await getUnitReferenceBySlug("dariah-eu", tx);
 		if (eric == null) {
 			throw new UserFacingError("missing-dariah-eric");
 		}

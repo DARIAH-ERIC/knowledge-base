@@ -1,7 +1,25 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { imageGridOptions } from "@/config/assets.config";
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
+import { getSelectedRelations } from "@/lib/data/relations";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, sql } from "@/lib/db/sql";
@@ -18,7 +36,12 @@ interface GetOpportunitiesParams {
 	dir?: "asc" | "desc";
 }
 
-export async function getOpportunities(params: GetOpportunitiesParams) {
+export async function getOpportunitiesForAdmin(
+	currentUser: Pick<User, "role">,
+	params: GetOpportunitiesParams,
+) {
+	assertAdminUser(currentUser);
+
 	const { limit = 10, offset = 0, q, sort = "duration", dir = "desc" } = params;
 	const query = q?.trim();
 	const where =
@@ -146,5 +169,101 @@ export async function getOpportunityById(params: GetOpportunityByIdParams) {
 	return data;
 }
 
-export type OpportunitiesWithEntities = Awaited<ReturnType<typeof getOpportunities>>;
+async function getOpportunityVersion(versionId: string) {
+	const opportunity = await db.query.opportunities.findFirst({
+		where: { id: versionId },
+		columns: {
+			id: true,
+			imageCaption: true,
+			imageCaptionMode: true,
+			showTableOfContents: true,
+			duration: true,
+			sourceId: true,
+			title: true,
+			summary: true,
+			website: true,
+		},
+		with: {
+			entityVersion: {
+				columns: { id: true },
+				with: {
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
+				},
+			},
+			image: { columns: selectedImageColumns, with: selectedImageWith },
+			source: { columns: { id: true, source: true } },
+		},
+	});
+
+	if (opportunity == null) {
+		return null;
+	}
+
+	return {
+		...opportunity,
+		image: opportunity.image != null ? toSelectedImage(opportunity.image, imageGridOptions) : null,
+	};
+}
+
+export async function getOpportunityDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, {
+		entityType: "opportunities",
+		...params,
+	});
+
+	if (version == null) {
+		return null;
+	}
+
+	const [opportunity, contentBlocks, relations] = await Promise.all([
+		getOpportunityVersion(version.versionId),
+		getResolvedEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (opportunity == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, opportunity };
+}
+
+/** Creates the draft to edit when the document has none yet. */
+export async function getOpportunityEditDataForAdmin(
+	currentUser: Pick<User, "role">,
+	slug: string,
+) {
+	const version = await getEditVersionForAdmin(currentUser, { entityType: "opportunities", slug });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [opportunity, contentBlocks, relations] = await Promise.all([
+		getOpportunityVersion(version.versionId),
+		getEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (opportunity == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, opportunity };
+}
+
+export async function getOpportunitySourcesForAdmin(currentUser: Pick<User, "role">) {
+	assertAdminUser(currentUser);
+
+	return db.query.opportunitySources.findMany({
+		orderBy: { source: "asc" },
+		columns: { id: true, source: true },
+	});
+}
+
+export type OpportunitiesWithEntities = Awaited<ReturnType<typeof getOpportunitiesForAdmin>>;
 export type OpportunityWithEntities = Awaited<ReturnType<typeof getOpportunityById>>;

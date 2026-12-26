@@ -8,13 +8,9 @@ import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
 import { getEricReverseRelationGroups } from "@/lib/data/eric";
-import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
-import { toSelectedImage } from "@/lib/data/selected-image";
 import { getSocialMediaOptions } from "@/lib/data/social-media";
-import { db } from "@/lib/db";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorEditEricPageProps extends PageProps<"/[locale]/dashboard/administrator/eric/[slug]/edit"> {}
@@ -36,77 +32,45 @@ export default async function DashboardAdministratorEditEricPage(
 	props: Readonly<DashboardAdministratorEditEricPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
-
-	const { slug } = await params;
-	const { user } = await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } }, type: { type: "eric" } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			organisationalUnitsLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
 	const [
+		data,
 		{ items: initialAssets },
 		initialRelatedEntities,
 		initialRelatedResources,
 		initialSocialMedia,
-		ericData,
-		reverseRelationGroups,
 	] = await Promise.all([
+		getOrganisationalUnitEditDataForAdmin(user, { slug, unitType: "eric" }),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
 		getEntityRelationOptions(),
 		getResourceRelationOptions(),
 		getSocialMediaOptions(),
-		getOrganisationalUnitEditDataForAdmin(user, {
-			slug,
-			unitType: "eric",
-			versionId: draftVersionId,
-			publishedVersionId: publishedId,
-		}),
-		getEricReverseRelationGroups(documentId),
 	]);
 
-	if (ericData == null) {
+	if (data == null) {
 		notFound();
 	}
 
 	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		unit: eric,
 		relatedEntityIds,
 		relatedResourceIds,
 		selectedRelatedEntities,
 		selectedRelatedResources,
 		selectedSocialMediaItems,
 		socialMediaIds,
-		unit: eric,
-	} = ericData;
+	} = data;
 
-	const image = eric.image != null ? toSelectedImage(eric.image, imageGridOptions) : null;
+	const reverseRelationGroups = await getEricReverseRelationGroups(documentId);
 
 	return (
 		<EricEditForm
 			documentId={documentId}
-			eric={{ ...eric, image }}
+			eric={eric}
 			hasDraftChanges={hasDraftChanges}
 			initialAssets={initialAssets}
 			initialRelatedEntityIds={relatedEntityIds}
@@ -118,7 +82,7 @@ export default async function DashboardAdministratorEditEricPage(
 			initialSocialMediaIds={socialMediaIds}
 			initialSocialMediaItems={initialSocialMedia.items}
 			initialSocialMediaTotal={initialSocialMedia.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			reverseRelationGroups={reverseRelationGroups}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}

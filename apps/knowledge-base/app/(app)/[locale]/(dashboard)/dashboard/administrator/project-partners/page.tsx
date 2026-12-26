@@ -7,7 +7,7 @@ import { dashboardPageSize } from "@/config/pagination.config";
 import { adminListSorts } from "@/lib/admin-list-sorts";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getProjectPartnersForAdmin } from "@/lib/data/project-partners";
-import { db } from "@/lib/db";
+import { getProjectRoleOptionsForAdmin } from "@/lib/data/projects";
 import type { IntlLocale } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
 import { createMetadata } from "@/lib/server/create-metadata";
@@ -81,10 +81,7 @@ export default async function DashboardAdministratorProjectPartnersPage(
 			sort,
 			dir,
 		}),
-		db.query.projectRoles.findMany({
-			orderBy: { role: "asc" },
-			columns: { id: true, role: true },
-		}),
+		getProjectRoleOptionsForAdmin(user),
 	]);
 	const totalPages = Math.max(Math.ceil(projectPartners.total / pageSize), 1);
 

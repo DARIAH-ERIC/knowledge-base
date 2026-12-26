@@ -1,7 +1,7 @@
 import * as schema from "@dariah-eric/database/schema";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import { publishedEntityVersionWhere } from "@/lib/data/current-entity-version";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 		return rateLimitResponse;
 	}
 
-	const { session } = await getCurrentSession();
+	const { session } = await getApiSession();
 
 	if (session == null) {
 		return new NextResponse(null, { status: 401 });

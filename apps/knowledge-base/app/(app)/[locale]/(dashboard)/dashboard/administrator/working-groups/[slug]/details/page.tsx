@@ -5,14 +5,9 @@ import type { ReactNode } from "react";
 
 import { WorkingGroupDetails } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-details";
 import { publishWorkingGroupAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_lib/publish-working-group.action";
-import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
-import { resolvePlaceholderValuesInContentBlocks } from "@/lib/content-blocks-service";
-import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
-import { resolveSelectedDetailVersion } from "@/lib/data/entity-detail-view";
+import { getOrganisationalUnitDetailsForAdmin } from "@/lib/data/admin-organisational-units";
 import { getPersonRelations } from "@/lib/data/person-relations";
-import { db } from "@/lib/db";
-import { images } from "@/lib/images";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorWorkingGroupDetailsPageProps extends PageProps<"/[locale]/dashboard/administrator/working-groups/[slug]/edit"> {}
@@ -33,84 +28,48 @@ export async function generateMetadata(
 export default async function DashboardAdministratorWorkingGroupDetailsPage(
 	props: Readonly<DashboardAdministratorWorkingGroupDetailsPageProps>,
 ): Promise<ReactNode> {
-	const { params, searchParams: searchParamsPromise } = props;
-
-	const { slug } = await params;
-	const { user } = await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { version } = await searchParamsPromise;
-
-	const versionState = await resolveSelectedDetailVersion(documentId, version);
-	if (versionState == null) {
-		notFound();
-	}
-	const { hasDraftChanges, publishedId, selectedVersion, versionId } = versionState;
-
-	const [personRelations, workingGroupData] = await Promise.all([
-		getPersonRelations(documentId),
-		getOrganisationalUnitEditDataForAdmin(user, {
-			slug,
-			unitType: "working_group",
-			versionId,
-			publishedVersionId: publishedId,
-		}),
+	const { params, searchParams } = props;
+	const [{ slug }, { version }, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
 	]);
 
-	if (workingGroupData == null) {
+	const data = await getOrganisationalUnitDetailsForAdmin(user, {
+		slug,
+		unitType: "working_group",
+		version,
+	});
+
+	if (data == null) {
 		notFound();
 	}
 
 	const {
-		relations,
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		selectedVersion,
+		unit: workingGroup,
 		selectedRelatedEntities,
 		selectedRelatedResources,
+		relations,
 		selectedSocialMediaItems,
-		unit: workingGroup,
-	} = workingGroupData;
+	} = data;
 
-	const descriptionContentBlocks = await resolvePlaceholderValuesInContentBlocks(
-		workingGroup.descriptionContentBlocks,
-	);
-
-	const image =
-		workingGroup.image != null
-			? {
-					...workingGroup.image,
-					url: images.generateSignedImageUrl({
-						key: workingGroup.image.key,
-						options: imageGridOptions,
-					}).url,
-				}
-			: null;
+	const personRelations = await getPersonRelations(documentId);
 
 	return (
 		<WorkingGroupDetails
 			documentId={documentId}
 			hasDraft={hasDraftChanges}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			personRelations={personRelations}
 			relations={relations}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
 			selectedSocialMediaItems={selectedSocialMediaItems}
-			workingGroup={{ ...workingGroup, descriptionContentBlocks, image }}
+			workingGroup={workingGroup}
 			publishAction={publishWorkingGroupAction}
 			selectedVersion={selectedVersion}
 		/>

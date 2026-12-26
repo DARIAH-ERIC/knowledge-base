@@ -2,8 +2,8 @@ import { cache } from "react";
 
 import {
 	getSpotlightArticleById as _getSpotlightArticleById,
-	getSpotlightArticles as _getSpotlightArticles,
+	getSpotlightArticlesForAdmin as _getSpotlightArticlesForAdmin,
 } from "@/lib/data/spotlight-articles";
 
 export const getSpotlightArticleById = cache(_getSpotlightArticleById);
-export const getSpotlightArticles = cache(_getSpotlightArticles);
+export const getSpotlightArticlesForAdmin = cache(_getSpotlightArticlesForAdmin);

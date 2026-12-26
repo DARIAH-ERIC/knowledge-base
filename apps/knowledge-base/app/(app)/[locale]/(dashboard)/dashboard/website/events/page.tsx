@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { EventsPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page";
 import { dashboardPageSize } from "@/config/pagination.config";
-import { getEvents } from "@/lib/data/cached/events";
+import { assertAuthenticated } from "@/lib/auth/session";
+import { getEventsForAdmin } from "@/lib/data/cached/events";
 import type { IntlLocale } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
 import { createMetadata } from "@/lib/server/create-metadata";
@@ -63,14 +64,24 @@ export default async function DashboardWebsiteEventsPage(
 	props: Readonly<DashboardWebsiteEventsPageProps>,
 ): Promise<ReactNode> {
 	const { params, searchParams } = props;
-	const [{ locale }, rawSearchParams] = await Promise.all([params, searchParams]);
+	const [{ locale }, rawSearchParams, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
+	]);
 	const { page, q } = getListSearchParams(rawSearchParams);
 	const { dir, sort } = getListSortSearchParams(rawSearchParams, {
 		defaultDir: "desc",
 		defaultSort,
 		validSorts,
 	});
-	const events = await getEvents({ limit: pageSize, offset: (page - 1) * pageSize, q, sort, dir });
+	const events = await getEventsForAdmin(user, {
+		limit: pageSize,
+		offset: (page - 1) * pageSize,
+		q,
+		sort,
+		dir,
+	});
 	const totalPages = Math.max(Math.ceil(events.total / pageSize), 1);
 
 	if (page > totalPages) {

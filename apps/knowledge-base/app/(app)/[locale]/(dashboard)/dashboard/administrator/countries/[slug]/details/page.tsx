@@ -5,15 +5,10 @@ import type { ReactNode } from "react";
 
 import { CountryDetails } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/country-details";
 import { publishCountryAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_lib/publish-country.action";
-import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
-import { resolvePlaceholderValuesInContentBlocks } from "@/lib/content-blocks-service";
-import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
-import { resolveSelectedDetailVersion } from "@/lib/data/entity-detail-view";
+import { getOrganisationalUnitDetailsForAdmin } from "@/lib/data/admin-organisational-units";
 import { getPersonRelations } from "@/lib/data/person-relations";
 import { getEricInstitutionsForCountry, getReverseUnitRelations } from "@/lib/data/unit-relations";
-import { db } from "@/lib/db";
-import { images } from "@/lib/images";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorCountryDetailsPageProps extends PageProps<"/[locale]/dashboard/administrator/countries/[slug]/details"> {}
@@ -34,83 +29,48 @@ export async function generateMetadata(
 export default async function DashboardAdministratorCountryDetailsPage(
 	props: Readonly<DashboardAdministratorCountryDetailsPageProps>,
 ): Promise<ReactNode> {
-	const { params, searchParams: searchParamsPromise } = props;
-
-	const { slug } = await params;
-
-	const { user } = await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { version } = await searchParamsPromise;
-
-	const versionState = await resolveSelectedDetailVersion(documentId, version);
-	if (versionState == null) {
-		notFound();
-	}
-	const { hasDraftChanges, publishedId, selectedVersion, versionId } = versionState;
-
-	const [personRelations, countryData, ericInstitutions, nationalConsortia] = await Promise.all([
-		getPersonRelations(documentId),
-		getOrganisationalUnitEditDataForAdmin(user, {
-			slug,
-			unitType: "country",
-			versionId,
-			publishedVersionId: publishedId,
-		}),
-		getEricInstitutionsForCountry(documentId),
-		getReverseUnitRelations(documentId, { sourceUnitType: "national_consortium" }),
+	const { params, searchParams } = props;
+	const [{ slug }, { version }, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
 	]);
 
-	if (countryData == null) {
+	const data = await getOrganisationalUnitDetailsForAdmin(user, {
+		slug,
+		unitType: "country",
+		version,
+	});
+
+	if (data == null) {
 		notFound();
 	}
 
 	const {
-		relations,
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		selectedVersion,
+		unit: country,
 		selectedRelatedEntities,
 		selectedRelatedResources,
+		relations,
 		selectedSocialMediaItems,
-		unit: country,
-	} = countryData;
+	} = data;
 
-	const descriptionContentBlocks = await resolvePlaceholderValuesInContentBlocks(
-		country.descriptionContentBlocks,
-	);
-
-	const image =
-		country.image != null
-			? {
-					...country.image,
-					url: images.generateSignedImageUrl({
-						key: country.image.key,
-						options: imageGridOptions,
-					}).url,
-				}
-			: null;
+	const [personRelations, ericInstitutions, nationalConsortia] = await Promise.all([
+		getPersonRelations(documentId),
+		getEricInstitutionsForCountry(documentId),
+		getReverseUnitRelations(documentId, { sourceUnitType: "national_consortium" }),
+	]);
 
 	return (
 		<CountryDetails
-			country={{ ...country, descriptionContentBlocks, image }}
+			country={country}
 			documentId={documentId}
 			ericInstitutions={ericInstitutions}
 			hasDraft={hasDraftChanges}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			nationalConsortia={nationalConsortia}
 			personRelations={personRelations}
 			relations={relations}

@@ -3,7 +3,7 @@ import { getExtracted } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { UserCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/users/_components/user-create-form";
-import { assertAuthenticated } from "@/lib/auth/session";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorCreateUserPageProps extends PageProps<"/[locale]/dashboard/administrator/users/create"> {}
@@ -24,7 +24,7 @@ export async function generateMetadata(
 export default async function DashboardAdministratorCreateUserPage(
 	_props: Readonly<DashboardAdministratorCreateUserPageProps>,
 ): Promise<ReactNode> {
-	const { user: currentUser } = await assertAuthenticated();
+	const { user: currentUser } = await assertAdminPageAccess();
 
 	return <UserCreateForm canCurrentUserManageAdmins={currentUser.canManageAdmins} />;
 }

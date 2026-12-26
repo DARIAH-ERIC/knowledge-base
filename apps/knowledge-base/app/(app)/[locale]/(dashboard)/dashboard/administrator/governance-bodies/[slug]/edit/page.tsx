@@ -6,27 +6,12 @@ import type { ReactNode } from "react";
 import { GovernanceBodyEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-body-edit-form";
 import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getContributionPersonOptions } from "@/lib/data/contributions";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getPersonRelationRoleOptions, getPersonRelations } from "@/lib/data/person-relations";
-import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { getSocialMediaOptions, getSocialMediaOptionsByIds } from "@/lib/data/social-media";
-import { getUnitRelationStatusOptions, getUnitRelations } from "@/lib/data/unit-relations";
-import { db } from "@/lib/db";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
+import { getSocialMediaOptions } from "@/lib/data/social-media";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorEditGovernanceBodyPageProps extends PageProps<"/[locale]/dashboard/administrator/governance-bodies/[slug]/edit"> {}
@@ -48,121 +33,51 @@ export default async function DashboardAdministratorEditGovernanceBodyPage(
 	props: Readonly<DashboardAdministratorEditGovernanceBodyPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
-
-	const { slug } = await params;
-	await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			organisationalUnitsLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
 	const [
+		data,
 		{ items: initialAssets },
 		initialRelatedEntities,
 		initialRelatedResources,
 		initialSocialMedia,
-		governanceBody,
+		{ items: initialPersonItems, total: initialPersonTotal },
+		personRelationRoleOptions,
 	] = await Promise.all([
+		getOrganisationalUnitEditDataForAdmin(user, { slug, unitType: "governance_body" }),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
 		getEntityRelationOptions(),
 		getResourceRelationOptions(),
 		getSocialMediaOptions(),
-		db.query.organisationalUnits.findFirst({
-			where: { id: draftVersionId },
-			columns: {
-				acronym: true,
-				id: true,
-				mailingList: true,
-				name: true,
-				summary: true,
-			},
-			with: {
-				entityVersion: {
-					columns: { id: true },
-					with: {
-						entity: {
-							columns: {
-								id: true,
-								slug: true,
-							},
-						},
-					},
-				},
-				image: {
-					columns: selectedImageColumns,
-					with: selectedImageWith,
-				},
-			},
-		}),
+		getContributionPersonOptions(),
+		getPersonRelationRoleOptions("governance_body"),
 	]);
 
-	if (governanceBody == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const [
-		{ items: initialPersonItems, total: initialPersonTotal },
-		personRelations,
-		personRelationRoleOptions,
-		{ relatedEntityIds, relatedResourceIds },
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		unit: governanceBody,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
 		relations,
+		selectedSocialMediaItems,
+		socialMediaIds,
 		unitRelationStatusOptions,
-		descriptionContentBlocks,
-		socialMediaRows,
-	] = await Promise.all([
-		getContributionPersonOptions(),
-		getPersonRelations(documentId),
-		getPersonRelationRoleOptions("governance_body"),
-		getEntityRelations(documentId),
-		getUnitRelations(documentId),
-		getUnitRelationStatusOptions("governance_body"),
-		getEntityContentBlocks(governanceBody.id, "description"),
-		db.query.organisationalUnitsToSocialMedia.findMany({
-			where: { organisationalUnitId: governanceBody.id },
-			orderBy: { position: "asc" },
-			columns: { socialMediaId: true },
-		}),
-	]);
+	} = data;
 
-	const socialMediaIds = socialMediaRows.map((row) => row.socialMediaId);
-
-	const [selectedRelatedEntities, selectedRelatedResources, selectedSocialMediaItems] =
-		await Promise.all([
-			getEntityRelationOptionsByIds(relatedEntityIds),
-			getResourceRelationOptionsByIds(relatedResourceIds),
-			getSocialMediaOptionsByIds(socialMediaIds),
-		]);
-
-	const image =
-		governanceBody.image != null ? toSelectedImage(governanceBody.image, imageGridOptions) : null;
+	const personRelations = await getPersonRelations(documentId);
 
 	return (
 		<GovernanceBodyEditForm
 			documentId={documentId}
-			governanceBody={{ ...governanceBody, descriptionContentBlocks, image }}
+			governanceBody={governanceBody}
 			hasDraftChanges={hasDraftChanges}
 			initialAssets={initialAssets}
 			initialPersonItems={initialPersonItems}
@@ -176,7 +91,7 @@ export default async function DashboardAdministratorEditGovernanceBodyPage(
 			initialSocialMediaIds={socialMediaIds}
 			initialSocialMediaItems={initialSocialMedia.items}
 			initialSocialMediaTotal={initialSocialMedia.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			personRelationRoleOptions={personRelationRoleOptions}
 			personRelations={personRelations}
 			relations={relations}

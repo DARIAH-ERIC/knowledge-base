@@ -5,25 +5,11 @@ import type { ReactNode } from "react";
 
 import { ImpactCaseStudyEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/impact-case-studies/_components/impact-case-study-edit";
 import { imageGridOptions } from "@/config/assets.config";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
-import { getImpactCaseStudyContributors } from "@/lib/data/article-contributors";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getContributionPersonOptions } from "@/lib/data/contributions";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { impactCaseStudiesLifecycleAdapter } from "@/lib/data/impact-case-studies.lifecycle-adapter";
-import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { getImpactCaseStudyEditDataForAdmin } from "@/lib/data/impact-case-studies";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteEditImpactCaseStudyPageProps extends PageProps<"/[locale]/dashboard/website/impact-case-studies/[slug]/edit"> {}
@@ -45,101 +31,38 @@ export default async function DashboardWebsiteEditImpactCaseStudyPage(
 	props: Readonly<DashboardWebsiteEditImpactCaseStudyPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
-
-	const { slug } = await params;
-
-	const anyVersion = await db.query.impactCaseStudies.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			impactCaseStudiesLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
 	const [
+		data,
 		{ items: initialAssets },
-		impactCaseStudy,
 		initialRelatedEntities,
 		initialRelatedResources,
 		initialPersons,
 	] = await Promise.all([
+		getImpactCaseStudyEditDataForAdmin(user, slug),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
-		db.query.impactCaseStudies.findFirst({
-			where: { id: draftVersionId },
-			columns: {
-				id: true,
-				imageCaption: true,
-				imageCaptionMode: true,
-				showTableOfContents: true,
-				publicationDate: true,
-				title: true,
-				summary: true,
-			},
-			with: {
-				entityVersion: {
-					columns: { id: true },
-					with: {
-						entity: {
-							columns: {
-								id: true,
-								slug: true,
-							},
-						},
-						status: {
-							columns: {
-								id: true,
-								type: true,
-							},
-						},
-					},
-				},
-				image: {
-					columns: selectedImageColumns,
-					with: selectedImageWith,
-				},
-			},
-		}),
 		getEntityRelationOptions(),
 		getResourceRelationOptions(),
 		getContributionPersonOptions(),
 	]);
 
-	if (impactCaseStudy == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const image = toSelectedImage(impactCaseStudy.image, imageGridOptions);
-	const [{ relatedEntityIds, relatedResourceIds }, contributors, contentBlocks] = await Promise.all(
-		[
-			getEntityRelations(documentId),
-			getImpactCaseStudyContributors(documentId),
-			getEntityContentBlocks(draftVersionId, "content"),
-		],
-	);
-
-	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
-		getEntityRelationOptionsByIds(relatedEntityIds),
-		getResourceRelationOptionsByIds(relatedResourceIds),
-	]);
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		impactCaseStudy,
+		contentBlocks,
+		contributors,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	} = data;
 
 	return (
 		<ImpactCaseStudyEditForm
@@ -147,10 +70,7 @@ export default async function DashboardWebsiteEditImpactCaseStudyPage(
 			contributors={contributors}
 			documentId={documentId}
 			hasDraftChanges={hasDraftChanges}
-			impactCaseStudy={{
-				...impactCaseStudy,
-				image,
-			}}
+			impactCaseStudy={impactCaseStudy}
 			initialAssets={initialAssets}
 			initialPersonItems={initialPersons.items}
 			initialPersonTotal={initialPersons.total}
@@ -160,7 +80,7 @@ export default async function DashboardWebsiteEditImpactCaseStudyPage(
 			initialRelatedResourceIds={relatedResourceIds}
 			initialRelatedResourceItems={initialRelatedResources.items}
 			initialRelatedResourceTotal={initialRelatedResources.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
 		/>

@@ -1,11 +1,12 @@
-import { db } from "@dariah-eric/database/client";
 import type { Metadata, ResolvingMetadata } from "next";
 import { getExtracted } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { OpportunityCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/opportunities/_components/opportunity-create-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
+import { getOpportunitySourcesForAdmin } from "@/lib/data/opportunities";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
 
@@ -27,18 +28,12 @@ export async function generateMetadata(
 export default async function DashboardWebsiteCreateOpportunityPage(
 	_props: Readonly<DashboardWebsiteCreateOpportunityPageProps>,
 ): Promise<ReactNode> {
+	const { user } = await assertAuthenticated();
+
 	const [{ items: initialAssets }, sources, initialRelatedEntities, initialRelatedResources] =
 		await Promise.all([
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
-			db.query.opportunitySources.findMany({
-				orderBy: {
-					source: "asc",
-				},
-				columns: {
-					id: true,
-					source: true,
-				},
-			}),
+			getOpportunitySourcesForAdmin(user),
 			getEntityRelationOptions(),
 			getResourceRelationOptions(),
 		]);

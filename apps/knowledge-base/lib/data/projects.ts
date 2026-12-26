@@ -2,8 +2,24 @@
 
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
-import { forbidden } from "next/navigation";
 
+import { imageGridOptions } from "@/config/assets.config";
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
+import { getSelectedRelations } from "@/lib/data/relations";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { getSocialMediaOptions, getSocialMediaOptionsByIds } from "@/lib/data/social-media";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
@@ -33,12 +49,6 @@ export interface ProjectsResult {
 	limit: number;
 	offset: number;
 	total: number;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 export async function getProjects(params: Readonly<GetProjectsParams>): Promise<ProjectsResult> {
@@ -146,6 +156,15 @@ export async function getProjectsForAdmin(
 	return getProjects(params);
 }
 
+export async function getProjectRoleOptionsForAdmin(currentUser: Pick<User, "role">) {
+	assertAdminUser(currentUser);
+
+	return db.query.projectRoles.findMany({
+		orderBy: { role: "asc" },
+		columns: { id: true, role: true },
+	});
+}
+
 export async function getProjectCreateDataForAdmin(currentUser: Pick<User, "role">) {
 	assertAdminUser(currentUser);
 
@@ -159,27 +178,16 @@ export async function getProjectCreateDataForAdmin(currentUser: Pick<User, "role
 				scope: true,
 			},
 		}),
-		db.query.projectRoles.findMany({
-			orderBy: { role: "asc" },
-			columns: { id: true, role: true },
-		}),
+		getProjectRoleOptionsForAdmin(currentUser),
 		getSocialMediaOptions(),
 	]);
 
 	return { initialSocialMedia, roles, scopes };
 }
 
-export async function getProjectBySlugForAdmin(currentUser: Pick<User, "role">, slug: string) {
-	assertAdminUser(currentUser);
-
-	return db.query.projects.findFirst({
-		where: {
-			entityVersion: {
-				entity: {
-					slug,
-				},
-			},
-		},
+async function getProjectVersion(versionId: string) {
+	const project = await db.query.projects.findFirst({
+		where: { id: versionId },
 		columns: {
 			acronym: true,
 			call: true,
@@ -194,45 +202,71 @@ export async function getProjectBySlugForAdmin(currentUser: Pick<User, "role">, 
 			entityVersion: {
 				columns: { id: true },
 				with: {
-					entity: {
-						columns: {
-							id: true,
-							slug: true,
-						},
-					},
-					status: {
-						columns: {
-							id: true,
-							type: true,
-						},
-					},
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
 				},
 			},
-			image: {
-				columns: {
-					key: true,
-					label: true,
-				},
-			},
-			scope: {
-				columns: {
-					id: true,
-					scope: true,
-				},
-			},
+			image: { columns: selectedImageColumns, with: selectedImageWith },
+			scope: { columns: { id: true, scope: true } },
 		},
+	});
+
+	if (project == null) {
+		return null;
+	}
+
+	return {
+		...project,
+		image: project.image != null ? toSelectedImage(project.image, imageGridOptions) : null,
+	};
+}
+
+/** Partners as the details page lists them, including units which are not published yet. */
+async function getProjectPartnersForDetails(projectDocumentId: string) {
+	const unitDocumentLifecycle = alias(schema.documentLifecycle, "unit_document_lifecycle");
+
+	const partners = await db
+		.select({
+			id: schema.projectsToOrganisationalUnits.id,
+			duration: schema.projectsToOrganisationalUnits.duration,
+			unitName: schema.organisationalUnits.name,
+			unitSlug: schema.entities.slug,
+			unitType: schema.organisationalUnitTypes.type,
+			roleName: schema.projectRoles.role,
+		})
+		.from(schema.projectsToOrganisationalUnits)
+		.innerJoin(
+			schema.entities,
+			eq(schema.entities.id, schema.projectsToOrganisationalUnits.unitDocumentId),
+		)
+		.innerJoin(
+			unitDocumentLifecycle,
+			eq(unitDocumentLifecycle.documentId, schema.projectsToOrganisationalUnits.unitDocumentId),
+		)
+		.innerJoin(
+			schema.organisationalUnits,
+			sql`${schema.organisationalUnits.id} = COALESCE(${unitDocumentLifecycle.publishedId}, ${unitDocumentLifecycle.draftId})`,
+		)
+		.innerJoin(
+			schema.organisationalUnitTypes,
+			eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
+		)
+		.innerJoin(
+			schema.projectRoles,
+			eq(schema.projectRoles.id, schema.projectsToOrganisationalUnits.roleId),
+		)
+		.where(eq(schema.projectsToOrganisationalUnits.projectDocumentId, projectDocumentId));
+
+	return partners.map((partner) => {
+		return { ...partner, duration: partner.duration ?? null };
 	});
 }
 
-/**
- * Project partner rows (project↔org-unit relations) for a single project, for the admin surfaces.
- * Each partner's unit is resolved to its published version: a partner is only ever created against
- * a published unit and that published version is never removed without deleting the whole document
- * (which also removes the partner row), so `publishedId` is always present here.
- */
-function getProjectPartnerRowsForAdmin(projectDocumentId: string) {
+/** Partners as the edit form lists them: only units with a published version. */
+async function getProjectPartnersForEdit(projectDocumentId: string) {
 	const unitDocumentLifecycle = alias(schema.documentLifecycle, "unit_document_lifecycle");
-	return db
+
+	const partners = await db
 		.select({
 			id: schema.projectsToOrganisationalUnits.id,
 			unitDocumentId: schema.projectsToOrganisationalUnits.unitDocumentId,
@@ -255,139 +289,98 @@ function getProjectPartnerRowsForAdmin(projectDocumentId: string) {
 			eq(schema.projectRoles.id, schema.projectsToOrganisationalUnits.roleId),
 		)
 		.where(eq(schema.projectsToOrganisationalUnits.projectDocumentId, projectDocumentId));
+
+	return partners.map(({ duration, ...partner }) => {
+		return {
+			...partner,
+			durationStart: duration?.start ?? null,
+			durationEnd: duration?.end ?? null,
+		};
+	});
 }
 
-export async function getProjectDetailsForAdmin(currentUser: Pick<User, "role">, slug: string) {
-	assertAdminUser(currentUser);
+export async function getProjectDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, {
+		entityType: "projects",
+		...params,
+	});
 
-	const project = await getProjectBySlugForAdmin(currentUser, slug);
+	if (version == null) {
+		return null;
+	}
+
+	const [project, descriptionContentBlocks, partners, socialMediaLinks, relations] =
+		await Promise.all([
+			getProjectVersion(version.versionId),
+			getResolvedEntityContentBlocks(version.versionId, "description"),
+			getProjectPartnersForDetails(version.documentId),
+			db.query.projectsToSocialMedia.findMany({
+				where: { projectId: version.versionId },
+				orderBy: { position: "asc" },
+				columns: {},
+				with: {
+					socialMedia: {
+						columns: { id: true, name: true, url: true },
+						with: { type: { columns: { type: true } } },
+					},
+				},
+			}),
+			getSelectedRelations(version.documentId),
+		]);
 
 	if (project == null) {
 		return null;
 	}
 
-	const [descriptionRows, partners, socialMediaLinks] = await Promise.all([
-		db
-			.select({ content: schema.richTextContentBlocks.content })
-			.from(schema.richTextContentBlocks)
-			.innerJoin(schema.contentBlocks, eq(schema.richTextContentBlocks.id, schema.contentBlocks.id))
-			.innerJoin(schema.fields, eq(schema.contentBlocks.fieldId, schema.fields.id))
-			.innerJoin(
-				schema.entityTypesFieldsNames,
-				eq(schema.fields.fieldNameId, schema.entityTypesFieldsNames.id),
-			)
-			.where(
-				and(
-					eq(schema.fields.entityVersionId, project.id),
-					eq(schema.entityTypesFieldsNames.fieldName, "description"),
-				),
-			)
-			.limit(1),
-		getProjectPartnerRowsForAdmin(project.entityVersion.entity.id),
-		db.query.projectsToSocialMedia.findMany({
-			where: { projectId: project.id },
-			orderBy: { position: "asc" },
-			columns: {},
-			with: {
-				socialMedia: {
-					columns: { id: true, name: true, url: true },
-					with: { type: { columns: { type: true } } },
-				},
-			},
-		}),
-	]);
-
 	return {
-		description: descriptionRows.at(0)?.content ?? null,
-		partners: partners.map((partner) => {
-			return {
-				id: partner.id,
-				unitName: partner.unitName,
-				roleName: partner.roleName,
-				duration: partner.duration ?? null,
-			};
-		}),
-		project,
-		socialMedia: socialMediaLinks.map((link) => link.socialMedia),
+		...version,
+		...relations,
+		project: {
+			...project,
+			descriptionContentBlocks,
+			partners,
+			socialMedia: socialMediaLinks.map((link) => link.socialMedia),
+		},
 	};
 }
 
+/** Creates the draft to edit when the project has none yet. */
 export async function getProjectEditDataForAdmin(currentUser: Pick<User, "role">, slug: string) {
-	assertAdminUser(currentUser);
+	const version = await getEditVersionForAdmin(currentUser, { entityType: "projects", slug });
 
-	const project = await getProjectBySlugForAdmin(currentUser, slug);
+	if (version == null) {
+		return null;
+	}
+
+	const [project, descriptionContentBlocks, initialPartners, socialMediaRows, relations] =
+		await Promise.all([
+			getProjectVersion(version.versionId),
+			getEntityContentBlocks(version.versionId, "description"),
+			getProjectPartnersForEdit(version.documentId),
+			db.query.projectsToSocialMedia.findMany({
+				where: { projectId: version.versionId },
+				orderBy: { position: "asc" },
+				columns: { socialMediaId: true },
+			}),
+			getSelectedRelations(version.documentId),
+		]);
 
 	if (project == null) {
 		return null;
 	}
 
-	const [
-		descriptionRows,
-		scopes,
-		roles,
-		initialSocialMedia,
-		existingPartners,
-		existingSocialMedia,
-	] = await Promise.all([
-		db
-			.select({ content: schema.richTextContentBlocks.content })
-			.from(schema.richTextContentBlocks)
-			.innerJoin(schema.contentBlocks, eq(schema.richTextContentBlocks.id, schema.contentBlocks.id))
-			.innerJoin(schema.fields, eq(schema.contentBlocks.fieldId, schema.fields.id))
-			.innerJoin(
-				schema.entityTypesFieldsNames,
-				eq(schema.fields.fieldNameId, schema.entityTypesFieldsNames.id),
-			)
-			.where(
-				and(
-					eq(schema.fields.entityVersionId, project.id),
-					eq(schema.entityTypesFieldsNames.fieldName, "description"),
-				),
-			)
-			.limit(1),
-		db.query.projectScopes.findMany({
-			orderBy: { scope: "asc" },
-			columns: { id: true, scope: true },
-		}),
-		db.query.projectRoles.findMany({
-			orderBy: { role: "asc" },
-			columns: { id: true, role: true },
-		}),
-		getSocialMediaOptions(),
-		getProjectPartnerRowsForAdmin(project.entityVersion.entity.id),
-		db.query.projectsToSocialMedia.findMany({
-			where: { projectId: project.id },
-			orderBy: { position: "asc" },
-			columns: { socialMediaId: true },
-		}),
-	]);
-
-	const initialPartners = existingPartners.map((partner) => {
-		return {
-			id: partner.id,
-			unitDocumentId: partner.unitDocumentId,
-			unitName: partner.unitName,
-			roleId: partner.roleId,
-			roleName: partner.roleName,
-			durationStart:
-				partner.duration?.start != null ? partner.duration.start.toISOString().slice(0, 10) : null,
-			durationEnd:
-				partner.duration?.end != null ? partner.duration.end.toISOString().slice(0, 10) : null,
-		};
-	});
-
-	const initialSocialMediaIds = existingSocialMedia.map((row) => row.socialMediaId);
-
+	const initialSocialMediaIds = socialMediaRows.map((row) => row.socialMediaId);
 	const selectedSocialMediaItems = await getSocialMediaOptionsByIds(initialSocialMediaIds);
 
 	return {
-		description: descriptionRows.at(0)?.content,
+		...version,
+		...relations,
 		initialPartners,
-		initialSocialMedia,
 		initialSocialMediaIds,
-		project,
-		roles,
-		scopes,
+		project: { ...project, descriptionContentBlocks },
 		selectedSocialMediaItems,
 	};
 }

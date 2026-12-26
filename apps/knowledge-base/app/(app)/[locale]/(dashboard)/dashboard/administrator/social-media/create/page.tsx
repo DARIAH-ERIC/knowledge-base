@@ -3,6 +3,7 @@ import { getExtracted } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { SocialMediaCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-create-form";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorCreateSocialMediaPageProps extends PageProps<"/[locale]/dashboard/administrator/social-media/create"> {}
@@ -20,8 +21,10 @@ export async function generateMetadata(
 	return metadata;
 }
 
-export default function DashboardAdministratorCreateSocialMediaPage(
+export default async function DashboardAdministratorCreateSocialMediaPage(
 	_props: Readonly<DashboardAdministratorCreateSocialMediaPageProps>,
-): ReactNode {
+): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	return <SocialMediaCreateForm />;
 }

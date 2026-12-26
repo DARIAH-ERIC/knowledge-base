@@ -5,13 +5,12 @@ import type { ReactNode } from "react";
 
 import { DocumentOrPolicyEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-or-policy-edit";
 import { imageGridOptions } from "@/config/assets.config";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { documentsPoliciesLifecycleAdapter } from "@/lib/data/documents-policies.lifecycle-adapter";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { db } from "@/lib/db";
-import { asc } from "@/lib/db/sql";
-import { images } from "@/lib/images";
+import {
+	getDocumentOrPolicyEditDataForAdmin,
+	getDocumentPolicyGroupOptionsForAdmin,
+} from "@/lib/data/documents-policies";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteEditDocumentOrPolicyPageProps extends PageProps<"/[locale]/dashboard/website/documents-policies/[slug]/edit"> {}
@@ -33,101 +32,29 @@ export default async function DashboardWebsiteEditDocumentOrPolicyPage(
 	props: Readonly<DashboardWebsiteEditDocumentOrPolicyPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
-	const { slug } = await params;
-
-	const anyVersion = await db.query.documentsPolicies.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			documentsPoliciesLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
-
-	const [{ items: initialAssets }, documentOrPolicy, groups] = await Promise.all([
+	const [data, { items: initialAssets }, groups] = await Promise.all([
+		getDocumentOrPolicyEditDataForAdmin(user, slug),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "documents" }),
-		db.query.documentsPolicies.findFirst({
-			where: { id: draftVersionId },
-			columns: {
-				id: true,
-				title: true,
-				summary: true,
-				url: true,
-				linkUrl: true,
-				groupId: true,
-			},
-			with: {
-				entityVersion: {
-					columns: { id: true },
-					with: {
-						entity: {
-							columns: {
-								id: true,
-								slug: true,
-							},
-						},
-					},
-				},
-				document: {
-					columns: {
-						key: true,
-						label: true,
-					},
-				},
-			},
-		}),
-		db.query.documentPolicyGroups.findMany({
-			columns: { id: true, label: true },
-			orderBy(t) {
-				return [asc(t.position), asc(t.label)];
-			},
-		}),
+		getDocumentPolicyGroupOptionsForAdmin(user),
 	]);
 
-	if (documentOrPolicy == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const document =
-		documentOrPolicy.document != null
-			? {
-					...documentOrPolicy.document,
-					url: images.generateSignedImageUrl({
-						key: documentOrPolicy.document.key,
-						options: imageGridOptions,
-					}).url,
-				}
-			: null;
-	const contentBlocks = await getEntityContentBlocks(documentOrPolicy.id, "description");
+	const { documentId, hasDraftChanges, isPublished, documentOrPolicy, contentBlocks } = data;
 
 	return (
 		<DocumentOrPolicyEditForm
 			contentBlocks={contentBlocks}
 			documentId={documentId}
-			documentOrPolicy={{ ...documentOrPolicy, document }}
+			documentOrPolicy={documentOrPolicy}
 			groups={groups}
 			hasDraftChanges={hasDraftChanges}
 			initialAssets={initialAssets}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 		/>
 	);
 }

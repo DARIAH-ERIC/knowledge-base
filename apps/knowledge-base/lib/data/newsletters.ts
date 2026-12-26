@@ -1,6 +1,6 @@
 import type { User } from "@dariah-eric/auth";
-import { forbidden } from "next/navigation";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { type GetCampaignsResponse, mailchimp } from "@/lib/mailchimp";
 
 export type Newsletter = GetCampaignsResponse["campaigns"][number];
@@ -16,12 +16,6 @@ export interface NewslettersResult {
 	limit: number;
 	offset: number;
 	total: number;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 export async function getNewsletters(

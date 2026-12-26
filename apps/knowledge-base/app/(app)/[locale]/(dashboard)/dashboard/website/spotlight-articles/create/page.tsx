@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { SpotlightArticleCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/spotlight-articles/_components/spotlight-article-create-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
@@ -26,6 +27,8 @@ export async function generateMetadata(
 export default async function DashboardWebsiteCreateSpotlightArticlePage(
 	_props: Readonly<DashboardWebsiteCreateSpotlightArticlePageProps>,
 ): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	const [{ items: initialAssets }, initialRelatedEntities, initialRelatedResources] =
 		await Promise.all([
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),

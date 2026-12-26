@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { PersonCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-create-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { createMetadata } from "@/lib/server/create-metadata";
 
@@ -25,6 +26,8 @@ export async function generateMetadata(
 export default async function DashboardAdministratorCreatePersonPage(
 	_props: Readonly<DashboardAdministratorCreatePersonPageProps>,
 ): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	const { items: initialAssets } = await getMediaLibraryAssets({
 		imageUrlOptions: imageGridOptions,
 		prefix: "avatars",

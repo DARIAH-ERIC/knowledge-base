@@ -85,8 +85,8 @@ export interface UnitReference {
 
 /** Resolves an organisational unit to its document id and current (draft-or-published) name. */
 export async function getUnitReferenceBySlug(
-	client: Database | Transaction,
 	slug: string,
+	client: Database | Transaction = db,
 ): Promise<UnitReference | null> {
 	const row = await client
 		.select({
@@ -216,7 +216,7 @@ export async function getPartnerInstitutionPreflight(
 
 	const [country, eric] = await Promise.all([
 		getUnitReferenceByDocumentId(db, input.countryDocumentId),
-		getUnitReferenceBySlug(db, "dariah-eu"),
+		getUnitReferenceBySlug("dariah-eu"),
 	]);
 
 	// Without the eric document there is nothing to relate the institution to, and the rules pinned
@@ -589,7 +589,7 @@ export async function resolveCountryRoleCounterpart(
 		return null;
 	}
 
-	const unit = await getUnitReferenceBySlug(client, rule.b.unitSlug);
+	const unit = await getUnitReferenceBySlug(rule.b.unitSlug, client);
 	if (unit == null) {
 		return null;
 	}
@@ -739,7 +739,7 @@ export async function resolveOpenCounterpartToEnd(
 		return null;
 	}
 
-	const unit = await getUnitReferenceBySlug(client, rule.b.unitSlug);
+	const unit = await getUnitReferenceBySlug(rule.b.unitSlug, client);
 	if (unit == null) {
 		return null;
 	}

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { EventCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-create-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
@@ -26,6 +27,8 @@ export async function generateMetadata(
 export default async function DashboardWebsiteCreateEventPage(
 	_props: Readonly<DashboardWebsiteCreateEventPageProps>,
 ): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	const [{ items: initialAssets }, initialRelatedEntities, initialRelatedResources] =
 		await Promise.all([
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),

@@ -10,13 +10,9 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/header";
 import { SiteMetadataForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/metadata/_components/site-metadata-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { getSiteMetadataForAdmin } from "@/lib/data/site-metadata";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteMetadataPageProps extends PageProps<"/[locale]/dashboard/website/metadata"> {}
@@ -39,41 +35,11 @@ export default async function DashboardWebsiteMetadataPage(
 ): Promise<ReactNode> {
 	const t = await getExtracted();
 
-	const [{ items: initialAssets }, siteMetadataRow] = await Promise.all([
+	const { user } = await assertAuthenticated();
+	const [{ items: initialAssets }, siteMetadata] = await Promise.all([
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
-		db.query.siteMetadata.findFirst({
-			columns: {
-				name: true,
-				shortName: true,
-				description: true,
-				ogTitle: true,
-				ogDescription: true,
-			},
-			with: {
-				ogImage: {
-					columns: selectedImageColumns,
-					with: selectedImageWith,
-				},
-			},
-		}),
+		getSiteMetadataForAdmin(user),
 	]);
-
-	const ogImage =
-		siteMetadataRow?.ogImage != null
-			? toSelectedImage(siteMetadataRow.ogImage, imageGridOptions)
-			: null;
-
-	const siteMetadata =
-		siteMetadataRow != null
-			? {
-					name: siteMetadataRow.name,
-					shortName: siteMetadataRow.shortName,
-					description: siteMetadataRow.description,
-					ogTitle: siteMetadataRow.ogTitle,
-					ogDescription: siteMetadataRow.ogDescription,
-					ogImage,
-				}
-			: null;
 
 	return (
 		<div className="flex flex-col gap-y-6">

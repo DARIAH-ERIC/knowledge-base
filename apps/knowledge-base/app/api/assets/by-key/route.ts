@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { imageGridOptions } from "@/config/assets.config";
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import { getAssetByKey } from "@/lib/data/assets";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
 
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 		return rateLimitResponse;
 	}
 
-	const { session } = await getCurrentSession();
+	const { session } = await getApiSession();
 
 	if (session == null) {
 		return new NextResponse(null, { status: 401 });

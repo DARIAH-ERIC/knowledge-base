@@ -1,7 +1,7 @@
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
-import { forbidden } from "next/navigation";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { alias, and, count, desc, eq, inArray, sql } from "@/lib/db/sql";
@@ -39,12 +39,6 @@ export interface InstitutionsResult {
 	limit: number;
 	offset: number;
 	total: number;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 const institutionType = "institution" as typeof schema.organisationalUnitTypes.$inferSelect.type;
