@@ -27,12 +27,12 @@ export async function generateMetadata(
 export default async function DashboardAdministratorPartnerInstitutionWizardPage(
 	_props: Readonly<DashboardAdministratorPartnerInstitutionWizardPageProps>,
 ): Promise<ReactNode> {
-	await assertAdminPageAccess();
+	const { user } = await assertAdminPageAccess();
 
 	const t = await getExtracted();
 
 	const [institutions, countries, eric] = await Promise.all([
-		getOrganisationalUnitOptions({ unitType: "institution", includeDrafts: true }),
+		getOrganisationalUnitOptions({ unitType: "institution", includeDraftsFor: user }),
 		getOrganisationalUnitOptions({ unitType: "country" }),
 		getUnitReferenceBySlug("dariah-eu"),
 	]);

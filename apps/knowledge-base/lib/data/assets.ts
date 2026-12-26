@@ -71,9 +71,12 @@ export async function getAssets(params: GetAssetsParams) {
 }
 
 /** Looks up the storage key and download metadata for a single asset, or `null` if it is gone. */
-export async function getAssetForDownload(
+export async function getAssetDownloadForAdmin(
+	currentUser: Pick<User, "role">,
 	id: string,
 ): Promise<{ key: string; filename: string | null; mimeType: string } | null> {
+	assertAdminUser(currentUser);
+
 	const [asset] = await db
 		.select({
 			key: schema.assets.key,

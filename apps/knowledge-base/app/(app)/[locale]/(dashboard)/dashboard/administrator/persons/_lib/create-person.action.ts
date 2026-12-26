@@ -1,7 +1,7 @@
 "use server";
 
 import { CreatePersonActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_lib/create-person.schema";
-import { publishVersion } from "@/lib/data/entity-lifecycle";
+import { publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { personsLifecycleAdapter } from "@/lib/data/persons.lifecycle-adapter";
 import { createPersonDraft } from "@/lib/data/save-person-draft";
 import { getRequestedSlug } from "@/lib/entity-slug-input";
@@ -17,14 +17,14 @@ export const createPersonAction = createMutationAction({
 	revalidate: "/[locale]/dashboard/administrator/persons",
 	redirect: ({ result }) => `/dashboard/administrator/persons/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const { documentId, slug } = await createPersonDraft(tx, {
 			...input,
 			requestedSlug: getRequestedSlug(input.slug),
 		});
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, personsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, personsLifecycleAdapter);
 		}
 
 		return {

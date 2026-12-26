@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import { assert } from "@acdh-oeaw/lib";
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 import { faker as f } from "@faker-js/faker";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getOrganisationalUnitOptions } from "@/lib/data/organisational-units";
 import type { db } from "@/lib/db";
@@ -61,6 +62,24 @@ async function seedUnit(
 	return document.id;
 }
 
+vi.mock("@/lib/navigation/navigation", () => {
+	return { redirect: vi.fn() };
+});
+
+function createUser(role: User["role"]): User {
+	return {
+		id: f.string.uuid(),
+		email: "user@example.com",
+		name: "User",
+		role,
+		canManageAdmins: false,
+		isEmailVerified: true,
+		isTwoFactorRegistered: true,
+		personDocumentId: null,
+		organisationalUnitDocumentId: null,
+	};
+}
+
 describe("getOrganisationalUnitOptions search", () => {
 	it("finds an institution by its acronym", async () => {
 		await withTransaction(async (tx) => {
@@ -91,11 +110,18 @@ describe("getOrganisationalUnitOptions search", () => {
 			});
 
 			const { items } = await getOrganisationalUnitOptions(
-				{ q: acronym, unitType: "institution", includeDrafts: true },
+				{ q: acronym, unitType: "institution", includeDraftsFor: createUser("admin") },
 				tx,
 			);
 
 			expect(items.map((item) => item.documentId)).toContain(documentId);
+
+			const forUserWithoutUnits = await getOrganisationalUnitOptions(
+				{ q: acronym, unitType: "institution", includeDraftsFor: createUser("user") },
+				tx,
+			);
+
+			expect(forUserWithoutUnits.items).toEqual([]);
 		});
 	});
 

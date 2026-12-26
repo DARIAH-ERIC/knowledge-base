@@ -1,6 +1,6 @@
 "use server";
 
-import { discardDraftVersion } from "@/lib/data/entity-lifecycle";
+import { discardDraftVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { eventsLifecycleAdapter } from "@/lib/data/events.lifecycle-adapter";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
@@ -10,8 +10,8 @@ export const discardEventDraftAction = createCommandAction({
 	revalidate: "/[locale]/dashboard/website/events",
 	redirect: "/dashboard/website/events",
 
-	async mutate(tx, [documentId]: [string]) {
-		await discardDraftVersion(tx, documentId, eventsLifecycleAdapter);
+	async mutate(tx, [documentId]: [string], { user }) {
+		await discardDraftVersionForAdmin(user, tx, documentId, eventsLifecycleAdapter);
 		return { subjectId: documentId };
 	},
 });

@@ -7,7 +7,7 @@ import { UpdateGovernanceBodyActionInputSchema } from "@/app/(app)/[locale]/(das
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -30,7 +30,7 @@ export const updateGovernanceBodyAction = createMutationAction({
 	redirect: ({ result }) =>
 		`/dashboard/administrator/governance-bodies/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -83,7 +83,7 @@ export const updateGovernanceBodyAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

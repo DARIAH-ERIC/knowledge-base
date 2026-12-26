@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 
 import { CreateFundingCallActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_lib/create-funding-call.schema";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { insertContentBlockTree } from "@/lib/data/entity-version-fields";
 import { fundingCallsLifecycleAdapter } from "@/lib/data/funding-calls.lifecycle-adapter";
 import { filterToPublishedDocumentIds } from "@/lib/data/relations";
@@ -21,7 +21,7 @@ export const createFundingCallAction = createMutationAction({
 	revalidate: "/[locale]/dashboard/website/funding-calls",
 	redirect: ({ result }) => `/dashboard/website/funding-calls/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const type = await tx.query.entityTypes.findFirst({
 			where: { type: "funding_calls" },
 			columns: { id: true },
@@ -85,7 +85,7 @@ export const createFundingCallAction = createMutationAction({
 		await insertContentBlockTree(tx, contentField.id, input.contentBlocks);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, fundingCallsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, fundingCallsLifecycleAdapter);
 		}
 
 		return {

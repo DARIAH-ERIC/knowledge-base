@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 
 import { CreatePageItemActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/pages/_lib/create-page-item.schema";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { insertContentBlockTree } from "@/lib/data/entity-version-fields";
 import { pagesLifecycleAdapter } from "@/lib/data/pages.lifecycle-adapter";
 import { filterToPublishedDocumentIds } from "@/lib/data/relations";
@@ -21,7 +21,7 @@ export const createPageItemAction = createMutationAction({
 	revalidate: "/[locale]/dashboard/website/pages",
 	redirect: ({ result }) => `/dashboard/website/pages/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const type = await tx.query.entityTypes.findFirst({
 			where: { type: "pages" },
 			columns: { id: true },
@@ -89,7 +89,7 @@ export const createPageItemAction = createMutationAction({
 		await insertContentBlockTree(tx, contentField.id, input.contentBlocks);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, pagesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, pagesLifecycleAdapter);
 		}
 
 		return {

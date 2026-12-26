@@ -7,34 +7,34 @@ import {
 	type CountryRolePreflightInput,
 	type EndCountryRolePreflight,
 	type EndCountryRolePreflightInput,
-	getCountryRolePreflight,
-	getEndCountryRolePreflight,
-	getOpenCountryRoleAppointments,
+	getCountryRolePreflightForAdmin,
+	getEndCountryRolePreflightForAdmin,
+	getOpenCountryRoleAppointmentsForAdmin,
 } from "@/lib/data/wizard-preflight";
 
 /** Read-only preview of the two relations the appointment will write. See the wizard for context. */
 export async function countryRolePreflightAction(
 	input: CountryRolePreflightInput,
 ): Promise<WizardPreflight> {
-	await assertAdmin();
+	const { user } = await assertAdmin();
 
-	return getCountryRolePreflight(input);
+	return getCountryRolePreflightForAdmin(user, input);
 }
 
 /** The person's still-open country roles, to choose from when ending one. */
 export async function openCountryRoleAppointmentsAction(
 	personDocumentId: string,
 ): Promise<Array<CountryRoleAppointment>> {
-	await assertAdmin();
+	const { user } = await assertAdmin();
 
-	return getOpenCountryRoleAppointments(personDocumentId);
+	return getOpenCountryRoleAppointmentsForAdmin(user, personDocumentId);
 }
 
 /** Read-only preview of the two relations the end date will close. */
 export async function endCountryRolePreflightAction(
 	input: EndCountryRolePreflightInput,
 ): Promise<EndCountryRolePreflight> {
-	await assertAdmin();
+	const { user } = await assertAdmin();
 
-	return getEndCountryRolePreflight(input);
+	return getEndCountryRolePreflightForAdmin(user, input);
 }

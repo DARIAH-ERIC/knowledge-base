@@ -11,7 +11,7 @@ import {
 	createDraftDocument,
 	ensureDraftVersion,
 	getDocumentLifecycleState,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 } from "@/lib/data/entity-lifecycle";
 import type { Transaction } from "@/lib/db";
@@ -38,7 +38,12 @@ async function createPublishedEntry(tx: Transaction, title: string): Promise<str
 		position: 0,
 	});
 
-	await publishVersion(tx, documentId, documentsPoliciesLifecycleAdapter);
+	await publishVersionForAdmin(
+		{ role: "admin" },
+		tx,
+		documentId,
+		documentsPoliciesLifecycleAdapter,
+	);
 
 	return documentId;
 }

@@ -14,7 +14,7 @@ import {
 	createDraftDocument,
 	ensureDraftVersion,
 	getDocumentVersions,
-	publishVersion,
+	publishVersionForAdmin,
 } from "@/lib/data/entity-lifecycle";
 import type { Transaction } from "@/lib/db";
 import { and, asc, eq } from "@/lib/db/sql";
@@ -55,7 +55,12 @@ async function createPublishedEntry(
 		position: await getNextDocumentPolicyPosition(tx, groupId),
 	});
 
-	await publishVersion(tx, documentId, documentsPoliciesLifecycleAdapter);
+	await publishVersionForAdmin(
+		{ role: "admin" },
+		tx,
+		documentId,
+		documentsPoliciesLifecycleAdapter,
+	);
 
 	return documentId;
 }
@@ -110,7 +115,7 @@ describe("documents and policies order", () => {
 			expect(await getPublishedTitles(tx, groupId)).toEqual(["C", "A", "B"]);
 
 			// Publishing a draft keeps the order.
-			await publishVersion(tx, a, documentsPoliciesLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, a, documentsPoliciesLifecycleAdapter);
 			expect(await getPublishedTitles(tx, groupId)).toEqual(["C", "A", "B"]);
 		});
 	});

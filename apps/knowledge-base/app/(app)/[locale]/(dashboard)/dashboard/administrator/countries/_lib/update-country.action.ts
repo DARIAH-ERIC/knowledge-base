@@ -7,7 +7,7 @@ import { UpdateCountryActionInputSchema } from "@/app/(app)/[locale]/(dashboard)
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -29,7 +29,7 @@ export const updateCountryAction = createMutationAction({
 	revalidate: "/[locale]/dashboard/administrator/countries",
 	redirect: ({ result }) => `/dashboard/administrator/countries/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -76,7 +76,7 @@ export const updateCountryAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

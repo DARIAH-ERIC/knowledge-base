@@ -1,6 +1,8 @@
 import { assert } from "@acdh-oeaw/lib";
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { type MergeSummary, addToMergeSummary } from "@/lib/data/merge-summary";
 import type { Transaction } from "@/lib/db";
 import { eq, sql } from "@/lib/db/sql";
@@ -174,11 +176,14 @@ async function repointLinks(
  *
  * Runs inside the caller's transaction.
  */
-export async function mergeServices(
+export async function mergeServicesForAdmin(
+	currentUser: Pick<User, "role">,
 	tx: Transaction,
 	sourceId: string,
 	targetId: string,
 ): Promise<MergeServicesResult> {
+	assertAdminUser(currentUser);
+
 	assert(sourceId !== targetId, "Cannot merge a service into itself.");
 
 	const [source, target] = await Promise.all([

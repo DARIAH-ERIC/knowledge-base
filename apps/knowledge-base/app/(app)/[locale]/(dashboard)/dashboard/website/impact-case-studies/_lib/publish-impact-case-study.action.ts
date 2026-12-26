@@ -1,6 +1,6 @@
 "use server";
 
-import { publishVersion } from "@/lib/data/entity-lifecycle";
+import { publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { impactCaseStudiesLifecycleAdapter } from "@/lib/data/impact-case-studies.lifecycle-adapter";
 import { syncWebsiteDocumentForEntity } from "@/lib/search/website-index";
 import { createCommandAction } from "@/lib/server/create-command-action";
@@ -12,8 +12,8 @@ export const publishImpactCaseStudyAction = createCommandAction({
 	revalidate: "/[locale]/dashboard/website/impact-case-studies",
 	redirect: "/dashboard/website/impact-case-studies",
 
-	async mutate(tx, [documentId]: [string]) {
-		await publishVersion(tx, documentId, impactCaseStudiesLifecycleAdapter);
+	async mutate(tx, [documentId]: [string], { user }) {
+		await publishVersionForAdmin(user, tx, documentId, impactCaseStudiesLifecycleAdapter);
 		return { subjectId: documentId };
 	},
 

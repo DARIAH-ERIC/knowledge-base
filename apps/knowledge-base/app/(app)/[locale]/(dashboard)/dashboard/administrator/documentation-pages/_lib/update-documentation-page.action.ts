@@ -7,7 +7,7 @@ import { documentationPagesLifecycleAdapter } from "@/lib/data/documentation-pag
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -29,7 +29,7 @@ export const updateDocumentationPageAction = createMutationAction({
 	redirect: ({ result }) =>
 		`/dashboard/administrator/documentation-pages/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -55,7 +55,7 @@ export const updateDocumentationPageAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, documentationPagesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, documentationPagesLifecycleAdapter);
 		}
 
 		return {

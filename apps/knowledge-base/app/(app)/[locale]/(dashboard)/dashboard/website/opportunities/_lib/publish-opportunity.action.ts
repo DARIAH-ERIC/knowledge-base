@@ -1,6 +1,6 @@
 "use server";
 
-import { publishVersion } from "@/lib/data/entity-lifecycle";
+import { publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { opportunitiesLifecycleAdapter } from "@/lib/data/opportunities.lifecycle-adapter";
 import { syncWebsiteDocumentForEntity } from "@/lib/search/website-index";
 import { createCommandAction } from "@/lib/server/create-command-action";
@@ -12,8 +12,8 @@ export const publishOpportunityAction = createCommandAction({
 	revalidate: "/[locale]/dashboard/website/opportunities",
 	redirect: "/dashboard/website/opportunities",
 
-	async mutate(tx, [documentId]: [string]) {
-		await publishVersion(tx, documentId, opportunitiesLifecycleAdapter);
+	async mutate(tx, [documentId]: [string], { user }) {
+		await publishVersionForAdmin(user, tx, documentId, opportunitiesLifecycleAdapter);
 		return { subjectId: documentId };
 	},
 

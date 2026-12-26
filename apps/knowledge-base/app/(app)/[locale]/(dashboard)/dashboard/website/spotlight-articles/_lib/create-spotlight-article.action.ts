@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 
 import { CreateSpotlightArticleActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/spotlight-articles/_lib/create-spotlight-article.schema";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { insertContentBlockTree } from "@/lib/data/entity-version-fields";
 import { filterToPublishedDocumentIds } from "@/lib/data/relations";
 import { spotlightArticlesLifecycleAdapter } from "@/lib/data/spotlight-articles.lifecycle-adapter";
@@ -22,7 +22,7 @@ export const createSpotlightArticleAction = createMutationAction({
 	redirect: ({ result }) =>
 		`/dashboard/website/spotlight-articles/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const type = await tx.query.entityTypes.findFirst({
 			where: { type: "spotlight_articles" },
 			columns: { id: true },
@@ -86,7 +86,7 @@ export const createSpotlightArticleAction = createMutationAction({
 		await insertContentBlockTree(tx, contentField.id, input.contentBlocks);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, spotlightArticlesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, spotlightArticlesLifecycleAdapter);
 		}
 
 		return {

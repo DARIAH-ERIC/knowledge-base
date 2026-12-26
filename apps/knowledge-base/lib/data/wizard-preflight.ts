@@ -1,3 +1,4 @@
+import type { User } from "@dariah-eric/auth";
 import {
 	type Interval,
 	countryMembershipRules,
@@ -21,6 +22,7 @@ import {
 	countryRoleDefaultCounterpartRoles,
 	countryRoleRuleByRoleType,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/wizard-registry";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { and, eq, inArray, sql } from "@/lib/db/sql";
 
@@ -208,9 +210,12 @@ function coversPeriod(existing: Array<ExistingUnitRelation>, requested: Interval
 	return covered.length === 0;
 }
 
-export async function getPartnerInstitutionPreflight(
+export async function getPartnerInstitutionPreflightForAdmin(
+	currentUser: Pick<User, "role">,
 	input: PartnerInstitutionPreflightInput,
 ): Promise<WizardPreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 
@@ -662,9 +667,12 @@ export interface CountryRoleAppointment {
 	start: string;
 }
 
-export async function getOpenCountryRoleAppointments(
+export async function getOpenCountryRoleAppointmentsForAdmin(
+	currentUser: Pick<User, "role">,
 	personDocumentId: string,
 ): Promise<Array<CountryRoleAppointment>> {
+	assertAdminUser(currentUser);
+
 	const countryRoles = Object.keys(countryRoleRuleByRoleType) as Array<CountryRoleType>;
 
 	const rows = await db
@@ -781,9 +789,12 @@ export interface EndCountryRolePreflight extends WizardPreflight {
  * reports as a duration mismatch, and it is the easier half to forget — the appointment is the one
  * people remember to end.
  */
-export async function getEndCountryRolePreflight(
+export async function getEndCountryRolePreflightForAdmin(
+	currentUser: Pick<User, "role">,
 	input: EndCountryRolePreflightInput,
 ): Promise<EndCountryRolePreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 
@@ -917,9 +928,12 @@ export function widenDuration(
 	return { start, end: existing.end > requested.end ? existing.end : requested.end };
 }
 
-export async function getCountryRolePreflight(
+export async function getCountryRolePreflightForAdmin(
+	currentUser: Pick<User, "role">,
 	input: CountryRolePreflightInput,
 ): Promise<WizardPreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 
@@ -1057,10 +1071,15 @@ export interface RetireUnitPreflight extends WizardPreflight {
  * Everything still open on a unit that `inactiveUnitRelationRules` says must be closed once it is
  * retired. Only rows without an end date are offered: an already-ended relation is not a finding.
  */
-export async function getRetireUnitPreflight(input: {
-	unitDocumentId: string;
-	end: string;
-}): Promise<RetireUnitPreflight> {
+export async function getRetireUnitPreflightForAdmin(
+	currentUser: Pick<User, "role">,
+	input: {
+		unitDocumentId: string;
+		end: string;
+	},
+): Promise<RetireUnitPreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 	const relations: Array<RetirableRelation> = [];

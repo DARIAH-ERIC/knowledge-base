@@ -1,3 +1,4 @@
+import type { User } from "@dariah-eric/auth";
 import {
 	type DeleteEmptyContentBlocksResult,
 	type EmptyContentBlock,
@@ -6,6 +7,7 @@ import {
 	findEmptyContentBlocks,
 } from "@dariah-eric/database/content-block-cleanup-service";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 
 export type { DeleteEmptyContentBlocksResult, EmptyContentBlock, EmptyContentBlocksResult };
@@ -14,7 +16,11 @@ export type { DeleteEmptyContentBlocksResult, EmptyContentBlock, EmptyContentBlo
  * Dry run: lists semantically empty `rich_text` content blocks so an administrator can review them
  * before removing. See {@link findEmptyContentBlocks} for how "empty" is determined.
  */
-export async function getEmptyContentBlocks(): Promise<EmptyContentBlocksResult> {
+export async function getEmptyContentBlocksForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<EmptyContentBlocksResult> {
+	assertAdminUser(currentUser);
+
 	return findEmptyContentBlocks(db);
 }
 
@@ -23,9 +29,11 @@ export async function getEmptyContentBlocks(): Promise<EmptyContentBlocksResult>
  * `@dariah-eric/maintenance` cli uses) so the definition of "empty" and the delete/audit behaviour
  * never diverge.
  */
-export async function deleteEmptyContentBlocks(
+export async function deleteEmptyContentBlocksForAdmin(
+	currentUser: Pick<User, "id" | "role">,
 	ids: Array<string>,
-	actorUserId: string | null,
 ): Promise<DeleteEmptyContentBlocksResult> {
-	return deleteEmptyContentBlocksShared(db, ids, { actorUserId });
+	assertAdminUser(currentUser);
+
+	return deleteEmptyContentBlocksShared(db, ids, { actorUserId: currentUser.id });
 }

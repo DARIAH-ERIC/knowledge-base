@@ -7,7 +7,6 @@ import {
 	getContributionPersonOptions,
 	getCountryOptions,
 } from "@/lib/data/contributions";
-import { getUserOrganisationalUnitScopes } from "@/lib/data/user-organisational-units";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -33,19 +32,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 	const q = searchParams.get("q") ?? undefined;
 
 	if (resource === "persons") {
-		// Draft persons are only offered to users who manage organisational units (admins, working-group
-		// chairs, national coordinators), so a coordinator can relate someone they just created.
-		let includeDrafts = false;
-		if (searchParams.get("includeDrafts") === "true") {
-			if (user.role === "admin") {
-				includeDrafts = true;
-			} else {
-				const scopes = await getUserOrganisationalUnitScopes(user);
-				includeDrafts = scopes.countries.length > 0 || scopes.workingGroups.length > 0;
-			}
-		}
-
-		const result = await getContributionPersonOptions({ limit, offset, q, includeDrafts });
+		const result = await getContributionPersonOptions({
+			limit,
+			offset,
+			q,
+			includeDraftsFor: searchParams.get("includeDrafts") === "true" ? user : undefined,
+		});
 		return NextResponse.json(result);
 	}
 

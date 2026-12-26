@@ -9,7 +9,7 @@ import { documentsPoliciesLifecycleAdapter } from "@/lib/data/documents-policies
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -36,7 +36,7 @@ export const updateDocumentOrPolicyAction = createMutationAction<
 	redirect: ({ result }) =>
 		`/dashboard/website/documents-policies/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -85,7 +85,7 @@ export const updateDocumentOrPolicyAction = createMutationAction<
 
 		const published = shouldSaveAndPublish(formData);
 		if (published) {
-			await publishVersion(tx, input.documentId, documentsPoliciesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, documentsPoliciesLifecycleAdapter);
 		}
 
 		return {

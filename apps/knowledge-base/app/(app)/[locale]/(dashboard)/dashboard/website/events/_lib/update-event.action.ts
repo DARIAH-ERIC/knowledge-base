@@ -8,7 +8,7 @@ import { UpdateEventActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/d
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -33,7 +33,7 @@ export const updateEventAction = createMutationAction({
 	revalidate: "/[locale]/dashboard/website/events",
 	redirect: ({ result }) => `/dashboard/website/events/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(tx, input.documentId, eventsLifecycleAdapter);
 
 		// The form only offers the slug while the document is draft-only; `updateDraftDocumentSlug`
@@ -78,7 +78,7 @@ export const updateEventAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, eventsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, eventsLifecycleAdapter);
 		}
 
 		return {

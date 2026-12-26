@@ -3,13 +3,13 @@
 import { revalidatePath } from "next/cache";
 
 import { assertAdmin } from "@/lib/auth/session";
-import { type CleanRichTextResult, cleanRichText } from "@/lib/data/richtext-cleanup";
+import { type CleanRichTextResult, cleanRichTextForAdmin } from "@/lib/data/richtext-cleanup";
 import { dispatchWebhookForAllContent } from "@/lib/webhook/dispatch-webhook";
 
 export async function cleanRichTextAction(ids: Array<string>): Promise<CleanRichTextResult> {
-	const auditSession = await assertAdmin();
+	const { user } = await assertAdmin();
 
-	const result = await cleanRichText(ids, auditSession.user.id);
+	const result = await cleanRichTextForAdmin(user, ids);
 
 	revalidatePath("/[locale]/dashboard/administrator/maintenance", "page");
 

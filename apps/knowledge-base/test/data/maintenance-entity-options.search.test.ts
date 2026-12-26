@@ -4,7 +4,7 @@ import { faker as f } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 
 import { createDraftDocument } from "@/lib/data/entity-lifecycle";
-import { getMaintenanceEntityOptions } from "@/lib/data/maintenance-entity-options";
+import { getMaintenanceEntityOptionsForAdmin } from "@/lib/data/maintenance-entity-options";
 import type { db } from "@/lib/db";
 import { withTransaction } from "@/test/lib/with-transaction";
 
@@ -65,7 +65,7 @@ async function seedDraftInstitution(tx: Tx, name: string, acronym: string): Prom
 	return documentId;
 }
 
-describe("getMaintenanceEntityOptions search", () => {
+describe("getMaintenanceEntityOptionsForAdmin search", () => {
 	it("finds a never-published project by its acronym", async () => {
 		await withTransaction(async (tx) => {
 			const acronym = `ACR${f.string.alpha(6).toUpperCase()}`;
@@ -75,7 +75,11 @@ describe("getMaintenanceEntityOptions search", () => {
 				acronym,
 			);
 
-			const { items } = await getMaintenanceEntityOptions({ q: acronym }, tx);
+			const { items } = await getMaintenanceEntityOptionsForAdmin(
+				{ role: "admin" },
+				{ q: acronym },
+				tx,
+			);
 
 			expect(items.map((item) => item.id)).toContain(documentId);
 		});
@@ -90,7 +94,11 @@ describe("getMaintenanceEntityOptions search", () => {
 				acronym,
 			);
 
-			const { items } = await getMaintenanceEntityOptions({ q: acronym }, tx);
+			const { items } = await getMaintenanceEntityOptionsForAdmin(
+				{ role: "admin" },
+				{ q: acronym },
+				tx,
+			);
 
 			expect(items.map((item) => item.id)).toContain(documentId);
 		});
@@ -102,7 +110,11 @@ describe("getMaintenanceEntityOptions search", () => {
 			const name = `Maintenance Name Project ${suffix}`;
 			const documentId = await seedDraftProject(tx, name, `ACR${f.string.alpha(6).toUpperCase()}`);
 
-			const { items } = await getMaintenanceEntityOptions({ q: `project ${suffix}` }, tx);
+			const { items } = await getMaintenanceEntityOptionsForAdmin(
+				{ role: "admin" },
+				{ q: `project ${suffix}` },
+				tx,
+			);
 
 			expect(items).toContainEqual(expect.objectContaining({ id: documentId, name }));
 		});
@@ -117,7 +129,11 @@ describe("getMaintenanceEntityOptions search", () => {
 				acronym,
 			);
 
-			const { items } = await getMaintenanceEntityOptions({ q: `${acronym} zzznotpresent` }, tx);
+			const { items } = await getMaintenanceEntityOptionsForAdmin(
+				{ role: "admin" },
+				{ q: `${acronym} zzznotpresent` },
+				tx,
+			);
 
 			expect(items.map((item) => item.id)).not.toContain(documentId);
 		});

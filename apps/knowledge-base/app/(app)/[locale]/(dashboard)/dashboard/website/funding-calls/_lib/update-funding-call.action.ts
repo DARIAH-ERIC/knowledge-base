@@ -7,7 +7,7 @@ import { UpdateFundingCallActionInputSchema } from "@/app/(app)/[locale]/(dashbo
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -32,7 +32,7 @@ export const updateFundingCallAction = createMutationAction({
 	revalidate: "/[locale]/dashboard/website/funding-calls",
 	redirect: ({ result }) => `/dashboard/website/funding-calls/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -79,7 +79,7 @@ export const updateFundingCallAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, fundingCallsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, fundingCallsLifecycleAdapter);
 		}
 
 		return {

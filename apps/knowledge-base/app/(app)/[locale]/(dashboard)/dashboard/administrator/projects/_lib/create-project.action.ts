@@ -2,7 +2,7 @@
 
 import { CreateProjectActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_lib/create-project.schema";
 import { createProjectDraft } from "@/lib/data/create-project-draft";
-import { publishVersion } from "@/lib/data/entity-lifecycle";
+import { publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { projectsLifecycleAdapter } from "@/lib/data/projects.lifecycle-adapter";
 import { getRequestedSlug } from "@/lib/entity-slug-input";
 import { shouldSaveAndPublish } from "@/lib/form-intent";
@@ -17,14 +17,14 @@ export const createProjectAction = createMutationAction({
 	revalidate: "/[locale]/dashboard/administrator/projects",
 	redirect: ({ result }) => `/dashboard/administrator/projects/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const { documentId, slug } = await createProjectDraft(tx, {
 			...input,
 			requestedSlug: getRequestedSlug(input.slug),
 		});
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, projectsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, projectsLifecycleAdapter);
 		}
 
 		return {

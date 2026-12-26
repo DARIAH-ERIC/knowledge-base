@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 import { describe, expect, it } from "vitest";
 
-import { duplicateEntity } from "@/lib/data/entity-duplicate";
+import { duplicateEntityForAdmin } from "@/lib/data/entity-duplicate";
 import { createPublishedDocument } from "@/lib/data/entity-lifecycle";
 import type { Transaction } from "@/lib/db";
 import { eq } from "@/lib/db/sql";
@@ -135,7 +135,7 @@ async function getDraftVersionId(tx: Tx, documentId: string): Promise<string> {
 	return row.draftId;
 }
 
-describe("duplicateEntity", () => {
+describe("duplicateEntityForAdmin", () => {
 	it("clones the subtype, social media, and relations onto a new draft, leaving the source intact", async () => {
 		await withTransaction(async (tx) => {
 			const unitTypeId = await getUnitTypeId(tx);
@@ -178,7 +178,7 @@ describe("duplicateEntity", () => {
 
 			const { content } = await addRichTextContentBlock(tx, source.versionId, "Alpha charter");
 
-			const result = await duplicateEntity(tx, source.documentId);
+			const result = await duplicateEntityForAdmin({ role: "admin" }, tx, source.documentId);
 
 			expect(result.cloneId).not.toBe(source.documentId);
 			expect(result.slug).toBe(`${source.slug}-copy`);
@@ -258,7 +258,7 @@ describe("duplicateEntity", () => {
 				{ entityId: source.documentId, relatedEntityId: source.documentId, position: 0 },
 			]);
 
-			const result = await duplicateEntity(tx, source.documentId);
+			const result = await duplicateEntityForAdmin({ role: "admin" }, tx, source.documentId);
 
 			const incoming = await tx
 				.select({ entityId: schema.entitiesToEntities.entityId })
@@ -317,7 +317,7 @@ describe("duplicateEntity", () => {
 				.insert(schema.countryReportContributions)
 				.values({ countryReportId: report.id, personToOrgUnitId: relation.id });
 
-			const result = await duplicateEntity(tx, source.documentId);
+			const result = await duplicateEntityForAdmin({ role: "admin" }, tx, source.documentId);
 
 			// The institutions snapshot still names the source alone.
 			const institutions = await tx
@@ -348,10 +348,10 @@ describe("duplicateEntity", () => {
 		await withTransaction(async (tx) => {
 			const source = await createPublishedUnit(tx, "Working Group Delta");
 
-			const first = await duplicateEntity(tx, source.documentId);
+			const first = await duplicateEntityForAdmin({ role: "admin" }, tx, source.documentId);
 			expect(first.slug).toBe(`${source.slug}-copy`);
 
-			const second = await duplicateEntity(tx, source.documentId);
+			const second = await duplicateEntityForAdmin({ role: "admin" }, tx, source.documentId);
 			expect(second.slug).toBe(`${source.slug}-copy-2`);
 		});
 	});
@@ -360,7 +360,12 @@ describe("duplicateEntity", () => {
 		await withTransaction(async (tx) => {
 			const source = await createPublishedUnit(tx, "Working Group Epsilon");
 
-			const result = await duplicateEntity(tx, source.documentId, "Institution B!");
+			const result = await duplicateEntityForAdmin(
+				{ role: "admin" },
+				tx,
+				source.documentId,
+				"Institution B!",
+			);
 
 			expect(result.slug).toBe("institution-b");
 			expect(await getEntitySlug(tx, result.cloneId)).toBe("institution-b");
@@ -373,7 +378,9 @@ describe("duplicateEntity", () => {
 			const taken = await createPublishedUnit(tx, "Working Group Eta");
 
 			// The admin asked for this exact slug: silently storing `<slug>-2` would be worse than failing.
-			await expect(duplicateEntity(tx, source.documentId, taken.slug)).rejects.toThrow();
+			await expect(
+				duplicateEntityForAdmin({ role: "admin" }, tx, source.documentId, taken.slug),
+			).rejects.toThrow();
 		});
 	});
 });

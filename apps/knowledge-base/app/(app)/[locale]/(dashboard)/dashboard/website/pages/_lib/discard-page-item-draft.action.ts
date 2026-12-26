@@ -1,6 +1,6 @@
 "use server";
 
-import { discardDraftVersion } from "@/lib/data/entity-lifecycle";
+import { discardDraftVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { pagesLifecycleAdapter } from "@/lib/data/pages.lifecycle-adapter";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
@@ -10,8 +10,8 @@ export const discardPageItemDraftAction = createCommandAction({
 	revalidate: "/[locale]/dashboard/website/pages",
 	redirect: "/dashboard/website/pages",
 
-	async mutate(tx, [documentId]: [string]) {
-		await discardDraftVersion(tx, documentId, pagesLifecycleAdapter);
+	async mutate(tx, [documentId]: [string], { user }) {
+		await discardDraftVersionForAdmin(user, tx, documentId, pagesLifecycleAdapter);
 		return { subjectId: documentId };
 	},
 });

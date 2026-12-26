@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { describe, expect, it } from "vitest";
 
 import { createPublishedDocument } from "@/lib/data/entity-lifecycle";
-import { mergeSocialMedia } from "@/lib/data/social-media-merge";
+import { mergeSocialMediaForAdmin } from "@/lib/data/social-media-merge";
 import type { Transaction } from "@/lib/db";
 import { eq, sql } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
@@ -95,12 +95,12 @@ async function getUnitLinks(tx: Tx, unitVersionId: string): Promise<Array<string
 	return rows.map((row) => row.socialMediaId);
 }
 
-describe("mergeSocialMedia", () => {
+describe("mergeSocialMediaForAdmin", () => {
 	it("rejects merging an entry into itself and leaves it intact", async () => {
 		await withTransaction(async (tx) => {
 			const id = await seedSocialMedia(tx);
 
-			await expect(mergeSocialMedia(tx, id, id)).rejects.toThrow(
+			await expect(mergeSocialMediaForAdmin({ role: "admin" }, tx, id, id)).rejects.toThrow(
 				"Cannot merge a social-media entry into itself.",
 			);
 
@@ -121,7 +121,7 @@ describe("mergeSocialMedia", () => {
 				{ organisationalUnitId: unitSourceOnly, socialMediaId: source },
 			]);
 
-			await mergeSocialMedia(tx, source, target);
+			await mergeSocialMediaForAdmin({ role: "admin" }, tx, source, target);
 
 			// The unit that listed both duplicates must end up with exactly one link, not two — this
 			// table has no unique key to fall back on.
@@ -147,7 +147,7 @@ describe("mergeSocialMedia", () => {
 
 			// Services reference social media just like units and projects do; a merge that forgot this
 			// table would strand the source's rows and fail on the foreign key at the final delete.
-			await mergeSocialMedia(tx, source, target);
+			await mergeSocialMediaForAdmin({ role: "admin" }, tx, source, target);
 
 			const rows = await tx
 				.select({ serviceId: schema.servicesToSocialMedia.serviceId })
@@ -172,7 +172,7 @@ describe("mergeSocialMedia", () => {
 				{ countryReportId: report, socialMediaId: target, kpi: "followers", value: 20 },
 			]);
 
-			await expect(mergeSocialMedia(tx, source, target)).rejects.toThrow(
+			await expect(mergeSocialMediaForAdmin({ role: "admin" }, tx, source, target)).rejects.toThrow(
 				"social-media-kpi-conflict",
 			);
 
@@ -191,7 +191,7 @@ describe("mergeSocialMedia", () => {
 				{ countryReportId: report, socialMediaId: target, kpi: "posts", value: 20 },
 			]);
 
-			await mergeSocialMedia(tx, source, target);
+			await mergeSocialMediaForAdmin({ role: "admin" }, tx, source, target);
 
 			// The categories do not collide, so the source's value must survive on the target rather
 			// than be dropped as a duplicate of "some row this report already had".
@@ -222,7 +222,7 @@ describe("mergeSocialMedia", () => {
 				{ countryReportId: report, socialMediaId: target },
 			]);
 
-			await mergeSocialMedia(tx, source, target);
+			await mergeSocialMediaForAdmin({ role: "admin" }, tx, source, target);
 
 			const links = await tx
 				.select({ n: sql<number>`count(*)::int` })

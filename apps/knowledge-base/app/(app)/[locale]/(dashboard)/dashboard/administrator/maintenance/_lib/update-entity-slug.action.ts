@@ -1,6 +1,6 @@
 "use server";
 
-import { updateEntitySlug } from "@/lib/data/entity-merge";
+import { updateEntitySlugForAdmin } from "@/lib/data/entity-merge";
 import {
 	type WebsiteDocumentDescriptor,
 	deleteWebsiteDocument,
@@ -24,12 +24,16 @@ export const updateEntitySlugAction = createCommandAction({
 	audit: { action: "update", subjectType: "entities" },
 	revalidate: "/[locale]/dashboard/administrator/maintenance",
 
-	async mutate(tx, [documentId, slug]: [string, string]): Promise<UpdateEntitySlugResult> {
+	async mutate(
+		tx,
+		[documentId, slug]: [string, string],
+		{ user },
+	): Promise<UpdateEntitySlugResult> {
 		// Capture the pre-change website document (read outside the tx, so it still reflects the old
 		// slug) so we can drop the stale `type:slug` entry once the new slug commits.
 		const previousDescriptor = await getWebsiteDocumentDescriptorByEntityId(documentId);
 
-		const entity = await updateEntitySlug(tx, documentId, slug);
+		const entity = await updateEntitySlugForAdmin(user, tx, documentId, slug);
 
 		return {
 			subjectId: documentId,
