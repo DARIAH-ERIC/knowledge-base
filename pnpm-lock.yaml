@@ -2058,9 +2058,6 @@ importers:
       '@acdh-oeaw/lib':
         specifier: 'catalog:'
         version: 1.0.7
-      '@dariah-eric/client-sshoc':
-        specifier: workspace:^
-        version: link:../../packages/client-sshoc
       '@dariah-eric/configs':
         specifier: workspace:^
         version: link:../../packages/configs
@@ -2070,9 +2067,6 @@ importers:
       '@dariah-eric/env':
         specifier: workspace:^
         version: link:../../packages/env
-      '@dariah-eric/request':
-        specifier: workspace:^
-        version: link:../../packages/request
       '@dariah-eric/storage':
         specifier: workspace:^
         version: link:../../packages/storage
