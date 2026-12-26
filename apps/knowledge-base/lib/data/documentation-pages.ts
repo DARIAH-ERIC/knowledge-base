@@ -1,7 +1,18 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, sql } from "@/lib/db/sql";
@@ -16,7 +27,12 @@ interface GetDocumentationPagesParams {
 	dir?: "asc" | "desc";
 }
 
-export async function getDocumentationPages(params: GetDocumentationPagesParams) {
+export async function getDocumentationPagesForAdmin(
+	currentUser: Pick<User, "role">,
+	params: GetDocumentationPagesParams,
+) {
+	assertAdminUser(currentUser);
+
 	const { limit = 10, offset = 0, q, sort = "updatedAt", dir = "desc" } = params;
 	const query = q?.trim();
 	const searchWhere = matchesAllTerms(query, schema.documentationPages.title);
@@ -122,4 +138,74 @@ export async function getDocumentationPageById(params: GetDocumentationPageByIdP
 
 	const { entityVersion, ...rest } = item;
 	return { ...rest, entity: entityVersion.entity };
+}
+
+async function getDocumentationPageVersion(versionId: string) {
+	return db.query.documentationPages.findFirst({
+		where: { id: versionId },
+		columns: {
+			id: true,
+			title: true,
+		},
+		with: {
+			entityVersion: {
+				columns: { id: true },
+				with: {
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
+				},
+			},
+		},
+	});
+}
+
+export async function getDocumentationPageDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, {
+		entityType: "documentation_pages",
+		...params,
+	});
+
+	if (version == null) {
+		return null;
+	}
+
+	const [documentationPage, contentBlocks] = await Promise.all([
+		getDocumentationPageVersion(version.versionId),
+		getResolvedEntityContentBlocks(version.versionId, "content"),
+	]);
+
+	if (documentationPage == null) {
+		return null;
+	}
+
+	return { ...version, contentBlocks, documentationPage };
+}
+
+/** Creates the draft to edit when the document has none yet. */
+export async function getDocumentationPageEditDataForAdmin(
+	currentUser: Pick<User, "role">,
+	slug: string,
+) {
+	const version = await getEditVersionForAdmin(currentUser, {
+		entityType: "documentation_pages",
+		slug,
+	});
+
+	if (version == null) {
+		return null;
+	}
+
+	const [documentationPage, contentBlocks] = await Promise.all([
+		getDocumentationPageVersion(version.versionId),
+		getEntityContentBlocks(version.versionId, "content"),
+	]);
+
+	if (documentationPage == null) {
+		return null;
+	}
+
+	return { ...version, contentBlocks, documentationPage };
 }

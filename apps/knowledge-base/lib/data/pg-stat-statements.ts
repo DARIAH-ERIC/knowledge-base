@@ -1,3 +1,6 @@
+import type { User } from "@dariah-eric/auth";
+
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { sql } from "@/lib/db/sql";
 
@@ -32,7 +35,12 @@ interface ExpensiveStatementRow {
  * requires `shared_preload_libraries=pg_stat_statements` in `postgresql.conf`, which cannot be
  * enabled from SQL alone.
  */
-export async function getExpensiveStatements(limit = 20): Promise<ExpensiveStatementsResult> {
+export async function getExpensiveStatementsForAdmin(
+	currentUser: Pick<User, "role">,
+	limit = 20,
+): Promise<ExpensiveStatementsResult> {
+	assertAdminUser(currentUser);
+
 	try {
 		const result = await db.execute<ExpensiveStatementRow>(
 			sql`

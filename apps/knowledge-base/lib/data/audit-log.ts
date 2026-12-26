@@ -1,6 +1,8 @@
 import { unique } from "@acdh-oeaw/lib";
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import {
@@ -614,9 +616,12 @@ function createSubjectSearchWhere(
 	);
 }
 
-export async function getAuditLogEntries(
+export async function getAuditLogEntriesForAdmin(
+	currentUser: Pick<User, "role">,
 	params: Readonly<GetAuditLogEntriesParams>,
 ): Promise<AuditLogResult> {
+	assertAdminUser(currentUser);
+
 	const { limit, offset, action, q = "" } = params;
 
 	const where = and(

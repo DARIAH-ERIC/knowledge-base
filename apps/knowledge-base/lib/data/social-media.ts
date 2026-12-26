@@ -2,8 +2,8 @@
 
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
-import { forbidden } from "next/navigation";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { count, desc, eq, inArray } from "@/lib/db/sql";
@@ -42,12 +42,6 @@ interface GetSocialMediaOptionsParams {
 	limit?: number;
 	offset?: number;
 	q?: string;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 export async function getSocialMedia(

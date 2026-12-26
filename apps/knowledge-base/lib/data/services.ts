@@ -2,8 +2,8 @@
 
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
-import { forbidden } from "next/navigation";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { publishedEntityVersionWhere } from "@/lib/data/current-entity-version";
 import {
 	getOrganisationalUnitOptions,
@@ -49,12 +49,6 @@ export interface ServicesResult {
 	limit: number;
 	offset: number;
 	total: number;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 /**

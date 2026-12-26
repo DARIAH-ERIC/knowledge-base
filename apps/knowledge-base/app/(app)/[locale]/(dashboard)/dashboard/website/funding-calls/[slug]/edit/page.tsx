@@ -5,23 +5,10 @@ import type { ReactNode } from "react";
 
 import { FundingCallEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_components/funding-call-edit";
 import { imageGridOptions } from "@/config/assets.config";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { fundingCallsLifecycleAdapter } from "@/lib/data/funding-calls.lifecycle-adapter";
-import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { getFundingCallEditDataForAdmin } from "@/lib/data/funding-calls";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteEditFundingCallPageProps extends PageProps<"/[locale]/dashboard/website/funding-calls/[slug]/edit"> {}
@@ -43,94 +30,37 @@ export default async function DashboardWebsiteEditFundingCallPage(
 	props: Readonly<DashboardWebsiteEditFundingCallPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
-	const { slug } = await params;
-
-	const anyVersion = await db.query.fundingCalls.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(tx, documentId, fundingCallsLifecycleAdapter);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
-
-	const fundingCall = await db.query.fundingCalls.findFirst({
-		where: { id: draftVersionId },
-		columns: {
-			id: true,
-			imageCaption: true,
-			imageCaptionMode: true,
-			showTableOfContents: true,
-			duration: true,
-			title: true,
-			summary: true,
-		},
-		with: {
-			entityVersion: {
-				columns: { id: true },
-				with: {
-					entity: {
-						columns: {
-							id: true,
-							slug: true,
-						},
-					},
-					status: {
-						columns: {
-							id: true,
-							type: true,
-						},
-					},
-				},
-			},
-			image: {
-				columns: selectedImageColumns,
-				with: selectedImageWith,
-			},
-		},
-	});
-
-	if (fundingCall == null) {
-		notFound();
-	}
-
-	const image = toSelectedImage(fundingCall.image, imageGridOptions);
-
-	const [contentBlocks, { items: initialAssets }, initialRelatedEntities, initialRelatedResources] =
+	const [data, { items: initialAssets }, initialRelatedEntities, initialRelatedResources] =
 		await Promise.all([
-			getEntityContentBlocks(fundingCall.id, "content"),
+			getFundingCallEditDataForAdmin(user, slug),
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
 			getEntityRelationOptions(),
 			getResourceRelationOptions(),
 		]);
 
-	const { relatedEntityIds, relatedResourceIds } = await getEntityRelations(documentId);
+	if (data == null) {
+		notFound();
+	}
 
-	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
-		getEntityRelationOptionsByIds(relatedEntityIds),
-		getResourceRelationOptionsByIds(relatedResourceIds),
-	]);
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		fundingCall,
+		contentBlocks,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	} = data;
 
 	return (
 		<FundingCallEditForm
 			contentBlocks={contentBlocks}
 			documentId={documentId}
-			fundingCall={{ ...fundingCall, image }}
+			fundingCall={fundingCall}
 			hasDraftChanges={hasDraftChanges}
 			initialAssets={initialAssets}
 			initialRelatedEntityIds={relatedEntityIds}
@@ -139,7 +69,7 @@ export default async function DashboardWebsiteEditFundingCallPage(
 			initialRelatedResourceIds={relatedResourceIds}
 			initialRelatedResourceItems={initialRelatedResources.items}
 			initialRelatedResourceTotal={initialRelatedResources.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
 		/>

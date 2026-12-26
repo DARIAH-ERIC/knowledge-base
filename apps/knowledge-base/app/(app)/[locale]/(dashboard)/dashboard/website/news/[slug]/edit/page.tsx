@@ -5,23 +5,10 @@ import type { ReactNode } from "react";
 
 import { NewsItemEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/news/_components/news-item-edit";
 import { imageGridOptions } from "@/config/assets.config";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { newsLifecycleAdapter } from "@/lib/data/news.lifecycle-adapter";
-import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { getNewsItemEditDataForAdmin } from "@/lib/data/news";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteEditNewsItemPageProps extends PageProps<"/[locale]/dashboard/website/news/[slug]/edit"> {}
@@ -43,87 +30,31 @@ export default async function DashboardWebsiteEditNewsItemPage(
 	props: Readonly<DashboardWebsiteEditNewsItemPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
-	const { slug } = await params;
-
-	// Find the document ID via any existing news version for this slug.
-	const anyVersion = await db.query.news.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(tx, documentId, newsLifecycleAdapter);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
-
-	const [{ items: initialAssets }, newsItem, initialRelatedEntities, initialRelatedResources] =
+	const [data, { items: initialAssets }, initialRelatedEntities, initialRelatedResources] =
 		await Promise.all([
+			getNewsItemEditDataForAdmin(user, slug),
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
-			db.query.news.findFirst({
-				where: { id: draftVersionId },
-				columns: {
-					id: true,
-					imageCaption: true,
-					imageCaptionMode: true,
-					publicationDate: true,
-					title: true,
-					summary: true,
-				},
-				with: {
-					entityVersion: {
-						columns: { id: true },
-						with: {
-							entity: {
-								columns: {
-									id: true,
-									slug: true,
-								},
-							},
-							status: {
-								columns: {
-									id: true,
-									type: true,
-								},
-							},
-						},
-					},
-					image: {
-						columns: selectedImageColumns,
-						with: selectedImageWith,
-					},
-				},
-			}),
 			getEntityRelationOptions(),
 			getResourceRelationOptions(),
 		]);
 
-	if (newsItem == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const image = toSelectedImage(newsItem.image, imageGridOptions);
-	const contentBlocks = await getEntityContentBlocks(newsItem.id, "content");
-
-	const { relatedEntityIds, relatedResourceIds } = await getEntityRelations(documentId);
-
-	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
-		getEntityRelationOptionsByIds(relatedEntityIds),
-		getResourceRelationOptionsByIds(relatedResourceIds),
-	]);
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		newsItem,
+		contentBlocks,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	} = data;
 
 	return (
 		<NewsItemEditForm
@@ -137,8 +68,8 @@ export default async function DashboardWebsiteEditNewsItemPage(
 			initialRelatedResourceIds={relatedResourceIds}
 			initialRelatedResourceItems={initialRelatedResources.items}
 			initialRelatedResourceTotal={initialRelatedResources.total}
-			isPublished={publishedId != null}
-			newsItem={{ ...newsItem, image }}
+			isPublished={isPublished}
+			newsItem={newsItem}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
 		/>

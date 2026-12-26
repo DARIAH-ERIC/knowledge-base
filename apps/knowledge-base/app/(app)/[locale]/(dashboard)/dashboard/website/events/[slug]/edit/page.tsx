@@ -5,23 +5,10 @@ import type { ReactNode } from "react";
 
 import { EventEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-edit";
 import { imageGridOptions } from "@/config/assets.config";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { eventsLifecycleAdapter } from "@/lib/data/events.lifecycle-adapter";
-import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { getEventEditDataForAdmin } from "@/lib/data/events";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteEditEventPageProps extends PageProps<"/[locale]/dashboard/website/events/[slug]/edit"> {}
@@ -43,96 +30,37 @@ export default async function DashboardWebsiteEditEventPage(
 	props: Readonly<DashboardWebsiteEditEventPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
-	const { slug } = await params;
-
-	const anyVersion = await db.query.events.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(tx, documentId, eventsLifecycleAdapter);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
-
-	const [{ items: initialAssets }, event, initialRelatedEntities, initialRelatedResources] =
+	const [data, { items: initialAssets }, initialRelatedEntities, initialRelatedResources] =
 		await Promise.all([
+			getEventEditDataForAdmin(user, slug),
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
-			db.query.events.findFirst({
-				where: { id: draftVersionId },
-				columns: {
-					id: true,
-					imageCaption: true,
-					imageCaptionMode: true,
-					duration: true,
-					isFullDay: true,
-					location: true,
-					title: true,
-					summary: true,
-					website: true,
-				},
-				with: {
-					entityVersion: {
-						columns: { id: true },
-						with: {
-							entity: {
-								columns: {
-									id: true,
-									slug: true,
-								},
-							},
-							status: {
-								columns: {
-									id: true,
-									type: true,
-								},
-							},
-						},
-					},
-					image: {
-						columns: selectedImageColumns,
-						with: selectedImageWith,
-					},
-				},
-			}),
 			getEntityRelationOptions(),
 			getResourceRelationOptions(),
 		]);
 
-	if (event == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const image = toSelectedImage(event.image, imageGridOptions);
-
-	const contentBlocks = await getEntityContentBlocks(event.id, "content");
-
-	const { relatedEntityIds, relatedResourceIds } = await getEntityRelations(documentId);
-
-	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
-		getEntityRelationOptionsByIds(relatedEntityIds),
-		getResourceRelationOptionsByIds(relatedResourceIds),
-	]);
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		event,
+		contentBlocks,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	} = data;
 
 	return (
 		<EventEditForm
 			contentBlocks={contentBlocks}
 			documentId={documentId}
-			event={{ ...event, image }}
+			event={event}
 			hasDraftChanges={hasDraftChanges}
 			initialAssets={initialAssets}
 			initialRelatedEntityIds={relatedEntityIds}
@@ -141,7 +69,7 @@ export default async function DashboardWebsiteEditEventPage(
 			initialRelatedResourceIds={relatedResourceIds}
 			initialRelatedResourceItems={initialRelatedResources.items}
 			initialRelatedResourceTotal={initialRelatedResources.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
 		/>

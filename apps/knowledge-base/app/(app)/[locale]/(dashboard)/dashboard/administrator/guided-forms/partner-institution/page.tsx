@@ -6,7 +6,6 @@ import { PartnerInstitutionWizard } from "@/app/(app)/[locale]/(dashboard)/dashb
 import { assertAdminPageAccess } from "@/lib/auth/session";
 import { getOrganisationalUnitOptions } from "@/lib/data/organisational-units";
 import { getUnitReferenceBySlug, partnerInstitutionStatusTypes } from "@/lib/data/wizard-preflight";
-import { db } from "@/lib/db";
 import { toOrganisationalUnitDocumentOptionsPage } from "@/lib/organisational-unit-options";
 import { createMetadata } from "@/lib/server/create-metadata";
 
@@ -35,7 +34,7 @@ export default async function DashboardAdministratorPartnerInstitutionWizardPage
 	const [institutions, countries, eric] = await Promise.all([
 		getOrganisationalUnitOptions({ unitType: "institution", includeDrafts: true }),
 		getOrganisationalUnitOptions({ unitType: "country" }),
-		getUnitReferenceBySlug(db, "dariah-eu"),
+		getUnitReferenceBySlug("dariah-eu"),
 	]);
 
 	const initialInstitutions = toOrganisationalUnitDocumentOptionsPage(institutions);

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { GovernanceBodyCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-body-create-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { getSocialMediaOptions } from "@/lib/data/social-media";
@@ -23,6 +24,8 @@ export async function generateMetadata(
 }
 
 export default async function DashboardAdministratorCreateGovernanceBodyPage(): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	const [
 		{ items: initialAssets },
 		initialRelatedEntities,

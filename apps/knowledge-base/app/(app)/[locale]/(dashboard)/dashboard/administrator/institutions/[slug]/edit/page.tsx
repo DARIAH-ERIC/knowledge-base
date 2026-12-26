@@ -9,14 +9,11 @@ import { assertAuthenticated } from "@/lib/auth/session";
 import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getContributionPersonOptions } from "@/lib/data/contributions";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getPersonRelationRoleOptions, getPersonRelations } from "@/lib/data/person-relations";
 import { getUnitProjectPartnerships } from "@/lib/data/project-partners";
+import { getProjectRoleOptionsForAdmin } from "@/lib/data/projects";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
-import { toSelectedImage } from "@/lib/data/selected-image";
 import { getSocialMediaOptions } from "@/lib/data/social-media";
-import { db } from "@/lib/db";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorEditInstitutionPageProps extends PageProps<"/[locale]/dashboard/administrator/institutions/[slug]/edit"> {}
@@ -38,86 +35,51 @@ export default async function DashboardAdministratorEditInstitutionPage(
 	props: Readonly<DashboardAdministratorEditInstitutionPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
-
-	const { slug } = await params;
-	const { user } = await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } }, type: { type: "institution" } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			organisationalUnitsLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
 	const [
+		data,
 		{ items: initialAssets },
 		initialRelatedEntities,
 		initialRelatedResources,
 		initialSocialMedia,
-		institutionData,
 		{ items: initialPersonItems, total: initialPersonTotal },
-		personRelations,
 		personRelationRoleOptions,
-		projectPartnerships,
 		projectRoles,
 	] = await Promise.all([
+		getOrganisationalUnitEditDataForAdmin(user, { slug, unitType: "institution" }),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
 		getEntityRelationOptions(),
 		getResourceRelationOptions(),
 		getSocialMediaOptions(),
-		getOrganisationalUnitEditDataForAdmin(user, {
-			slug,
-			unitType: "institution",
-			versionId: draftVersionId,
-			publishedVersionId: publishedId,
-		}),
 		getContributionPersonOptions(),
-		getPersonRelations(documentId),
 		getPersonRelationRoleOptions("institution"),
-		getUnitProjectPartnerships(documentId),
-		db.query.projectRoles.findMany({
-			orderBy: { role: "asc" },
-			columns: { id: true, role: true },
-		}),
+		getProjectRoleOptionsForAdmin(user),
 	]);
 
-	if (institutionData == null) {
+	if (data == null) {
 		notFound();
 	}
 
 	const {
-		relations,
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		unit: institution,
 		relatedEntityIds,
 		relatedResourceIds,
 		selectedRelatedEntities,
 		selectedRelatedResources,
+		relations,
 		selectedSocialMediaItems,
 		socialMediaIds,
-		unit: institution,
 		unitRelationStatusOptions,
-	} = institutionData;
+	} = data;
 
-	const image =
-		institution.image != null ? toSelectedImage(institution.image, imageGridOptions) : null;
+	const [personRelations, projectPartnerships] = await Promise.all([
+		getPersonRelations(documentId),
+		getUnitProjectPartnerships(documentId),
+	]);
 
 	return (
 		<InstitutionEditForm
@@ -135,8 +97,8 @@ export default async function DashboardAdministratorEditInstitutionPage(
 			initialSocialMediaTotal={initialSocialMedia.total}
 			initialPersonItems={initialPersonItems}
 			initialPersonTotal={initialPersonTotal}
-			institution={{ ...institution, image }}
-			isPublished={publishedId != null}
+			institution={institution}
+			isPublished={isPublished}
 			personRelationRoleOptions={personRelationRoleOptions}
 			personRelations={personRelations}
 			projectRoles={projectRoles}

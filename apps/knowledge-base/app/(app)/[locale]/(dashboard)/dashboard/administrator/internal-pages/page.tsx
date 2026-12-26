@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { InternalPagesPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/internal-pages/_components/internal-pages-page";
 import { dashboardPageSize } from "@/config/pagination.config";
-import { getInternalPages } from "@/lib/data/cached/internal-pages";
+import { assertAuthenticated } from "@/lib/auth/session";
+import { getInternalPagesForAdmin } from "@/lib/data/cached/internal-pages";
 import type { IntlLocale } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
 import { createMetadata } from "@/lib/server/create-metadata";
@@ -61,14 +62,18 @@ export default async function DashboardAdministratorInternalPagesPage(
 	props: Readonly<DashboardAdministratorInternalPagesPageProps>,
 ): Promise<ReactNode> {
 	const { params, searchParams } = props;
-	const [{ locale }, rawSearchParams] = await Promise.all([params, searchParams]);
+	const [{ locale }, rawSearchParams, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
+	]);
 	const { page, q } = getListSearchParams(rawSearchParams);
 	const { dir, sort } = getListSortSearchParams(rawSearchParams, {
 		defaultDir: "desc",
 		defaultSort,
 		validSorts,
 	});
-	const internalPages = await getInternalPages({
+	const internalPages = await getInternalPagesForAdmin(user, {
 		limit: pageSize,
 		offset: (page - 1) * pageSize,
 		q,

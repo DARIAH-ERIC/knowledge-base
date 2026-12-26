@@ -8,16 +8,12 @@ import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
-import { toSelectedImage } from "@/lib/data/selected-image";
 import { getSocialMediaOptions } from "@/lib/data/social-media";
 import {
 	getReverseUnitRelationStatusOptions,
 	getReverseUnitRelations,
 } from "@/lib/data/unit-relations";
-import { db } from "@/lib/db";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorEditNationalConsortiumPageProps extends PageProps<"/[locale]/dashboard/administrator/national-consortia/[slug]/edit"> {}
@@ -39,79 +35,46 @@ export default async function DashboardAdministratorEditNationalConsortiumPage(
 	props: Readonly<DashboardAdministratorEditNationalConsortiumPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
-
-	const { slug } = await params;
-	const { user } = await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } }, type: { type: "national_consortium" } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			organisationalUnitsLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
 	const [
+		data,
 		{ items: initialAssets },
 		initialRelatedEntities,
 		initialRelatedResources,
 		initialSocialMedia,
-		nationalConsortiumData,
-		memberInstitutions,
 		memberInstitutionStatusOptions,
 	] = await Promise.all([
+		getOrganisationalUnitEditDataForAdmin(user, { slug, unitType: "national_consortium" }),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
 		getEntityRelationOptions(),
 		getResourceRelationOptions(),
 		getSocialMediaOptions(),
-		getOrganisationalUnitEditDataForAdmin(user, {
-			slug,
-			unitType: "national_consortium",
-			versionId: draftVersionId,
-			publishedVersionId: publishedId,
-		}),
-		getReverseUnitRelations(documentId, { sourceUnitType: "institution" }),
 		getReverseUnitRelationStatusOptions("national_consortium", "institution"),
 	]);
 
-	if (nationalConsortiumData == null) {
+	if (data == null) {
 		notFound();
 	}
 
 	const {
-		relations,
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		unit: nationalConsortium,
 		relatedEntityIds,
 		relatedResourceIds,
 		selectedRelatedEntities,
 		selectedRelatedResources,
+		relations,
 		selectedSocialMediaItems,
 		socialMediaIds,
-		unit: nationalConsortium,
 		unitRelationStatusOptions,
-	} = nationalConsortiumData;
+	} = data;
 
-	const image =
-		nationalConsortium.image != null
-			? toSelectedImage(nationalConsortium.image, imageGridOptions)
-			: null;
+	const memberInstitutions = await getReverseUnitRelations(documentId, {
+		sourceUnitType: "institution",
+	});
 
 	return (
 		<NationalConsortiumEditForm
@@ -127,10 +90,10 @@ export default async function DashboardAdministratorEditNationalConsortiumPage(
 			initialSocialMediaIds={socialMediaIds}
 			initialSocialMediaItems={initialSocialMedia.items}
 			initialSocialMediaTotal={initialSocialMedia.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			memberInstitutions={memberInstitutions}
 			memberInstitutionStatusOptions={memberInstitutionStatusOptions}
-			nationalConsortium={{ ...nationalConsortium, image }}
+			nationalConsortium={nationalConsortium}
 			relations={relations}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}

@@ -5,20 +5,9 @@ import type { ReactNode } from "react";
 
 import { GovernanceBodyDetails } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_components/governance-body-details";
 import { publishGovernanceBodyAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_lib/publish-governance-body.action";
-import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
-import { getResolvedEntityContentBlocks } from "@/lib/content-blocks-service";
-import { resolveSelectedDetailVersion } from "@/lib/data/entity-detail-view";
+import { getOrganisationalUnitDetailsForAdmin } from "@/lib/data/admin-organisational-units";
 import { getPersonRelations } from "@/lib/data/person-relations";
-import {
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import { getSocialMediaOptionsByIds } from "@/lib/data/social-media";
-import { getUnitRelations } from "@/lib/data/unit-relations";
-import { db } from "@/lib/db";
-import { images } from "@/lib/images";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorGovernanceBodyDetailsPageProps extends PageProps<"/[locale]/dashboard/administrator/governance-bodies/[slug]/details"> {}
@@ -39,115 +28,43 @@ export async function generateMetadata(
 export default async function DashboardAdministratorGovernanceBodyDetailsPage(
 	props: Readonly<DashboardAdministratorGovernanceBodyDetailsPageProps>,
 ): Promise<ReactNode> {
-	const { params, searchParams: searchParamsPromise } = props;
-
-	const { slug } = await params;
-
-	await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { version } = await searchParamsPromise;
-
-	const versionState = await resolveSelectedDetailVersion(documentId, version);
-	if (versionState == null) {
-		notFound();
-	}
-	const { hasDraftChanges, publishedId, selectedVersion, versionId } = versionState;
-
-	const governanceBody = await db.query.organisationalUnits.findFirst({
-		where: { id: versionId },
-		columns: {
-			acronym: true,
-			id: true,
-			mailingList: true,
-			name: true,
-			summary: true,
-		},
-		with: {
-			entityVersion: {
-				columns: { id: true },
-				with: {
-					entity: {
-						columns: {
-							id: true,
-							slug: true,
-						},
-					},
-				},
-			},
-			image: {
-				columns: {
-					key: true,
-					label: true,
-				},
-			},
-		},
-	});
-
-	if (governanceBody == null) {
-		notFound();
-	}
-
-	const [
-		personRelations,
-		{ relatedEntityIds, relatedResourceIds },
-		relations,
-		socialMediaRows,
-		descriptionContentBlocks,
-	] = await Promise.all([
-		getPersonRelations(documentId),
-		getEntityRelations(documentId),
-		getUnitRelations(documentId),
-		db.query.organisationalUnitsToSocialMedia.findMany({
-			where: { organisationalUnitId: governanceBody.id },
-			orderBy: { position: "asc" },
-			columns: { socialMediaId: true },
-		}),
-		getResolvedEntityContentBlocks(versionId, "description"),
+	const { params, searchParams } = props;
+	const [{ slug }, { version }, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
 	]);
 
-	const socialMediaIds = socialMediaRows.map((row) => row.socialMediaId);
+	const data = await getOrganisationalUnitDetailsForAdmin(user, {
+		slug,
+		unitType: "governance_body",
+		version,
+	});
 
-	const [selectedRelatedEntities, selectedRelatedResources, selectedSocialMediaItems] =
-		await Promise.all([
-			getEntityRelationOptionsByIds(relatedEntityIds),
-			getResourceRelationOptionsByIds(relatedResourceIds),
-			getSocialMediaOptionsByIds(socialMediaIds),
-		]);
+	if (data == null) {
+		notFound();
+	}
 
-	const image =
-		governanceBody.image != null
-			? {
-					...governanceBody.image,
-					url: images.generateSignedImageUrl({
-						key: governanceBody.image.key,
-						options: imageGridOptions,
-					}).url,
-				}
-			: null;
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		selectedVersion,
+		unit: governanceBody,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+		relations,
+		selectedSocialMediaItems,
+	} = data;
+
+	const personRelations = await getPersonRelations(documentId);
 
 	return (
 		<GovernanceBodyDetails
 			documentId={documentId}
-			governanceBody={{ ...governanceBody, descriptionContentBlocks, image }}
+			governanceBody={governanceBody}
 			hasDraft={hasDraftChanges}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			personRelations={personRelations}
 			relations={relations}
 			selectedRelatedEntities={selectedRelatedEntities}

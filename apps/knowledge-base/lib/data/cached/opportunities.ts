@@ -1,9 +1,9 @@
 import { cache } from "react";
 
 import {
-	getOpportunities as _getOpportunities,
+	getOpportunitiesForAdmin as _getOpportunitiesForAdmin,
 	getOpportunityById as _getOpportunityById,
 } from "@/lib/data/opportunities";
 
 export const getOpportunityById = cache(_getOpportunityById);
-export const getOpportunities = cache(_getOpportunities);
+export const getOpportunitiesForAdmin = cache(_getOpportunitiesForAdmin);

@@ -466,3 +466,20 @@ export async function getEntityRelations(documentId: string) {
 		relatedResourceIds: resourceRelations.map((r) => r.resourceId),
 	};
 }
+
+/** The related entities and resources of a document: the ids, and the items to display for them. */
+export async function getSelectedRelations(documentId: string) {
+	const { relatedEntityIds, relatedResourceIds } = await getEntityRelations(documentId);
+
+	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
+		getEntityRelationOptionsByIds(relatedEntityIds),
+		getResourceRelationOptionsByIds(relatedResourceIds),
+	]);
+
+	return {
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	};
+}

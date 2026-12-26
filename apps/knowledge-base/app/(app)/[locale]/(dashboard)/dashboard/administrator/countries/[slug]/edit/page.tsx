@@ -9,18 +9,14 @@ import { assertAuthenticated } from "@/lib/auth/session";
 import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getContributionPersonOptions } from "@/lib/data/contributions";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getPersonRelationRoleOptions, getPersonRelations } from "@/lib/data/person-relations";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
-import { toSelectedImage } from "@/lib/data/selected-image";
 import { getSocialMediaOptions } from "@/lib/data/social-media";
 import {
 	getDariahEricDocumentId,
 	getEricInstitutionsForCountry,
 	getReverseUnitRelationStatusOptions,
 } from "@/lib/data/unit-relations";
-import { db } from "@/lib/db";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorEditCountryPageProps extends PageProps<"/[locale]/dashboard/administrator/countries/[slug]/edit"> {}
@@ -42,65 +38,52 @@ export default async function DashboardAdministratorEditCountryPage(
 	props: Readonly<DashboardAdministratorEditCountryPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
-
-	const { slug } = await params;
-	const { user } = await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } }, type: { type: "country" } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			organisationalUnitsLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
 	const [
+		data,
 		{ items: initialAssets },
 		initialRelatedEntities,
 		initialRelatedResources,
 		initialSocialMedia,
-		countryData,
 		{ items: initialPersonItems, total: initialPersonTotal },
-		personRelations,
 		personRelationRoleOptions,
 		ericDocumentId,
-		ericInstitutions,
 		ericInstitutionStatusOptions,
 	] = await Promise.all([
+		getOrganisationalUnitEditDataForAdmin(user, { slug, unitType: "country" }),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
 		getEntityRelationOptions(),
 		getResourceRelationOptions(),
 		getSocialMediaOptions(),
-		getOrganisationalUnitEditDataForAdmin(user, {
-			slug,
-			unitType: "country",
-			versionId: draftVersionId,
-			publishedVersionId: publishedId,
-		}),
 		getContributionPersonOptions(),
-		getPersonRelations(documentId),
 		getPersonRelationRoleOptions("country"),
 		getDariahEricDocumentId(),
-		getEricInstitutionsForCountry(documentId),
 		getReverseUnitRelationStatusOptions("eric", "institution"),
+	]);
+
+	if (data == null) {
+		notFound();
+	}
+
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		unit: country,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+		relations,
+		selectedSocialMediaItems,
+		socialMediaIds,
+		unitRelationStatusOptions,
+	} = data;
+
+	const [personRelations, ericInstitutions] = await Promise.all([
+		getPersonRelations(documentId),
+		getEricInstitutionsForCountry(documentId),
 	]);
 
 	// The four ERIC representation relations are stored as `institution -> ERIC` edges; surface them
@@ -120,27 +103,9 @@ export default async function DashboardAdministratorEditCountryPage(
 		};
 	});
 
-	if (countryData == null) {
-		notFound();
-	}
-
-	const {
-		relations,
-		relatedEntityIds,
-		relatedResourceIds,
-		selectedRelatedEntities,
-		selectedRelatedResources,
-		selectedSocialMediaItems,
-		socialMediaIds,
-		unit: country,
-		unitRelationStatusOptions,
-	} = countryData;
-
-	const image = country.image != null ? toSelectedImage(country.image, imageGridOptions) : null;
-
 	return (
 		<CountryEditForm
-			country={{ ...country, image }}
+			country={country}
 			documentId={documentId}
 			ericDocumentId={ericDocumentId}
 			ericInstitutionRelations={ericInstitutionRelations}
@@ -156,7 +121,7 @@ export default async function DashboardAdministratorEditCountryPage(
 			initialSocialMediaIds={socialMediaIds}
 			initialSocialMediaItems={initialSocialMedia.items}
 			initialSocialMediaTotal={initialSocialMedia.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			initialPersonItems={initialPersonItems}
 			initialPersonTotal={initialPersonTotal}
 			personRelationRoleOptions={personRelationRoleOptions}

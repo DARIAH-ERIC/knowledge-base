@@ -1,7 +1,27 @@
+/* eslint-disable @typescript-eslint/explicit-module-boundary-types */
+
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
-import { forbidden } from "next/navigation";
 
+import { imageGridOptions } from "@/config/assets.config";
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { getPersonArticles } from "@/lib/data/article-contributors";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
+import { getPersonContributions } from "@/lib/data/contributions";
+import { getPersonSocialMedia } from "@/lib/data/person-social-media";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, sql } from "@/lib/db/sql";
@@ -29,12 +49,6 @@ export interface PersonsResult {
 	limit: number;
 	offset: number;
 	total: number;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 export async function getPersons(params: Readonly<GetPersonsParams>): Promise<PersonsResult> {
@@ -127,4 +141,97 @@ export async function getPersonsForAdmin(
 	assertAdminUser(currentUser);
 
 	return getPersons(params);
+}
+
+async function getPersonVersion(versionId: string) {
+	const person = await db.query.persons.findFirst({
+		where: { id: versionId },
+		columns: {
+			id: true,
+			email: true,
+			name: true,
+			orcid: true,
+			sortName: true,
+			imageCaption: true,
+			imageCaptionMode: true,
+		},
+		with: {
+			entityVersion: {
+				columns: { id: true },
+				with: {
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
+				},
+			},
+			image: { columns: selectedImageColumns, with: selectedImageWith },
+		},
+	});
+
+	if (person == null) {
+		return null;
+	}
+
+	return {
+		...person,
+		image: person.image != null ? toSelectedImage(person.image, imageGridOptions) : null,
+	};
+}
+
+export async function getPersonDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, {
+		entityType: "persons",
+		...params,
+	});
+
+	if (version == null) {
+		return null;
+	}
+
+	const [person, biographyContentBlocks, contributions, socialMedia, articles] = await Promise.all([
+		getPersonVersion(version.versionId),
+		getResolvedEntityContentBlocks(version.versionId, "biography"),
+		getPersonContributions(version.documentId),
+		getPersonSocialMedia(db, version.versionId),
+		getPersonArticles(version.documentId),
+	]);
+
+	if (person == null) {
+		return null;
+	}
+
+	return {
+		...version,
+		articles,
+		contributions,
+		person: { ...person, biographyContentBlocks, socialMedia },
+	};
+}
+
+/** Creates the draft to edit when the document has none yet. */
+export async function getPersonEditDataForAdmin(currentUser: Pick<User, "role">, slug: string) {
+	const version = await getEditVersionForAdmin(currentUser, { entityType: "persons", slug });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [person, biographyContentBlocks, contributions, socialMedia] = await Promise.all([
+		getPersonVersion(version.versionId),
+		getEntityContentBlocks(version.versionId, "biography"),
+		getPersonContributions(version.documentId),
+		getPersonSocialMedia(db, version.versionId),
+	]);
+
+	if (person == null) {
+		return null;
+	}
+
+	return {
+		...version,
+		contributions,
+		person: { ...person, biographyContentBlocks, socialMedia },
+	};
 }

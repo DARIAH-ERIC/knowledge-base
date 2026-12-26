@@ -1,15 +1,12 @@
-import * as schema from "@dariah-eric/database/schema";
 import type { Metadata, ResolvingMetadata } from "next";
 import { getExtracted } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { DocumentsPoliciesPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { latestChangedEntityVersionWhere } from "@/lib/data/current-entity-version";
-import { toSelectedImage } from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
-import { asc, eq, sql } from "@/lib/db/sql";
+import { getDocumentsPoliciesOverviewForAdmin } from "@/lib/data/documents-policies";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteDocumentsPoliciesPageProps extends PageProps<"/[locale]/dashboard/website/documents-policies"> {}
@@ -30,96 +27,18 @@ export async function generateMetadata(
 export default async function DashboardWebsiteDocumentsPoliciesPage(
 	_props: Readonly<DashboardWebsiteDocumentsPoliciesPageProps>,
 ): Promise<ReactNode> {
-	const [groups, documents, { items: initialAssets }, aliasRows] = await Promise.all([
-		db.query.documentPolicyGroups.findMany({
-			orderBy: { position: "asc" },
-		}),
-		db
-			.select({
-				id: schema.documentsPolicies.id,
-				title: schema.documentsPolicies.title,
-				summary: schema.documentsPolicies.summary,
-				url: schema.documentsPolicies.url,
-				linkUrl: schema.documentsPolicies.linkUrl,
-				groupId: schema.documentsPolicies.groupId,
-				position: schema.documentsPolicies.position,
-				entityId: schema.entities.id,
-				slug: schema.entities.slug,
-				hasDraft: sql<boolean>`${schema.entityStatus.type} = 'draft'`,
-				isPublished: sql<boolean>`${schema.documentLifecycle.publishedId} IS NOT NULL`,
-				document: {
-					id: schema.assets.id,
-					key: schema.assets.key,
-					label: schema.assets.label,
-					alt: schema.assets.alt,
-					caption: schema.assets.caption,
-					licenseId: schema.assets.licenseId,
-					mimeType: schema.assets.mimeType,
-					size: schema.assets.size,
-					width: schema.assets.width,
-					height: schema.assets.height,
-					focalPointX: schema.assets.focalPointX,
-					focalPointY: schema.assets.focalPointY,
-				},
-			})
-			.from(schema.documentsPolicies)
-			.innerJoin(schema.entityVersions, eq(schema.documentsPolicies.id, schema.entityVersions.id))
-			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
-			.innerJoin(schema.entities, eq(schema.entityVersions.entityId, schema.entities.id))
-			.innerJoin(
-				schema.documentLifecycle,
-				eq(schema.documentLifecycle.documentId, schema.entities.id),
-			)
-			.leftJoin(schema.assets, eq(schema.documentsPolicies.documentId, schema.assets.id))
-			.where(latestChangedEntityVersionWhere())
-			.orderBy(
-				asc(schema.documentsPolicies.position),
-				asc(schema.documentsPolicies.title),
-				asc(schema.entities.id),
-			),
-		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "documents" }),
-		db.query.documentPolicyAliases.findMany({ columns: { key: true, entityId: true } }),
-	]);
-
-	const documentsShaped = documents.map(({ slug, entityId, document, ...rest }) => {
-		return {
-			...rest,
-			document: document != null ? toSelectedImage(document, imageGridOptions) : null,
-			entityVersion: { entity: { id: entityId, slug } },
-		};
-	});
-	const groupsWithDocuments = groups.map((group) => {
-		return {
-			...group,
-			documentsPolicies: documentsShaped.filter((document) => document.groupId === group.id),
-		};
-	});
-	const ungrouped = documentsShaped.filter((document) => document.groupId == null);
-
-	/** Only published entries can be an alias target, as in the api. */
-	const aliasOptions = documentsShaped
-		.filter((document) => document.isPublished)
-		.map((document) => {
-			return { id: document.entityVersion.entity.id, title: document.title };
-		})
-		.toSorted((a, b) => a.title.localeCompare(b.title));
-
-	/** An alias whose entry is no longer published resolves to nothing, as in the api. */
-	const aliasTarget = (key: schema.DocumentPolicyAliasKey) => {
-		const entityId = aliasRows.find((row) => row.key === key)?.entityId;
-		return aliasOptions.some((option) => option.id === entityId) ? (entityId ?? null) : null;
-	};
-
-	const aliases = {
-		statutes: aliasTarget("statutes"),
-		"internal-rules-of-procedure": aliasTarget("internal-rules-of-procedure"),
-	};
+	const { user } = await assertAuthenticated();
+	const [{ aliasOptions, aliases, groups, ungrouped }, { items: initialAssets }] =
+		await Promise.all([
+			getDocumentsPoliciesOverviewForAdmin(user),
+			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "documents" }),
+		]);
 
 	return (
 		<DocumentsPoliciesPage
 			aliasOptions={aliasOptions}
 			aliases={aliases}
-			groups={groupsWithDocuments}
+			groups={groups}
 			initialAssets={initialAssets}
 			ungrouped={ungrouped}
 		/>

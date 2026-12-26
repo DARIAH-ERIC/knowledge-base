@@ -1,9 +1,11 @@
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
 import {
 	type BackgroundJobError,
 	coerceBackgroundJobError,
 } from "@/lib/admin-tasks/background-job-error";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { desc, eq } from "@/lib/db/sql";
 
@@ -22,9 +24,11 @@ export interface LatestBackgroundJob {
  * Return the most recent `background_jobs` row for each known job kind. Kinds without any rows are
  * omitted from the result.
  */
-export async function getLatestBackgroundJobs(): Promise<
-	Map<schema.BackgroundJobKind, LatestBackgroundJob>
-> {
+export async function getLatestBackgroundJobsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<Map<schema.BackgroundJobKind, LatestBackgroundJob>> {
+	assertAdminUser(currentUser);
+
 	const rows = await db
 		.selectDistinctOn([schema.backgroundJobs.kind], {
 			id: schema.backgroundJobs.id,

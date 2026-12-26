@@ -6,27 +6,12 @@ import type { ReactNode } from "react";
 import { WorkingGroupEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-edit-form";
 import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getContributionPersonOptions } from "@/lib/data/contributions";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getPersonRelationRoleOptions, getPersonRelations } from "@/lib/data/person-relations";
-import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { getSocialMediaOptions, getSocialMediaOptionsByIds } from "@/lib/data/social-media";
-import { getUnitRelationStatusOptions, getUnitRelations } from "@/lib/data/unit-relations";
-import { db } from "@/lib/db";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
+import { getSocialMediaOptions } from "@/lib/data/social-media";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorEditWorkingGroupPageProps extends PageProps<"/[locale]/dashboard/administrator/working-groups/[slug]/edit"> {}
@@ -48,126 +33,54 @@ export default async function DashboardAdministratorEditWorkingGroupPage(
 	props: Readonly<DashboardAdministratorEditWorkingGroupPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
-
-	const { slug } = await params;
-	await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(
-			tx,
-			documentId,
-			organisationalUnitsLifecycleAdapter,
-		);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
 	const [
+		data,
 		{ items: initialAssets },
 		initialRelatedEntities,
 		initialRelatedResources,
-		initialPersons,
 		initialSocialMedia,
-		workingGroup,
+		{ items: initialPersonItems, total: initialPersonTotal },
+		personRelationRoleOptions,
 	] = await Promise.all([
+		getOrganisationalUnitEditDataForAdmin(user, { slug, unitType: "working_group" }),
 		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
 		getEntityRelationOptions(),
 		getResourceRelationOptions(),
-		getContributionPersonOptions(),
 		getSocialMediaOptions(),
-		db.query.organisationalUnits.findFirst({
-			where: { id: draftVersionId },
-			columns: {
-				acronym: true,
-				email: true,
-				id: true,
-				mailingList: true,
-				name: true,
-				sshocMarketplaceActorId: true,
-				summary: true,
-			},
-			with: {
-				entityVersion: {
-					columns: { id: true },
-					with: {
-						entity: {
-							columns: {
-								id: true,
-								slug: true,
-							},
-						},
-					},
-				},
-				image: {
-					columns: selectedImageColumns,
-					with: selectedImageWith,
-				},
-			},
-		}),
+		getContributionPersonOptions(),
+		getPersonRelationRoleOptions("working_group"),
 	]);
 
-	if (workingGroup == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const [
-		{ relatedEntityIds, relatedResourceIds },
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		unit: workingGroup,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
 		relations,
-		personRelations,
-		personRelationRoleOptions,
-		descriptionContentBlocks,
-		socialMediaRows,
-	] = await Promise.all([
-		getEntityRelations(documentId),
-		getUnitRelations(documentId),
-		getPersonRelations(documentId),
-		getPersonRelationRoleOptions("working_group"),
-		getEntityContentBlocks(workingGroup.id, "description"),
-		db.query.organisationalUnitsToSocialMedia.findMany({
-			where: { organisationalUnitId: workingGroup.id },
-			orderBy: { position: "asc" },
-			columns: { socialMediaId: true },
-		}),
-	]);
+		selectedSocialMediaItems,
+		socialMediaIds,
+		unitRelationStatusOptions,
+	} = data;
 
-	const socialMediaIds = socialMediaRows.map((row) => row.socialMediaId);
-
-	const unitRelationStatusOptions = await getUnitRelationStatusOptions("working_group");
-
-	const [selectedRelatedEntities, selectedRelatedResources, selectedSocialMediaItems] =
-		await Promise.all([
-			getEntityRelationOptionsByIds(relatedEntityIds),
-			getResourceRelationOptionsByIds(relatedResourceIds),
-			getSocialMediaOptionsByIds(socialMediaIds),
-		]);
-
-	const image =
-		workingGroup.image != null ? toSelectedImage(workingGroup.image, imageGridOptions) : null;
+	const personRelations = await getPersonRelations(documentId);
 
 	return (
 		<WorkingGroupEditForm
 			documentId={documentId}
 			hasDraftChanges={hasDraftChanges}
 			initialAssets={initialAssets}
-			initialPersonItems={initialPersons.items}
-			initialPersonTotal={initialPersons.total}
+			initialPersonItems={initialPersonItems}
+			initialPersonTotal={initialPersonTotal}
 			initialRelatedEntityIds={relatedEntityIds}
 			initialRelatedEntityItems={initialRelatedEntities.items}
 			initialRelatedEntityTotal={initialRelatedEntities.total}
@@ -177,7 +90,7 @@ export default async function DashboardAdministratorEditWorkingGroupPage(
 			initialSocialMediaIds={socialMediaIds}
 			initialSocialMediaItems={initialSocialMedia.items}
 			initialSocialMediaTotal={initialSocialMedia.total}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			personRelationRoleOptions={personRelationRoleOptions}
 			personRelations={personRelations}
 			relations={relations}
@@ -185,7 +98,7 @@ export default async function DashboardAdministratorEditWorkingGroupPage(
 			selectedRelatedResources={selectedRelatedResources}
 			selectedSocialMediaItems={selectedSocialMediaItems}
 			unitRelationStatusOptions={unitRelationStatusOptions}
-			workingGroup={{ ...workingGroup, descriptionContentBlocks, image }}
+			workingGroup={workingGroup}
 		/>
 	);
 }

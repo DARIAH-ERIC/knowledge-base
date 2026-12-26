@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 import { AssetsPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/assets/_components/assets-page";
 import { imageGridOptions } from "@/config/assets.config";
 import { dashboardPageSize } from "@/config/pagination.config";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { type AssetPrefix, assetPrefixes } from "@/lib/data/assets";
-import { getAssetsForDashboard } from "@/lib/data/cached/assets";
+import { getAssetsForAdmin } from "@/lib/data/cached/assets";
 import { getLicenseOptions } from "@/lib/data/licenses";
 import type { IntlLocale } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
@@ -54,14 +55,18 @@ export default async function DashboardWebsiteAssetsPage(
 	props: Readonly<DashboardWebsiteAssetsPageProps>,
 ): Promise<ReactNode> {
 	const { params, searchParams } = props;
-	const [{ locale }, rawSearchParams] = await Promise.all([params, searchParams]);
+	const [{ locale }, rawSearchParams, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
+	]);
 	const { page, q } = getListSearchParams(rawSearchParams);
 	const rawPrefix = getSearchParam(rawSearchParams, "prefix") ?? "";
 	const prefix = assetPrefixes.includes(rawPrefix as AssetPrefix)
 		? (rawPrefix as AssetPrefix)
 		: undefined;
 	const [assets, licenses] = await Promise.all([
-		getAssetsForDashboard({
+		getAssetsForAdmin(user, {
 			imageUrlOptions: imageGridOptions,
 			limit: pageSize,
 			offset: (page - 1) * pageSize,

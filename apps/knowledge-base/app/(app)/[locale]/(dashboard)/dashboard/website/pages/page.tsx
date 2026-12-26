@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { PagesPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/pages/_components/pages-page";
 import { dashboardPageSize } from "@/config/pagination.config";
-import { getPages } from "@/lib/data/cached/pages";
+import { assertAuthenticated } from "@/lib/auth/session";
+import { getPagesForAdmin } from "@/lib/data/cached/pages";
 import type { IntlLocale } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
 import { createMetadata } from "@/lib/server/create-metadata";
@@ -63,14 +64,24 @@ export default async function DashboardWebsitePagesPage(
 	props: Readonly<DashboardWebsitePagesPageProps>,
 ): Promise<ReactNode> {
 	const { params, searchParams } = props;
-	const [{ locale }, rawSearchParams] = await Promise.all([params, searchParams]);
+	const [{ locale }, rawSearchParams, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
+	]);
 	const { page, q } = getListSearchParams(rawSearchParams);
 	const { dir, sort } = getListSortSearchParams(rawSearchParams, {
 		defaultDir: "desc",
 		defaultSort,
 		validSorts,
 	});
-	const pages = await getPages({ limit: pageSize, offset: (page - 1) * pageSize, q, sort, dir });
+	const pages = await getPagesForAdmin(user, {
+		limit: pageSize,
+		offset: (page - 1) * pageSize,
+		q,
+		sort,
+		dir,
+	});
 	const totalPages = Math.max(Math.ceil(pages.total / pageSize), 1);
 
 	if (page > totalPages) {

@@ -1,7 +1,7 @@
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
-import { forbidden } from "next/navigation";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import {
 	type EricReverseRelationSourceType,
 	ericReverseRelationSourceTypes,
@@ -31,12 +31,6 @@ export interface EricForAdmin {
 	name: string;
 	hasDraft: boolean;
 	isPublished: boolean;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 /** Resolve the singleton ERIC document and its lifecycle state for the admin list/landing. */

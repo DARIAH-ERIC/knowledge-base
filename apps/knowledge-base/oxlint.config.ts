@@ -31,6 +31,54 @@ const config = defineConfig({
 	},
 	overrides: [
 		{
+			/** Route handlers must not accept sessions which have not passed two-factor. */
+			files: ["app/api/**"],
+			rules: {
+				"no-restricted-imports": [
+					"error",
+					{
+						paths: [
+							{
+								name: "@/lib/auth/session",
+								importNames: ["getCurrentSession"],
+								message: "Use `getApiSession`, which also requires two-factor.",
+							},
+						],
+						patterns: [{ group: ["./*", "../*"] }],
+					},
+				],
+			},
+		},
+		{
+			/**
+			 * Admin pages read through the gated `...ForAdmin` loaders in `lib/data`, which check the
+			 * user's role. A query in the page itself would only be protected by the layout, and layouts
+			 * are a fallback, not a permission gate.
+			 */
+			files: [
+				"app/(app)/[[]locale]/(dashboard)/dashboard/administrator/**/page.tsx",
+				"app/(app)/[[]locale]/(dashboard)/dashboard/website/**/page.tsx",
+			],
+			rules: {
+				"no-restricted-imports": [
+					"error",
+					{
+						paths: [
+							{
+								name: "@/lib/db",
+								message: "Query in a gated `...ForAdmin` loader in `lib/data` instead.",
+							},
+							{
+								name: "@dariah-eric/database/client",
+								message: "Query in a gated `...ForAdmin` loader in `lib/data` instead.",
+							},
+						],
+						patterns: [{ group: ["./*", "../*"] }],
+					},
+				],
+			},
+		},
+		{
 			/**
 			 * Dashboard images are imgproxy/S3 urls rendered at known sizes (previews, detail headers,
 			 * the focal-point editor's overlay), where `next/image` adds nothing.

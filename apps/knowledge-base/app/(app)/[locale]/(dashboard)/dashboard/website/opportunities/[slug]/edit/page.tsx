@@ -1,4 +1,3 @@
-import { db } from "@dariah-eric/database/client";
 import type { Metadata, ResolvingMetadata } from "next";
 import { getExtracted } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -6,22 +5,13 @@ import type { ReactNode } from "react";
 
 import { OpportunityEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/opportunities/_components/opportunity-edit";
 import { imageGridOptions } from "@/config/assets.config";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { opportunitiesLifecycleAdapter } from "@/lib/data/opportunities.lifecycle-adapter";
 import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
+	getOpportunityEditDataForAdmin,
+	getOpportunitySourcesForAdmin,
+} from "@/lib/data/opportunities";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteEditOpportunityPageProps extends PageProps<"/[locale]/dashboard/website/opportunities/[slug]/edit"> {}
@@ -43,106 +33,32 @@ export default async function DashboardWebsiteEditOpportunityPage(
 	props: Readonly<DashboardWebsiteEditOpportunityPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
-	const { slug } = await params;
+	const [data, { items: initialAssets }, initialRelatedEntities, initialRelatedResources, sources] =
+		await Promise.all([
+			getOpportunityEditDataForAdmin(user, slug),
+			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
+			getEntityRelationOptions(),
+			getResourceRelationOptions(),
+			getOpportunitySourcesForAdmin(user),
+		]);
 
-	const anyVersion = await db.query.opportunities.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(tx, documentId, opportunitiesLifecycleAdapter);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
-
-	const opportunity = await db.query.opportunities.findFirst({
-		where: { id: draftVersionId },
-		columns: {
-			id: true,
-			imageCaption: true,
-			imageCaptionMode: true,
-			showTableOfContents: true,
-			duration: true,
-			sourceId: true,
-			title: true,
-			summary: true,
-			website: true,
-		},
-		with: {
-			entityVersion: {
-				columns: { id: true },
-				with: {
-					entity: {
-						columns: {
-							id: true,
-							slug: true,
-						},
-					},
-					status: {
-						columns: {
-							id: true,
-							type: true,
-						},
-					},
-				},
-			},
-			source: {
-				columns: {
-					id: true,
-					source: true,
-				},
-			},
-			image: {
-				columns: selectedImageColumns,
-				with: selectedImageWith,
-			},
-		},
-	});
-
-	if (opportunity == null) {
-		notFound();
-	}
-
-	const image =
-		opportunity.image != null ? toSelectedImage(opportunity.image, imageGridOptions) : null;
-
-	const [
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		opportunity,
 		contentBlocks,
-		sources,
-		{ items: initialAssets },
-		initialRelatedEntities,
-		initialRelatedResources,
-	] = await Promise.all([
-		getEntityContentBlocks(opportunity.id, "content"),
-		db.query.opportunitySources.findMany({
-			orderBy: { source: "asc" },
-			columns: { id: true, source: true },
-		}),
-		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
-		getEntityRelationOptions(),
-		getResourceRelationOptions(),
-	]);
-
-	const { relatedEntityIds, relatedResourceIds } = await getEntityRelations(documentId);
-
-	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
-		getEntityRelationOptionsByIds(relatedEntityIds),
-		getResourceRelationOptionsByIds(relatedResourceIds),
-	]);
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	} = data;
 
 	return (
 		<OpportunityEditForm
@@ -156,8 +72,8 @@ export default async function DashboardWebsiteEditOpportunityPage(
 			initialRelatedResourceIds={relatedResourceIds}
 			initialRelatedResourceItems={initialRelatedResources.items}
 			initialRelatedResourceTotal={initialRelatedResources.total}
-			isPublished={publishedId != null}
-			opportunity={{ ...opportunity, image }}
+			isPublished={isPublished}
+			opportunity={opportunity}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
 			sources={sources}

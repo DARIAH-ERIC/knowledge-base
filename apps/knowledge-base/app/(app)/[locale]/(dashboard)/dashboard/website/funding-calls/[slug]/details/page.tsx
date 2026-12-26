@@ -6,20 +6,8 @@ import type { ReactNode } from "react";
 import { FundingCallDetails } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_components/funding-call-details";
 import { discardFundingCallDraftAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_lib/discard-funding-call-draft.action";
 import { publishFundingCallAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/funding-calls/_lib/publish-funding-call.action";
-import { imageGridOptions } from "@/config/assets.config";
-import { getResolvedEntityContentBlocks } from "@/lib/content-blocks-service";
-import { getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import {
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { assertAuthenticated } from "@/lib/auth/session";
+import { getFundingCallDetailsForAdmin } from "@/lib/data/funding-calls";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteFundingCallsDetailsPageProps extends PageProps<"/[locale]/dashboard/website/funding-calls/[slug]/details"> {}
@@ -40,116 +28,38 @@ export async function generateMetadata(
 export default async function DashboardWebsiteFundingCallsDetailsPage(
 	props: Readonly<DashboardWebsiteFundingCallsDetailsPageProps>,
 ): Promise<ReactNode> {
-	const { params, searchParams: searchParamsPromise } = props;
-
-	const { slug } = await params;
-
-	const anyVersion = await db.query.fundingCalls.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const doc = { id: anyVersion.entityVersion.entity.id };
-
-	const { draftId, publishedId, hasDraftChanges } = await db.transaction(async (tx) =>
-		getDocumentLifecycleState(tx, doc.id),
-	);
-
-	/**
-	 * The version selector and "with draft changes" UX only kick in when the draft actually diverges
-	 * from the published version. Right after publish, a draft row still exists as a clone of the new
-	 * published version but has no real changes — we treat that as published-only.
-	 */
-	const showVersionSelector = hasDraftChanges && publishedId != null && draftId != null;
-
-	const { version } = await searchParamsPromise;
-	let selectedVersion: "draft" | "published";
-	let versionId: string | null;
-
-	if (showVersionSelector) {
-		selectedVersion = version === "published" ? "published" : "draft";
-		versionId = selectedVersion === "published" ? publishedId : draftId;
-	} else if (publishedId != null) {
-		selectedVersion = "published";
-		versionId = publishedId;
-	} else {
-		selectedVersion = "draft";
-		versionId = draftId;
-	}
-
-	if (versionId == null) {
-		notFound();
-	}
-
-	const fundingCall = await db.query.fundingCalls.findFirst({
-		where: { id: versionId },
-		columns: {
-			imageCaption: true,
-			imageCaptionMode: true,
-			showTableOfContents: true,
-			id: true,
-			duration: true,
-			title: true,
-			summary: true,
-		},
-		with: {
-			entityVersion: {
-				columns: { id: true },
-				with: {
-					entity: {
-						columns: {
-							id: true,
-							slug: true,
-						},
-					},
-					status: {
-						columns: {
-							id: true,
-							type: true,
-						},
-					},
-				},
-			},
-			image: {
-				columns: selectedImageColumns,
-				with: selectedImageWith,
-			},
-		},
-	});
-
-	if (fundingCall == null) {
-		notFound();
-	}
-
-	const image = toSelectedImage(fundingCall.image, imageGridOptions);
-
-	const contentBlocks = await getResolvedEntityContentBlocks(fundingCall.id, "content");
-
-	const { relatedEntityIds, relatedResourceIds } = await getEntityRelations(doc.id);
-
-	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
-		getEntityRelationOptionsByIds(relatedEntityIds),
-		getResourceRelationOptionsByIds(relatedResourceIds),
+	const { params, searchParams } = props;
+	const [{ slug }, { version }, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
 	]);
+
+	const data = await getFundingCallDetailsForAdmin(user, { slug, version });
+
+	if (data == null) {
+		notFound();
+	}
+
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		selectedVersion,
+		fundingCall,
+		contentBlocks,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	} = data;
 
 	return (
 		<FundingCallDetails
 			contentBlocks={contentBlocks}
 			discardDraftAction={discardFundingCallDraftAction}
-			documentId={doc.id}
-			fundingCall={{ ...fundingCall, image }}
+			documentId={documentId}
+			fundingCall={fundingCall}
 			hasDraft={hasDraftChanges}
-			isPublished={publishedId != null}
+			isPublished={isPublished}
 			publishAction={publishFundingCallAction}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
