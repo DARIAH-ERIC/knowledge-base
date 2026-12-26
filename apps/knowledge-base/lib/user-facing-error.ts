@@ -3,6 +3,7 @@ export type UserFacingErrorKind =
 	| "admin-account-change-not-allowed"
 	| "admin-account-deletion-not-allowed"
 	| "document-linked-to-user"
+	| "embed-block-incomplete"
 	| "frozen-report-role-conflict"
 	| "image-block-without-asset"
 	| "invitation-email-not-sent"

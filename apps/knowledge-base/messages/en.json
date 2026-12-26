@@ -1772,6 +1772,7 @@
   "Ni9MxS": "An entity with this slug already exists.",
   "K5nLfZ": "Both records are listed in the same report with different roles. Make the roles in that report match, then merge.",
   "WtzfWm": "A record with these values already exists.",
+  "Jfqrmj": "An embed block has no URL or title. Fill in both, or remove the block.",
   "p94UAR": "An image block has no image from the media library. Pick an image for it, or remove the block.",
   "bK-L0p": "The invitation email could not be sent. Please try again.",
   "hxkVK5": "This user has already accepted their invitation.",

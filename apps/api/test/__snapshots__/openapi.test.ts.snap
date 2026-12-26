@@ -1042,6 +1042,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -1050,6 +1063,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -2224,6 +2238,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -2232,6 +2259,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -3631,6 +3659,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -3639,6 +3680,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -5170,6 +5212,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -5178,6 +5233,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -6496,6 +6552,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -6504,6 +6573,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -8615,6 +8685,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -8623,6 +8706,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -10443,6 +10527,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -10451,6 +10548,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -11784,6 +11882,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -11792,6 +11903,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -13545,6 +13657,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -13553,6 +13678,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -14684,6 +14810,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -14692,6 +14831,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -15971,6 +16111,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -15979,6 +16132,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -17115,6 +17269,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -17123,6 +17290,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -18534,6 +18702,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -18542,6 +18723,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -20409,6 +20591,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -20417,6 +20612,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
@@ -21787,6 +21983,19 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                         },
                       ],
                     },
+                    "selectedIds": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "type": {
                       "const": "data",
                     },
@@ -21795,6 +22004,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
                     "type",
                     "dataType",
                     "limit",
+                    "selectedIds",
                   ],
                   "type": "object",
                 },
