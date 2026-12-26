@@ -32,7 +32,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const endCountryRoleAction = createMutationAction({
 	schema: EndCountryRoleActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "relation_end", subjectType: "contributions" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/persons",

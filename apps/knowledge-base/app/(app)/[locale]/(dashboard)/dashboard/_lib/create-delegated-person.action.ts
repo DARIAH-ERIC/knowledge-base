@@ -22,7 +22,7 @@ const CreateDelegatedPersonActionInputSchema = v.object({
  */
 export const createDelegatedPersonAction = createMutationAction({
 	schema: CreateDelegatedPersonActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "create", subjectType: "persons" },
 	revalidate: "/[locale]/dashboard",
 	async preCheck({ input, ctx }) {

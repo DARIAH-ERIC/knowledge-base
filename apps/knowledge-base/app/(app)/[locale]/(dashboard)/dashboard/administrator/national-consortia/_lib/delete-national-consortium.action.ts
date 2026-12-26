@@ -19,7 +19,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const deleteNationalConsortiumAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "national_consortia" },
 	revalidate: "/[locale]/dashboard/administrator/national-consortia",
 

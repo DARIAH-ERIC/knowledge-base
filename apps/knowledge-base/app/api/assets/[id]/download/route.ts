@@ -4,7 +4,7 @@ import { getContentDispositionHeader } from "@dariah-eric/storage/download";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { getApiSession } from "@/lib/auth/session";
-import { getAssetForDownload } from "@/lib/data/assets";
+import { getAssetDownloadForAdmin } from "@/lib/data/assets";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
 import { storage as s3 } from "@/lib/storage";
 
@@ -27,13 +27,9 @@ export async function GET(
 		return new NextResponse(null, { status: 401 });
 	}
 
-	if (user.role !== "admin") {
-		return new NextResponse(null, { status: 403 });
-	}
-
 	const { id } = await context.params;
 
-	const asset = await getAssetForDownload(id);
+	const asset = await getAssetDownloadForAdmin(user, id);
 
 	if (asset == null) {
 		return new NextResponse(null, { status: 404 });

@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { getApiSession } from "@/lib/auth/session";
 import { relationOptionsPageSize } from "@/lib/constants/relations";
-import { getMaintenanceEntityOptions } from "@/lib/data/maintenance-entity-options";
+import { getMaintenanceEntityOptionsForAdmin } from "@/lib/data/maintenance-entity-options";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
 
 /**
@@ -21,10 +21,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 		return new NextResponse(null, { status: 401 });
 	}
 
-	if (user.role !== "admin") {
-		return new NextResponse(null, { status: 403 });
-	}
-
 	const { searchParams } = request.nextUrl;
 	const limit = Math.min(
 		Math.max(Number(searchParams.get("limit") ?? relationOptionsPageSize), 1),
@@ -33,7 +29,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 	const offset = Math.max(Number(searchParams.get("offset") ?? 0), 0);
 	const q = searchParams.get("q") ?? undefined;
 
-	const result = await getMaintenanceEntityOptions({ limit, offset, q });
+	const result = await getMaintenanceEntityOptionsForAdmin(user, { limit, offset, q });
 
 	return NextResponse.json(result);
 }

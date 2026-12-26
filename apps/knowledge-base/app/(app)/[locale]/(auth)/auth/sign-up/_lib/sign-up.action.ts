@@ -16,62 +16,65 @@ import { createServerAction } from "@/lib/server/create-server-action";
 
 const signUpIpBucket = auth.signUpIpBucket;
 
-export const signUpAction = createServerAction(async function signUpAction(state, formData) {
-	const locale = await getLocale();
-	const t = await getExtracted();
+export const signUpAction = createServerAction(
+	{ access: "public" },
+	async function signUpAction(state, formData) {
+		const locale = await getLocale();
+		const t = await getExtracted();
 
-	if (env.AUTH_SIGN_UP !== "enabled") {
-		return createActionStateError({ message: t("Sign up is disabled.") });
-	}
+		if (env.AUTH_SIGN_UP !== "enabled") {
+			return createActionStateError({ message: t("Sign up is disabled.") });
+		}
 
-	if (!(await globalPostRequestRateLimit())) {
-		return createActionStateError({ message: t("Too many requests.") });
-	}
+		if (!(await globalPostRequestRateLimit())) {
+			return createActionStateError({ message: t("Too many requests.") });
+		}
 
-	const ip = (await headers()).get("x-forwarded-for");
-	if (ip != null && !signUpIpBucket.check(ip, 1)) {
-		return createActionStateError({ message: t("Too many requests.") });
-	}
+		const ip = (await headers()).get("x-forwarded-for");
+		if (ip != null && !signUpIpBucket.check(ip, 1)) {
+			return createActionStateError({ message: t("Too many requests.") });
+		}
 
-	const result = await v.safeParseAsync(SignUpActionInputSchema, getFormDataValues(formData), {
-		lang: getIntlLanguage(locale),
-	});
-
-	if (!result.success) {
-		const errors = v.flatten<typeof SignUpActionInputSchema>(result.issues);
-
-		return createActionStateError({
-			message: errors.root ?? t("Invalid or missing fields."),
-			validationErrors: errors.nested,
+		const result = await v.safeParseAsync(SignUpActionInputSchema, getFormDataValues(formData), {
+			lang: getIntlLanguage(locale),
 		});
-	}
 
-	const { email, password, name } = result.output;
+		if (!result.success) {
+			const errors = v.flatten<typeof SignUpActionInputSchema>(result.issues);
 
-	const isEmailAvailable = await auth.isEmailAvailable(email);
-	if (!isEmailAvailable) {
-		return createActionStateError({ message: t("Email is already used.") });
-	}
+			return createActionStateError({
+				message: errors.root ?? t("Invalid or missing fields."),
+				validationErrors: errors.nested,
+			});
+		}
 
-	const isStrongPassword = await auth.verifyPasswordStrength(password);
-	if (!isStrongPassword) {
-		return createActionStateError({ message: t("Weak password.") });
-	}
+		const { email, password, name } = result.output;
 
-	if (ip != null && !signUpIpBucket.consume(ip, 1)) {
-		return createActionStateError({ message: t("Too many requests.") });
-	}
+		const isEmailAvailable = await auth.isEmailAvailable(email);
+		if (!isEmailAvailable) {
+			return createActionStateError({ message: t("Email is already used.") });
+		}
 
-	const user = await auth.createUser(email, name, password);
-	const emailVerificationRequest = await auth.createEmailVerificationRequest(user.id, user.email);
-	await auth.sendVerificationEmail(emailVerificationRequest.email, emailVerificationRequest.code);
-	await auth.setEmailVerificationRequestCookie(
-		emailVerificationRequest.token,
-		emailVerificationRequest.expiresAt,
-	);
+		const isStrongPassword = await auth.verifyPasswordStrength(password);
+		if (!isStrongPassword) {
+			return createActionStateError({ message: t("Weak password.") });
+		}
 
-	const session = await auth.createSession(user.id);
-	await auth.setSessionCookie(session.token, session.expiresAt);
+		if (ip != null && !signUpIpBucket.consume(ip, 1)) {
+			return createActionStateError({ message: t("Too many requests.") });
+		}
 
-	redirect({ href: "/auth/two-factor/setup", locale });
-});
+		const user = await auth.createUser(email, name, password);
+		const emailVerificationRequest = await auth.createEmailVerificationRequest(user.id, user.email);
+		await auth.sendVerificationEmail(emailVerificationRequest.email, emailVerificationRequest.code);
+		await auth.setEmailVerificationRequestCookie(
+			emailVerificationRequest.token,
+			emailVerificationRequest.expiresAt,
+		);
+
+		const session = await auth.createSession(user.id);
+		await auth.setSessionCookie(session.token, session.expiresAt);
+
+		redirect({ href: "/auth/two-factor/setup", locale });
+	},
+);

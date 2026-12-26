@@ -12,7 +12,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const updateServiceAction = createMutationAction({
 	schema: UpdateServiceActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "internal_services" },
 	revalidate: "/[locale]/dashboard/administrator/internal-services",
 	redirect: ({ result }) =>

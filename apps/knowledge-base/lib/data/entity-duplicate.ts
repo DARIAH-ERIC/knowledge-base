@@ -1,6 +1,8 @@
 import { assert } from "@acdh-oeaw/lib";
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import {
 	cloneVersionContent,
 	createDraftDocumentWithSlug,
@@ -86,8 +88,8 @@ function relationPayload<T extends object>(row: T): RelationPayload<T> {
  * to whatever the source is related to, and related _from_ whatever points at the source.
  *
  * Rows where the source sits on both endpoints are skipped — a degenerate self-relation has no
- * sensible copy (clone→source and source→clone are both wrong), and `mergeEntities` treats it as
- * degenerate too.
+ * sensible copy (clone→source and source→clone are both wrong), and `mergeEntitiesForAdmin` treats
+ * it as degenerate too.
  */
 async function copyEntitiesToEntities(
 	tx: Transaction,
@@ -378,11 +380,14 @@ async function copyServicesToOrganisationalUnits(
  * Runs inside the caller's transaction. Nothing needs re-indexing afterwards: a draft-only document
  * has no website presence to sync.
  */
-export async function duplicateEntity(
+export async function duplicateEntityForAdmin(
+	currentUser: Pick<User, "role">,
 	tx: Transaction,
 	sourceId: string,
 	rawSlug?: string,
 ): Promise<DuplicateEntityResult> {
+	assertAdminUser(currentUser);
+
 	const source = await loadDuplicableEntity(tx, sourceId);
 
 	const { draftId, publishedId } = await getDocumentVersions(tx, sourceId);

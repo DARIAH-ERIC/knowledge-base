@@ -1,5 +1,4 @@
-import { log } from "@acdh-oeaw/lib";
-import type { User } from "@dariah-eric/auth";
+import { assert, log } from "@acdh-oeaw/lib";
 import {
 	type ActionState,
 	type ValidationErrors,
@@ -10,21 +9,12 @@ import { getExtracted } from "next-intl/server";
 import { headers } from "next/headers";
 import { unstable_rethrow as rethrow } from "next/navigation";
 
-import { assertAdmin, assertAuthenticated, assertNotImpersonating } from "@/lib/auth/session";
+import {
+	type ActionAccess,
+	type ActionCaller,
+	assertActionAccess,
+} from "@/lib/server/action-access";
 import { getUserFacingErrorMessage } from "@/lib/server/get-user-facing-error-message";
-
-export interface ServerActionContext {
-	/**
-	 * The effective user -- whom the action is performed _as_, which is the impersonated user while
-	 * impersonating. Non-null when the wrapper was configured with `requireAdmin`, `requireAuth` or
-	 * `requireNoImpersonation`; null otherwise. Handlers that opted into auth can dereference without
-	 * a check.
-	 */
-	user: User | null;
-	/** The account that actually authenticated; differs from `user` only while impersonating. */
-	realUser: User | null;
-	isImpersonating: boolean;
-}
 
 export type ServerAction<TData = unknown, TValidationErrors extends object = ValidationErrors> = (
 	state: ActionState<TData, TValidationErrors>,
@@ -37,20 +27,11 @@ export type ServerActionHandler<
 > = (
 	state: ActionState<TData, TValidationErrors>,
 	formData: FormData,
-	ctx: ServerActionContext,
+	ctx: ActionCaller,
 ) => Promise<ActionState<TData, TValidationErrors>>;
 
 export interface CreateServerActionOptions {
-	/** Asserts that the caller is an admin; redirects to /dashboard otherwise. */
-	requireAdmin?: boolean;
-	/** Asserts that the caller has a valid authenticated session. Implied by requireAdmin. */
-	requireAuth?: boolean;
-	/**
-	 * Refuses the action while impersonating. For anything that mutates the credential behind the
-	 * session, which must never be applied to the impersonated user's account. Implies
-	 * `requireAuth`.
-	 */
-	requireNoImpersonation?: boolean;
+	access: ActionAccess;
 	/**
 	 * The action deletes a record, so a foreign-key violation means other records still refer to it
 	 * rather than that a related record has gone missing.
@@ -77,25 +58,11 @@ async function shouldInjectFailure(): Promise<boolean> {
 export function createServerAction<
 	TData = unknown,
 	TValidationErrors extends object = ValidationErrors,
->(handler: ServerActionHandler<TData, TValidationErrors>): ServerAction<TData, TValidationErrors>;
-export function createServerAction<
-	TData = unknown,
-	TValidationErrors extends object = ValidationErrors,
 >(
 	options: CreateServerActionOptions,
 	handler: ServerActionHandler<TData, TValidationErrors>,
-): ServerAction<TData, TValidationErrors>;
-export function createServerAction<
-	TData = unknown,
-	TValidationErrors extends object = ValidationErrors,
->(
-	optionsOrHandler: CreateServerActionOptions | ServerActionHandler<TData, TValidationErrors>,
-	maybeHandler?: ServerActionHandler<TData, TValidationErrors>,
 ): ServerAction<TData, TValidationErrors> {
-	const options: CreateServerActionOptions =
-		typeof optionsOrHandler === "function" ? {} : optionsOrHandler;
-	const handler: ServerActionHandler<TData, TValidationErrors> =
-		typeof optionsOrHandler === "function" ? optionsOrHandler : maybeHandler!;
+	assert(options.access, "Server actions must declare their `access`.");
 
 	return async (state: ActionState<TData, TValidationErrors>, formData: FormData) => {
 		const t = await getExtracted();
@@ -109,26 +76,9 @@ export function createServerAction<
 				return createActionStateError<TValidationErrors>({ message: t("Too many requests.") });
 			}
 
-			let user: User | null = null;
-			let realUser: User | null = null;
-			let isImpersonating = false;
-			if (options.requireNoImpersonation === true) {
-				const session = await assertNotImpersonating();
-				user = session.user;
-				realUser = session.realUser;
-			} else if (options.requireAdmin === true) {
-				const session = await assertAdmin();
-				user = session.user;
-				realUser = session.realUser;
-				isImpersonating = session.isImpersonating;
-			} else if (options.requireAuth === true) {
-				const session = await assertAuthenticated();
-				user = session.user;
-				realUser = session.realUser;
-				isImpersonating = session.isImpersonating;
-			}
+			const caller = await assertActionAccess(options.access);
 
-			return await handler(state, formData, { user, realUser, isImpersonating });
+			return await handler(state, formData, caller);
 		} catch (error) {
 			rethrow(error);
 

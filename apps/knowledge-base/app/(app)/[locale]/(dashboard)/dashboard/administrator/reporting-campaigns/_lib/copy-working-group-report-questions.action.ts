@@ -18,7 +18,7 @@ const InputSchema = v.object({ campaignId: v.pipe(v.string(), v.uuid()) });
  */
 export const copyWorkingGroupReportQuestionsAction = createMutationAction({
 	schema: InputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 

@@ -9,7 +9,7 @@ import { documentsPoliciesLifecycleAdapter } from "@/lib/data/documents-policies
 import {
 	type EntityLifecycleAdapter,
 	createDraftDocument,
-	publishVersion,
+	publishVersionForAdmin,
 	subtypePayload,
 } from "@/lib/data/entity-lifecycle";
 import { eventsLifecycleAdapter } from "@/lib/data/events.lifecycle-adapter";
@@ -559,14 +559,24 @@ describe("lifecycle adapter version copy round-trip", () => {
 				const writtenChildren = await testCase.seedChildren?.(tx, versionId, refs);
 
 				// First publish: no published version yet → cloneSubtype.
-				const publishedId = await publishVersion(tx, documentId, testCase.adapter);
+				const publishedId = await publishVersionForAdmin(
+					{ role: "admin" },
+					tx,
+					documentId,
+					testCase.adapter,
+				);
 				expect(await testCase.read(tx, publishedId)).toEqual(written);
 				if (testCase.readChildren != null) {
 					expect(await testCase.readChildren(tx, publishedId)).toEqual(writtenChildren);
 				}
 
 				// Republish: published version already exists → replaceSubtype (or wipeSubtype+cloneSubtype).
-				const republishedId = await publishVersion(tx, documentId, testCase.adapter);
+				const republishedId = await publishVersionForAdmin(
+					{ role: "admin" },
+					tx,
+					documentId,
+					testCase.adapter,
+				);
 				expect(republishedId).toBe(publishedId);
 				expect(await testCase.read(tx, republishedId)).toEqual(written);
 				if (testCase.readChildren != null) {

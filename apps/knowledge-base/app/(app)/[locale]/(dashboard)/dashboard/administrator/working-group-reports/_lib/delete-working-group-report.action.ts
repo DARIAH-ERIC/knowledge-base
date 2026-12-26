@@ -7,7 +7,7 @@ import { and, eq } from "@/lib/db/sql";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const deleteWorkingGroupReportAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "working_group_reports" },
 	revalidate: "/[locale]/dashboard/administrator/working-group-reports",
 

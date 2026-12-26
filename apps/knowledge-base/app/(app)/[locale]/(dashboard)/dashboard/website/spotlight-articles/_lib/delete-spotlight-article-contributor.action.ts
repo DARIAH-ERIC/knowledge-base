@@ -7,7 +7,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const deleteSpotlightArticleContributorAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "spotlight_articles" },
 	revalidate: "/[locale]/dashboard/website/spotlight-articles",
 

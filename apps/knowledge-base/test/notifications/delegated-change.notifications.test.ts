@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	createDraftDocument,
 	ensureDraftVersion,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 } from "@/lib/data/entity-lifecycle";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
@@ -53,7 +53,12 @@ describe("changes awaiting review", () => {
 	it("notifies only the first save after an entry was published", async () => {
 		await withTransaction(async (tx) => {
 			const institution = await seedInstitution(tx);
-			await publishVersion(tx, institution, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				institution,
+				organisationalUnitsLifecycleAdapter,
+			);
 
 			// Opening an edit page clones a draft; it has no changes yet, so the next save starts some.
 			const draftId = await ensureDraftVersion(

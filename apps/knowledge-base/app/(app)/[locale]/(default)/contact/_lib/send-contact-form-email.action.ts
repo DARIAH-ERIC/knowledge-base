@@ -17,7 +17,7 @@ import { createServerAction } from "@/lib/server/create-server-action";
 export const sendContactFormEmailAction = createServerAction<
 	unknown,
 	GetValidationErrors<typeof SendContactFormInputSchema>
->(async function sendContactFormEmailAction(state, formData) {
+>({ access: "public" }, async function sendContactFormEmailAction(state, formData) {
 	const locale = await getLocale();
 	const t = await getExtracted();
 

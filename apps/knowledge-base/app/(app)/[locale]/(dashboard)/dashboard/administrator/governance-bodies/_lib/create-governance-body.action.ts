@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 
 import { CreateGovernanceBodyActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/_lib/create-governance-body.schema";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { replaceEntityVersionFieldContentBlocks } from "@/lib/data/entity-version-fields";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { filterToPublishedDocumentIds } from "@/lib/data/relations";
@@ -17,13 +17,13 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createGovernanceBodyAction = createMutationAction({
 	schema: CreateGovernanceBodyActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "governance_bodies" },
 	revalidate: "/[locale]/dashboard/administrator/governance-bodies",
 	redirect: ({ result }) =>
 		`/dashboard/administrator/governance-bodies/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const entityType = await tx.query.entityTypes.findFirst({
 			where: { type: "organisational_units" },
 			columns: { id: true },
@@ -91,7 +91,7 @@ export const createGovernanceBodyAction = createMutationAction({
 		);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

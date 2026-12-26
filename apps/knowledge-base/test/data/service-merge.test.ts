@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 import { describe, expect, it } from "vitest";
 
-import { mergeServices } from "@/lib/data/service-merge";
+import { mergeServicesForAdmin } from "@/lib/data/service-merge";
 import type { Transaction } from "@/lib/db";
 import { eq, max } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
@@ -97,12 +97,12 @@ async function getServiceRoles(tx: Tx): Promise<{ owner: string; provider: strin
 	return { owner, provider };
 }
 
-describe("mergeServices", () => {
+describe("mergeServicesForAdmin", () => {
 	it("rejects merging a service into itself and leaves it intact", async () => {
 		await withTransaction(async (tx) => {
 			const id = await seedService(tx);
 
-			await expect(mergeServices(tx, id, id)).rejects.toThrow(
+			await expect(mergeServicesForAdmin({ role: "admin" }, tx, id, id)).rejects.toThrow(
 				"Cannot merge a service into itself.",
 			);
 
@@ -126,7 +126,7 @@ describe("mergeServices", () => {
 				{ serviceId: source, organisationalUnitDocumentId: unitSourceOnly, roleId: provider },
 			]);
 
-			await mergeServices(tx, source, target);
+			await mergeServicesForAdmin({ role: "admin" }, tx, source, target);
 
 			const rows = await tx
 				.select({
@@ -164,7 +164,7 @@ describe("mergeServices", () => {
 			]);
 
 			// This table has no unique key, so a plain update would list the shared account twice.
-			await mergeServices(tx, source, target);
+			await mergeServicesForAdmin({ role: "admin" }, tx, source, target);
 
 			const rows = await tx
 				.select({ socialMediaId: schema.servicesToSocialMedia.socialMediaId })
@@ -190,7 +190,7 @@ describe("mergeServices", () => {
 				{ countryReportId: reportSourceOnly, serviceId: source },
 			]);
 
-			await mergeServices(tx, source, target);
+			await mergeServicesForAdmin({ role: "admin" }, tx, source, target);
 
 			const rows = await tx
 				.select({ countryReportId: schema.countryReportServices.countryReportId })
@@ -217,7 +217,9 @@ describe("mergeServices", () => {
 				{ countryReportId: report, serviceId: target, kpi: "visits", value: 20 },
 			]);
 
-			await expect(mergeServices(tx, source, target)).rejects.toThrow("service-kpi-conflict");
+			await expect(mergeServicesForAdmin({ role: "admin" }, tx, source, target)).rejects.toThrow(
+				"service-kpi-conflict",
+			);
 
 			expect(await tx.query.services.findFirst({ where: { id: source } })).toBeDefined();
 		});
@@ -234,7 +236,7 @@ describe("mergeServices", () => {
 				{ countryReportId: report, serviceId: target, kpi: "downloads", value: 20 },
 			]);
 
-			await mergeServices(tx, source, target);
+			await mergeServicesForAdmin({ role: "admin" }, tx, source, target);
 
 			// The categories do not collide, so the source's value must survive on the target rather
 			// than be dropped as a duplicate of "some row this report already had".

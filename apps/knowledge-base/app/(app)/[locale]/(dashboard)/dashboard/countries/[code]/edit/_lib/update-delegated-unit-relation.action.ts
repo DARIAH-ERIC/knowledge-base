@@ -25,7 +25,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  * one, so a delegated caller can neither edit a relation outside their scope nor move one into it.
  */
 export const updateDelegatedUnitRelationAction = createServerAction(
-	{ requireAuth: true },
+	{ access: "signed-in" },
 	async function updateDelegatedUnitRelationAction(state, formData, { user, realUser }) {
 		const locale = await getLocale();
 		const t = await getExtracted();

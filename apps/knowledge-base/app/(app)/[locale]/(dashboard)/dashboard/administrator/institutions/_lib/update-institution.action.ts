@@ -7,7 +7,7 @@ import { UpdateInstitutionActionInputSchema } from "@/app/(app)/[locale]/(dashbo
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -25,7 +25,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateInstitutionAction = createMutationAction({
 	schema: UpdateInstitutionActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "institutions" },
 	revalidate: "/[locale]/dashboard/administrator/institutions",
 	redirect: ({ result }) =>
@@ -38,7 +38,7 @@ export const updateInstitutionAction = createMutationAction({
 		});
 	},
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -92,7 +92,7 @@ export const updateInstitutionAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

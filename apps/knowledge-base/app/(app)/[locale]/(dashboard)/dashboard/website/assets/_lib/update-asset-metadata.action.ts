@@ -9,7 +9,7 @@ import { dispatchWebhook, getAssetCacheTags } from "@/lib/webhook/dispatch-webho
 
 export const updateAssetMetadataAction = createMutationAction({
 	schema: UpdateAssetMetadataInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "assets" },
 	revalidate: "/[locale]/dashboard/website/assets",
 

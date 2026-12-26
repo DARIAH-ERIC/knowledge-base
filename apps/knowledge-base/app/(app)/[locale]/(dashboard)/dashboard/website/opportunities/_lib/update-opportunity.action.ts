@@ -7,7 +7,7 @@ import { UpdateOpportunityActionInputSchema } from "@/app/(app)/[locale]/(dashbo
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -27,12 +27,12 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateOpportunityAction = createMutationAction({
 	schema: UpdateOpportunityActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "opportunities" },
 	revalidate: "/[locale]/dashboard/website/opportunities",
 	redirect: ({ result }) => `/dashboard/website/opportunities/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -85,7 +85,7 @@ export const updateOpportunityAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, opportunitiesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, opportunitiesLifecycleAdapter);
 		}
 
 		return {

@@ -7,7 +7,7 @@ import { UpdateEricActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/da
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 } from "@/lib/data/entity-lifecycle";
 import { replaceEntityVersionFieldContentBlocks } from "@/lib/data/entity-version-fields";
@@ -23,7 +23,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateEricAction = createMutationAction({
 	schema: UpdateEricActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "eric" },
 	revalidate: "/[locale]/dashboard/administrator/eric",
 	redirect: ({ result }) => `/dashboard/administrator/eric/${getResultSlug(result)}/details`,
@@ -35,7 +35,7 @@ export const updateEricAction = createMutationAction({
 		});
 	},
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -83,7 +83,7 @@ export const updateEricAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

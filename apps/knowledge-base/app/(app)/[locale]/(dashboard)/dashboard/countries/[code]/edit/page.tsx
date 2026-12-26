@@ -81,7 +81,7 @@ export default async function CountryEditPage(
 		}),
 		getPersonRelations(country.documentId),
 		getPersonRelationRoleOptions("country"),
-		getContributionPersonOptions({ includeDrafts: true }),
+		getContributionPersonOptions({ includeDraftsFor: user }),
 		getDariahEricDocumentId(),
 		getEricInstitutionsForCountry(country.documentId),
 		getReverseUnitRelationStatusOptions("eric", "institution"),

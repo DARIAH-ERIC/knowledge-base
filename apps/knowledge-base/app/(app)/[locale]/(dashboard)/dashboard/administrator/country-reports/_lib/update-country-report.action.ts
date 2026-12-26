@@ -8,7 +8,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const updateCountryReportAction = createMutationAction({
 	schema: UpdateCountryReportActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "country_reports" },
 	revalidate: "/[locale]/dashboard/administrator/country-reports",
 	redirect: "/dashboard/administrator/country-reports",

@@ -21,7 +21,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 /** Uses createServerAction because the success response carries typed data. */
 export const createContributionAction = createServerAction(
-	{ requireAuth: true },
+	{ access: "signed-in" },
 	async function createContributionAction(state, formData, { user, realUser }) {
 		const locale = await getLocale();
 		const t = await getExtracted();

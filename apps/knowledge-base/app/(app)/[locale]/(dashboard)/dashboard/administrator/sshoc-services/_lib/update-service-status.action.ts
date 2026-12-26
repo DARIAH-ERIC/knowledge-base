@@ -18,7 +18,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
  */
 export const updateServiceStatusAction = createMutationAction({
 	schema: UpdateServiceStatusActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "sshoc_services" },
 	revalidate: "/[locale]/dashboard/administrator/sshoc-services",
 

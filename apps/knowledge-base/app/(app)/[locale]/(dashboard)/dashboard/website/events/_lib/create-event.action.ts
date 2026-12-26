@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 
 import { CreateEventActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/events/_lib/create-event.schema";
 import { normalizeEventDuration } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/events/_lib/event-duration";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { insertContentBlockTree } from "@/lib/data/entity-version-fields";
 import { eventsLifecycleAdapter } from "@/lib/data/events.lifecycle-adapter";
 import { filterToPublishedDocumentIds } from "@/lib/data/relations";
@@ -17,12 +17,12 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createEventAction = createMutationAction({
 	schema: CreateEventActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "events" },
 	revalidate: "/[locale]/dashboard/website/events",
 	redirect: ({ result }) => `/dashboard/website/events/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const type = await tx.query.entityTypes.findFirst({
 			where: { type: "events" },
 			columns: { id: true },
@@ -88,7 +88,7 @@ export const createEventAction = createMutationAction({
 		await insertContentBlockTree(tx, contentField.id, input.contentBlocks);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, eventsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, eventsLifecycleAdapter);
 		}
 
 		return {

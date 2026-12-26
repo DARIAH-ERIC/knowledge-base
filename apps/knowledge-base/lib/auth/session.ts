@@ -64,7 +64,7 @@ export async function getApiSession(): Promise<SessionValidationResult> {
  * impersonating, the effective user is someone else, so the mutation would land on their account.
  *
  * Layouts do not protect server actions, so route-level use of this must be paired with the
- * `requireNoImpersonation` option on the action factories.
+ * `own-account` access of the action factories.
  */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export async function assertNotImpersonating() {

@@ -1,3 +1,4 @@
+import type { User } from "@dariah-eric/auth";
 import {
 	type CleanRichTextResult,
 	type RichTextCleanupBlock,
@@ -6,6 +7,7 @@ import {
 	findRichTextNeedingCleanup,
 } from "@dariah-eric/database/richtext-cleanup-service";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 
 export type { CleanRichTextResult, RichTextCleanupBlock, RichTextCleanupResult };
@@ -14,7 +16,11 @@ export type { CleanRichTextResult, RichTextCleanupBlock, RichTextCleanupResult }
  * Dry run: lists rich-text content blocks (and accordion items) that normalisation would tidy, so
  * an administrator can review them before rewriting. See {@link findRichTextNeedingCleanup}.
  */
-export async function getRichTextNeedingCleanup(): Promise<RichTextCleanupResult> {
+export async function getRichTextNeedingCleanupForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<RichTextCleanupResult> {
+	assertAdminUser(currentUser);
+
 	return findRichTextNeedingCleanup(db);
 }
 
@@ -23,9 +29,11 @@ export async function getRichTextNeedingCleanup(): Promise<RichTextCleanupResult
  * implementation (the same one the `@dariah-eric/maintenance` cli uses) so normalisation and audit
  * behaviour never diverge.
  */
-export async function cleanRichText(
+export async function cleanRichTextForAdmin(
+	currentUser: Pick<User, "id" | "role">,
 	ids: Array<string>,
-	actorUserId: string | null,
 ): Promise<CleanRichTextResult> {
-	return cleanRichTextShared(db, ids, { actorUserId });
+	assertAdminUser(currentUser);
+
+	return cleanRichTextShared(db, ids, { actorUserId: currentUser.id });
 }

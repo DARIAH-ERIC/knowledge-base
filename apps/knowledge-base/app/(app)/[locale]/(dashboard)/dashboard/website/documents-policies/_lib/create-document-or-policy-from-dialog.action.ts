@@ -7,7 +7,7 @@ import { CreateDocumentOrPolicyFromDialogActionInputSchema } from "@/app/(app)/[
 import { resolveDocumentOrPolicyTarget } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_lib/resolve-document-or-policy-target";
 import { getNextDocumentPolicyPosition } from "@/lib/data/documents-policies-order";
 import { documentsPoliciesLifecycleAdapter } from "@/lib/data/documents-policies.lifecycle-adapter";
-import { createDraftDocumentFromTitle, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentFromTitle, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { ensureEntityVersionField } from "@/lib/data/entity-version-fields";
 import { shouldSaveAndPublish } from "@/lib/form-intent";
 import { syncWebsiteDocumentForEntity } from "@/lib/search/website-index";
@@ -19,11 +19,11 @@ export const createDocumentOrPolicyFromDialogAction = createMutationAction<
 	{ documentId: string; published: boolean }
 >({
 	schema: CreateDocumentOrPolicyFromDialogActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "documents_policies" },
 	revalidate: "/[locale]/dashboard/website/documents-policies",
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const type = await tx.query.entityTypes.findFirst({
 			where: { type: "documents_policies" },
 			columns: { id: true },
@@ -50,7 +50,7 @@ export const createDocumentOrPolicyFromDialogAction = createMutationAction<
 
 		const published = shouldSaveAndPublish(formData);
 		if (published) {
-			await publishVersion(tx, documentId, documentsPoliciesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, documentsPoliciesLifecycleAdapter);
 		}
 
 		return {

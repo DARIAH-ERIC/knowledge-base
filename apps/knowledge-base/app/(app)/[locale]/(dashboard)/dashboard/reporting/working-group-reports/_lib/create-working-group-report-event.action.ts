@@ -10,7 +10,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const createWorkingGroupReportEventAction = createMutationAction({
 	schema: CreateWorkingGroupReportEventActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "create", subjectType: "working_group_reports" },
 	revalidate: workingGroupReportRevalidatePaths,
 

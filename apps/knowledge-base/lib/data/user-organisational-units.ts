@@ -196,3 +196,17 @@ async function getUserOrganisationalUnitScopesUncached(
 }
 
 export const getUserOrganisationalUnitScopes = cache(getUserOrganisationalUnitScopesUncached);
+
+/**
+ * Whether the user may be offered drafts in pickers: admins, and users who manage organisational
+ * units, so that they can relate a person or unit they just created.
+ */
+export async function canSeeDraftOptions(user: User): Promise<boolean> {
+	if (user.role === "admin") {
+		return true;
+	}
+
+	const { countries, workingGroups } = await getUserOrganisationalUnitScopes(user);
+
+	return countries.length > 0 || workingGroups.length > 0;
+}

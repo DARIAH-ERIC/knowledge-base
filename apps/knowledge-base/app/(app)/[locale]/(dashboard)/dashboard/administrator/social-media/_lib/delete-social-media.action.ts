@@ -8,7 +8,7 @@ import { eq } from "@/lib/db/sql";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const deleteSocialMediaAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "social_media" },
 	revalidate: "/[locale]/dashboard/administrator/social-media",
 

@@ -7,7 +7,7 @@ import { UpdateSpotlightArticleActionInputSchema } from "@/app/(app)/[locale]/(d
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -27,13 +27,13 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateSpotlightArticleAction = createMutationAction({
 	schema: UpdateSpotlightArticleActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "spotlight_articles" },
 	revalidate: "/[locale]/dashboard/website/spotlight-articles",
 	redirect: ({ result }) =>
 		`/dashboard/website/spotlight-articles/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -80,7 +80,7 @@ export const updateSpotlightArticleAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, spotlightArticlesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, spotlightArticlesLifecycleAdapter);
 		}
 
 		return {

@@ -9,7 +9,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const upsertCampaignServiceSizesAction = createMutationAction({
 	schema: UpsertCampaignServiceSizesActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 

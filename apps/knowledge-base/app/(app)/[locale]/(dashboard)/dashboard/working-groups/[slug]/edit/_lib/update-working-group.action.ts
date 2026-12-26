@@ -14,7 +14,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const updateDelegatedWorkingGroupAction = createMutationAction({
 	schema: UpdateWorkingGroupActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "working_groups" },
 	revalidate: "/[locale]/dashboard/working-groups",
 	async preCheck({ input, ctx }) {

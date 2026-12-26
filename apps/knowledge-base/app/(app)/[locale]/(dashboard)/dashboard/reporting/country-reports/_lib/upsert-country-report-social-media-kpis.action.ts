@@ -31,7 +31,7 @@ const UpsertCountryReportSocialMediaKpisSchema = v.object({
  */
 export const upsertCountryReportSocialMediaKpisAction = createMutationAction({
 	schema: UpsertCountryReportSocialMediaKpisSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 

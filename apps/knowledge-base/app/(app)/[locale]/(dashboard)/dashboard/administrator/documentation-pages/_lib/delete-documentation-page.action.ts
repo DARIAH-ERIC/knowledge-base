@@ -10,7 +10,7 @@ import { eq, inArray, or } from "@/lib/db/sql";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const deleteDocumentationPageAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "documentation_pages" },
 	revalidate: "/[locale]/dashboard/administrator/documentation-pages",
 

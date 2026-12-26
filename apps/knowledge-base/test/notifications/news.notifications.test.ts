@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { discardNewsItemDraftAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/news/_lib/discard-news-item-draft.action";
 import { publishNewsItemAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/news/_lib/publish-news-item.action";
-import { createDraftDocument, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocument, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { newsLifecycleAdapter } from "@/lib/data/news.lifecycle-adapter";
 import { db } from "@/lib/db";
 import { eq } from "@/lib/db/sql";
@@ -44,7 +44,7 @@ vi.mock("@dariah-eric/next-lib/rate-limiter", () => {
 });
 
 vi.mock("@/lib/auth/session", () => {
-	return { assertAdmin: vi.fn().mockResolvedValue({ user: null }) };
+	return { assertAdmin: vi.fn().mockResolvedValue({ user: { role: "admin" } }) };
 });
 
 vi.mock("@/lib/navigation/navigation", () => {
@@ -148,7 +148,7 @@ describe("news action notifications", () => {
 		const { documentId } = await seedCommittedDraftNews();
 
 		await db.transaction(async (tx) => {
-			await publishVersion(tx, documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 		});
 
 		try {

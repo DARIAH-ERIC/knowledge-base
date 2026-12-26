@@ -1,5 +1,5 @@
+import type { User } from "@dariah-eric/auth";
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
-
 import * as schema from "@dariah-eric/database/schema";
 
 import { imageAssetWidth } from "@/config/assets.config";
@@ -7,6 +7,7 @@ import {
 	latestEditableEntityVersionWhere,
 	publishedEntityVersionWhere,
 } from "@/lib/data/current-entity-version";
+import { canSeeDraftOptions } from "@/lib/data/user-organisational-units";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, eq, exists, inArray, sql } from "@/lib/db/sql";
@@ -39,11 +40,12 @@ interface GetOrganisationalUnitOptionsParams {
 	 */
 	locatedInCountryDocumentId?: string;
 	/**
-	 * When true, also offer draft (or draft-only) units, one row per document. Delegated dashboards
-	 * opt in so a coordinator can relate a unit they just created (still a draft). Pickers that build
-	 * relations to a _target_ document must leave this off — see `latestEditableEntityVersionWhere`.
+	 * Also offer draft (or draft-only) units, one row per document, if this user may see them.
+	 * Delegated dashboards opt in so a coordinator can relate a unit they just created (still a
+	 * draft). Pickers that build relations to a _target_ document must leave this off — see
+	 * `latestEditableEntityVersionWhere`.
 	 */
-	includeDrafts?: boolean;
+	includeDraftsFor?: User;
 }
 
 export async function getOrganisationalUnitOptions(
@@ -56,7 +58,7 @@ export async function getOrganisationalUnitOptions(
 		q,
 		unitType,
 		locatedInCountryDocumentId,
-		includeDrafts = false,
+		includeDraftsFor,
 	} = params;
 	const query = q?.trim();
 	// Match the acronym as well as the name: units are commonly known by their acronym only ("ACDH",
@@ -97,6 +99,7 @@ export async function getOrganisationalUnitOptions(
 						),
 				)
 			: undefined;
+	const includeDrafts = includeDraftsFor != null && (await canSeeDraftOptions(includeDraftsFor));
 	const lifecycleWhere = includeDrafts
 		? latestEditableEntityVersionWhere()
 		: publishedEntityVersionWhere();

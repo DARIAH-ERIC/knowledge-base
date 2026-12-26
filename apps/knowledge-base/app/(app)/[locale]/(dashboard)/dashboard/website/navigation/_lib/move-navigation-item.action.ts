@@ -8,7 +8,7 @@ import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const moveNavigationItemAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "navigation" },
 	revalidate: "/[locale]/dashboard/website/navigation",
 

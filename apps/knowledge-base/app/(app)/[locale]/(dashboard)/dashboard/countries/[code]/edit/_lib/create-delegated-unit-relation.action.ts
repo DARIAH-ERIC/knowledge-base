@@ -25,7 +25,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  * client-supplied scope.
  */
 export const createDelegatedUnitRelationAction = createServerAction(
-	{ requireAuth: true },
+	{ access: "signed-in" },
 	async function createDelegatedUnitRelationAction(state, formData, { user, realUser }) {
 		const locale = await getLocale();
 		const t = await getExtracted();

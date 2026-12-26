@@ -21,7 +21,7 @@ const InputSchema = v.object({ id: v.pipe(v.string(), v.uuid()) });
 
 export const launchReportingCampaignAction = createMutationAction({
 	schema: InputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "launch", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 	redirect: ({ input }) => `/dashboard/administrator/reporting-campaigns/${input.id}/edit/settings`,

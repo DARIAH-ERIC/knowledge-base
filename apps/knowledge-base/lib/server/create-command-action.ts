@@ -1,4 +1,4 @@
-import { log } from "@acdh-oeaw/lib";
+import { assert, log } from "@acdh-oeaw/lib";
 import type { User } from "@dariah-eric/auth";
 import {
 	type ActionState,
@@ -14,11 +14,11 @@ import { unstable_rethrow as rethrow } from "next/navigation";
 import { after } from "next/server";
 
 import { type AuditLogAction, recordAuditEvent } from "@/lib/audit/audit-log";
-import { assertAdmin, assertAuthenticated, assertNotImpersonating } from "@/lib/auth/session";
 import { resolveAuditSubjectLabel } from "@/lib/data/audit-log";
 import { type Transaction, db } from "@/lib/db";
 import type { IntlLocale } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
+import { type ActionAccess, assertActionAccess } from "@/lib/server/action-access";
 import type { MutationResult } from "@/lib/server/create-mutation-action";
 import { getUserFacingErrorMessage } from "@/lib/server/get-user-facing-error-message";
 
@@ -31,33 +31,49 @@ export interface CommandContext {
 	locale: IntlLocale;
 }
 
-export interface CreateCommandActionOptions<
+export interface AuthenticatedCommandContext extends CommandContext {
+	user: User;
+	realUser: User;
+}
+
+interface BaseCreateCommandActionOptions<
 	TArgs extends ReadonlyArray<unknown>,
 	TResult extends MutationResult,
+	TContext extends CommandContext,
 > {
-	requireAdmin?: boolean;
-	requireAuth?: boolean;
-	/**
-	 * Refuses the action while impersonating. For anything that mutates the credential behind the
-	 * session, which must never be applied to the impersonated user's account. Implies
-	 * `requireAuth`.
-	 */
-	requireNoImpersonation?: boolean;
+	access: ActionAccess;
 	audit: {
 		action: AuditLogAction;
 		subjectType: string;
 	};
 	/** Runs inside a db transaction. The audit row is written in the same transaction. */
-	mutate: (tx: Transaction, args: TArgs, ctx: CommandContext) => Promise<TResult>;
+	mutate: (tx: Transaction, args: TArgs, ctx: TContext) => Promise<TResult>;
 	/** Fire-and-forget work after the transaction commits. */
-	postCommit?: (params: {
-		result: TResult;
-		args: TArgs;
-		ctx: CommandContext;
-	}) => Promise<void> | void;
+	postCommit?: (params: { result: TResult; args: TArgs; ctx: TContext }) => Promise<void> | void;
 	revalidate?: string | ReadonlyArray<string>;
-	redirect?: string | ((params: { result: TResult; args: TArgs; ctx: CommandContext }) => string);
+	redirect?: string | ((params: { result: TResult; args: TArgs; ctx: TContext }) => string);
 }
+
+export interface CreatePublicCommandActionOptions<
+	TArgs extends ReadonlyArray<unknown>,
+	TResult extends MutationResult,
+> extends BaseCreateCommandActionOptions<TArgs, TResult, CommandContext> {
+	access: "public";
+}
+
+export interface CreateAuthenticatedCommandActionOptions<
+	TArgs extends ReadonlyArray<unknown>,
+	TResult extends MutationResult,
+> extends BaseCreateCommandActionOptions<TArgs, TResult, AuthenticatedCommandContext> {
+	access: Exclude<ActionAccess, "public">;
+}
+
+export type CreateCommandActionOptions<
+	TArgs extends ReadonlyArray<unknown>,
+	TResult extends MutationResult,
+> =
+	| CreateAuthenticatedCommandActionOptions<TArgs, TResult>
+	| CreatePublicCommandActionOptions<TArgs, TResult>;
 
 async function shouldInjectFailure(): Promise<boolean> {
 	// oxlint-disable-next-line node/no-process-env
@@ -84,6 +100,8 @@ export function createCommandAction<
 >(
 	opts: CreateCommandActionOptions<TArgs, TResult>,
 ): (...args: TArgs) => Promise<ActionState<unknown, TValidationErrors>> {
+	assert(opts.access, "Server actions must declare their `access`.");
+
 	return async (...args: TArgs) => {
 		const t = await getExtracted();
 
@@ -96,27 +114,11 @@ export function createCommandAction<
 				return createActionStateError<TValidationErrors>({ message: t("Too many requests.") });
 			}
 
-			let user: User | null = null;
-			let realUser: User | null = null;
-			let isImpersonating = false;
-			if (opts.requireNoImpersonation === true) {
-				const session = await assertNotImpersonating();
-				user = session.user;
-				realUser = session.realUser;
-			} else if (opts.requireAdmin === true) {
-				const session = await assertAdmin();
-				user = session.user;
-				realUser = session.realUser;
-				isImpersonating = session.isImpersonating;
-			} else if (opts.requireAuth === true) {
-				const session = await assertAuthenticated();
-				user = session.user;
-				realUser = session.realUser;
-				isImpersonating = session.isImpersonating;
-			}
+			const { user, realUser, isImpersonating } = await assertActionAccess(opts.access);
 
 			const locale = await getLocale();
-			const ctx: CommandContext = { user, realUser, isImpersonating, locale };
+			const ctx = { user, realUser, isImpersonating, locale } as AuthenticatedCommandContext &
+				CommandContext;
 
 			const result = await db.transaction(async (tx) => {
 				const r = await opts.mutate(tx, args, ctx);

@@ -35,7 +35,7 @@ const UpsertReportScreenCommentActionInputSchema = v.object({
 
 export const upsertReportScreenCommentAction = createMutationAction({
 	schema: UpsertReportScreenCommentActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "report_screen_comment" },
 	revalidate: "/[locale]/dashboard/reporting",
 

@@ -6,7 +6,7 @@ import { getExtracted } from "next-intl/server";
 
 import { CreatePartnerInstitutionActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/create-partner-institution.schema";
 import { recordAuditEvent } from "@/lib/audit/audit-log";
-import { createDraftDocumentFromTitle, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentFromTitle, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import {
 	getExistingUnitRelations,
@@ -33,7 +33,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const createPartnerInstitutionAction = createMutationAction({
 	schema: CreatePartnerInstitutionActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "institutions" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/institutions",
@@ -89,7 +89,12 @@ export const createPartnerInstitutionAction = createMutationAction({
 			didCreateInstitution = true;
 
 			if (shouldSaveAndPublish(formData)) {
-				await publishVersion(tx, created.documentId, organisationalUnitsLifecycleAdapter);
+				await publishVersionForAdmin(
+					user,
+					tx,
+					created.documentId,
+					organisationalUnitsLifecycleAdapter,
+				);
 			}
 		}
 

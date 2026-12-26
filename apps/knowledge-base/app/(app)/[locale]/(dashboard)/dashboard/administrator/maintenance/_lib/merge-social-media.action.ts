@@ -1,7 +1,7 @@
 "use server";
 
 import type { MergeSummary } from "@/lib/data/merge-summary";
-import { mergeSocialMedia } from "@/lib/data/social-media-merge";
+import { mergeSocialMediaForAdmin } from "@/lib/data/social-media-merge";
 import { isSocialMediaLinkedToPublishedEric } from "@/lib/data/social-media-relations";
 import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
@@ -16,13 +16,17 @@ interface MergeSocialMediaActionResult {
 }
 
 export const mergeSocialMediaAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "social_media" },
 	revalidate: "/[locale]/dashboard/administrator/maintenance",
 
-	async mutate(tx, [sourceId, targetId]: [string, string]): Promise<MergeSocialMediaActionResult> {
+	async mutate(
+		tx,
+		[sourceId, targetId]: [string, string],
+		{ user },
+	): Promise<MergeSocialMediaActionResult> {
 		const affectsSiteMetadata = await isSocialMediaLinkedToPublishedEric(tx, [sourceId]);
-		const result = await mergeSocialMedia(tx, sourceId, targetId);
+		const result = await mergeSocialMediaForAdmin(user, tx, sourceId, targetId);
 
 		return {
 			subjectId: sourceId,

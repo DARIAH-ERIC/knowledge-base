@@ -23,7 +23,7 @@ export const submitCountryReportAction = createMutationAction<
 	{ href: string; name: string | null; year: number | null }
 >({
 	schema: InputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 	redirect: ({ result }) => {

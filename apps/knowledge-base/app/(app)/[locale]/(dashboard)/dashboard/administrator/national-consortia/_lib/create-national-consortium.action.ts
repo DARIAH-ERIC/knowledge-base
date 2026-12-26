@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 
 import { CreateNationalConsortiumActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_lib/create-national-consortium.schema";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { replaceEntityVersionFieldContentBlocks } from "@/lib/data/entity-version-fields";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { filterToPublishedDocumentIds } from "@/lib/data/relations";
@@ -18,7 +18,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createNationalConsortiumAction = createMutationAction({
 	schema: CreateNationalConsortiumActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "national_consortia" },
 	revalidate: "/[locale]/dashboard/administrator/national-consortia",
 	redirect: ({ result }) =>
@@ -30,7 +30,7 @@ export const createNationalConsortiumAction = createMutationAction({
 		});
 	},
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const entityType = await tx.query.entityTypes.findFirst({
 			where: { type: "organisational_units" },
 			columns: { id: true },
@@ -99,7 +99,7 @@ export const createNationalConsortiumAction = createMutationAction({
 		);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

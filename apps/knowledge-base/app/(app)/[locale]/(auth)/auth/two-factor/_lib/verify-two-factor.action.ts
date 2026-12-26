@@ -16,6 +16,7 @@ import { createServerAction } from "@/lib/server/create-server-action";
 const totpBucket = auth.totpBucket;
 
 export const verifyTwoFactorAction = createServerAction(
+	{ access: "public" },
 	async function verifyTwoFactorAction(state, formData) {
 		const locale = await getLocale();
 		const t = await getExtracted();

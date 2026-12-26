@@ -33,7 +33,7 @@ async function getSuccessMessage(section: ReportExternalResourceSnapshotSection)
 
 export const refreshCountryReportExternalResourceSnapshotAction = createMutationAction({
 	schema: RefreshCountryReportExternalResourceSnapshotActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 

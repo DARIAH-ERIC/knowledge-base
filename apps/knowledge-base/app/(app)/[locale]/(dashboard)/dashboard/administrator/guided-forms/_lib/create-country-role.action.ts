@@ -6,7 +6,7 @@ import { getExtracted } from "next-intl/server";
 
 import { CreateCountryRoleActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/create-country-role.schema";
 import { recordAuditEvent } from "@/lib/audit/audit-log";
-import { createDraftDocumentFromTitle, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentFromTitle, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { personsLifecycleAdapter } from "@/lib/data/persons.lifecycle-adapter";
 import {
 	getExistingPersonRelations,
@@ -36,7 +36,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const createCountryRoleAction = createMutationAction({
 	schema: CreateCountryRoleActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "persons" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/persons",
@@ -72,7 +72,7 @@ export const createCountryRoleAction = createMutationAction({
 			didCreatePerson = true;
 
 			if (shouldSaveAndPublish(formData)) {
-				await publishVersion(tx, created.documentId, personsLifecycleAdapter);
+				await publishVersionForAdmin(user, tx, created.documentId, personsLifecycleAdapter);
 			}
 		}
 

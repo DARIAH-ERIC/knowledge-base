@@ -4,7 +4,7 @@ import type { WizardPreflight } from "@/app/(app)/[locale]/(dashboard)/dashboard
 import { assertAdmin } from "@/lib/auth/session";
 import {
 	type PartnerInstitutionPreflightInput,
-	getPartnerInstitutionPreflight,
+	getPartnerInstitutionPreflightForAdmin,
 } from "@/lib/data/wizard-preflight";
 
 /**
@@ -15,7 +15,7 @@ import {
 export async function partnerInstitutionPreflightAction(
 	input: PartnerInstitutionPreflightInput,
 ): Promise<WizardPreflight> {
-	await assertAdmin();
+	const { user } = await assertAdmin();
 
-	return getPartnerInstitutionPreflight(input);
+	return getPartnerInstitutionPreflightForAdmin(user, input);
 }

@@ -9,7 +9,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { UserFacingError } from "@/lib/user-facing-error";
 
 export const deleteServiceAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "internal_services" },
 	revalidate: "/[locale]/dashboard/administrator/internal-services",
 

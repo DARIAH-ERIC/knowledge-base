@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { describe, expect, it } from "vitest";
 
 import { createPublishedDocument } from "@/lib/data/entity-lifecycle";
-import { mergeEntities } from "@/lib/data/entity-merge";
+import { mergeEntitiesForAdmin } from "@/lib/data/entity-merge";
 import type { Transaction } from "@/lib/db";
 import { eq, sql } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
@@ -60,7 +60,7 @@ async function countProjectUnits(tx: Tx, projectDocumentId: string): Promise<num
 		.then((r) => r[0]?.n ?? 0);
 }
 
-describe("mergeEntities", () => {
+describe("mergeEntitiesForAdmin", () => {
 	it("re-points project→unit relations onto the target, deduping collisions, and deletes the source", async () => {
 		await withTransaction(async (tx) => {
 			const typeId = await getProjectTypeId(tx);
@@ -78,7 +78,7 @@ describe("mergeEntities", () => {
 				{ projectDocumentId: target.documentId, unitDocumentId: unitA, roleId },
 			]);
 
-			await mergeEntities(tx, source.documentId, target.documentId);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source.documentId, target.documentId);
 
 			// Source document is fully gone.
 			expect(
@@ -121,7 +121,7 @@ describe("mergeEntities", () => {
 
 			const targetBefore = await countProjectUnits(tx, target.documentId);
 
-			await mergeEntities(tx, source.documentId, target.documentId);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source.documentId, target.documentId);
 
 			expect(await countProjectUnits(tx, target.documentId)).toBe(targetBefore);
 			expect(
@@ -145,7 +145,7 @@ describe("mergeEntities", () => {
 				{ entityId: targetId, relatedEntityId: otherId, position: 0 }, // collides with (target, other)
 			]);
 
-			await mergeEntities(tx, sourceId, targetId);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, sourceId, targetId);
 
 			const rows = await tx
 				.select({
@@ -184,7 +184,7 @@ describe("mergeEntities", () => {
 				chairRole: "is_chair_of",
 			});
 
-			const result = await mergeEntities(tx, source, target);
+			const result = await mergeEntitiesForAdmin({ role: "admin" }, tx, source, target);
 
 			expect(await tx.query.entities.findFirst({ where: { id: source } })).toBeUndefined();
 			// The chair now points at the target's relation; the report still lists the person.
@@ -218,7 +218,7 @@ describe("mergeEntities", () => {
 				{ workingGroupReportId, personToOrgUnitId: targetRelationId, chairRole: "is_chair_of" },
 			]);
 
-			await mergeEntities(tx, source, target);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source, target);
 
 			// Re-pointing the source's row would list the target relation twice (and trip the unique key),
 			// so it collapses into the row the report already had.
@@ -245,7 +245,7 @@ describe("mergeEntities", () => {
 				},
 			]);
 
-			await expect(mergeEntities(tx, source, target)).rejects.toThrow(
+			await expect(mergeEntitiesForAdmin({ role: "admin" }, tx, source, target)).rejects.toThrow(
 				"frozen-report-role-conflict",
 			);
 
@@ -284,7 +284,7 @@ describe("mergeEntities", () => {
 				},
 			]);
 
-			await expect(mergeEntities(tx, source, target)).rejects.toThrow(
+			await expect(mergeEntitiesForAdmin({ role: "admin" }, tx, source, target)).rejects.toThrow(
 				"frozen-report-role-conflict",
 			);
 

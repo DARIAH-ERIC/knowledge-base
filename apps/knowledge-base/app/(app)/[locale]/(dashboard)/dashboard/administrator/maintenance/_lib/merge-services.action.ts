@@ -1,7 +1,7 @@
 "use server";
 
 import type { MergeSummary } from "@/lib/data/merge-summary";
-import { mergeServices } from "@/lib/data/service-merge";
+import { mergeServicesForAdmin } from "@/lib/data/service-merge";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 interface MergeServicesActionResult {
@@ -13,7 +13,7 @@ interface MergeServicesActionResult {
 }
 
 export const mergeServicesAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "internal_services" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/maintenance",
@@ -21,8 +21,12 @@ export const mergeServicesAction = createCommandAction({
 		"/[locale]/dashboard/administrator/sshoc-services",
 	],
 
-	async mutate(tx, [sourceId, targetId]: [string, string]): Promise<MergeServicesActionResult> {
-		const result = await mergeServices(tx, sourceId, targetId);
+	async mutate(
+		tx,
+		[sourceId, targetId]: [string, string],
+		{ user },
+	): Promise<MergeServicesActionResult> {
+		const result = await mergeServicesForAdmin(user, tx, sourceId, targetId);
 
 		return {
 			subjectId: sourceId,

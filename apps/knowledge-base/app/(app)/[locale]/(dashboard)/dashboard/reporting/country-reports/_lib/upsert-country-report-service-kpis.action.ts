@@ -56,7 +56,7 @@ function toResourceIntensiveCandidates(memberships: Array<ServiceMembership>) {
  */
 export const upsertCountryReportServiceKpisAction = createMutationAction({
 	schema: UpsertCountryReportServiceKpisSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 

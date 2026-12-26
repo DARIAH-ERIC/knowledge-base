@@ -14,7 +14,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 /** Replaces a report's stored chair snapshot with the currently active chair relations. */
 export const refreshWorkingGroupReportChairsAction = createMutationAction({
 	schema: RefreshWorkingGroupReportChairsActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "working_group_reports" },
 	revalidate: workingGroupReportRevalidatePaths,
 

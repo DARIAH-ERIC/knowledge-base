@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { getApiSession } from "@/lib/auth/session";
-import { getServiceOptions } from "@/lib/data/services";
+import { getServiceOptionsForAdmin } from "@/lib/data/services";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
 
 /**
@@ -21,16 +21,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 		return new NextResponse(null, { status: 401 });
 	}
 
-	if (user.role !== "admin") {
-		return new NextResponse(null, { status: 403 });
-	}
-
 	const { searchParams } = request.nextUrl;
 	const limit = Math.min(Math.max(Number(searchParams.get("limit") ?? 20), 1), 100);
 	const offset = Math.max(Number(searchParams.get("offset") ?? 0), 0);
 	const q = searchParams.get("q") ?? undefined;
 
-	const result = await getServiceOptions({ limit, offset, q });
+	const result = await getServiceOptionsForAdmin(user, { limit, offset, q });
 
 	return NextResponse.json(result);
 }

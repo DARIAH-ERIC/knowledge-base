@@ -7,6 +7,7 @@ import {
 	latestEditableEntityVersionWhere,
 	publishedEntityVersionWhere,
 } from "@/lib/data/current-entity-version";
+import { canSeeDraftOptions } from "@/lib/data/user-organisational-units";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { alias, and, count, desc, eq, inArray, sql } from "@/lib/db/sql";
@@ -341,13 +342,14 @@ interface GetContributionOptionsParams {
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export async function getContributionPersonOptions(
-	params: GetContributionOptionsParams & { includeDrafts?: boolean } = {},
+	params: GetContributionOptionsParams & { includeDraftsFor?: User } = {},
 ) {
-	const { limit = contributionOptionsPageSize, offset = 0, q, includeDrafts = false } = params;
+	const { limit = contributionOptionsPageSize, offset = 0, q, includeDraftsFor } = params;
 	const query = q?.trim();
 	const searchWhere = matchesAllTerms(query, schema.persons.name, schema.persons.sortName);
 	// Pickers normally offer published persons only. Delegated dashboards opt in to draft-or-published so
 	// a coordinator can relate a person they just created (still a draft) — one row per document.
+	const includeDrafts = includeDraftsFor != null && (await canSeeDraftOptions(includeDraftsFor));
 	const lifecycleWhere = includeDrafts
 		? latestEditableEntityVersionWhere()
 		: publishedEntityVersionWhere();
@@ -359,7 +361,7 @@ export async function getContributionPersonOptions(
 				id: schema.entityVersions.entityId,
 				name: schema.persons.name,
 				sortName: schema.persons.sortName,
-				/** Never published; only possible when `includeDrafts` is set. */
+				/** Never published; only possible when `includeDraftsFor` is set. */
 				isDraft: sql<boolean>`${schema.documentLifecycle.publishedId} IS NULL`,
 			})
 			.from(schema.persons)

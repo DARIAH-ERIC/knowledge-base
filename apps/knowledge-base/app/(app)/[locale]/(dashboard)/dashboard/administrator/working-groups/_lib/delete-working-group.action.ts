@@ -19,7 +19,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const deleteWorkingGroupAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "working_groups" },
 	revalidate: "/[locale]/dashboard/administrator/working-groups",
 

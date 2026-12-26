@@ -1,19 +1,20 @@
 "use server";
 
+import { assert } from "@acdh-oeaw/lib";
 import { createActionStateError, createActionStateSuccess } from "@dariah-eric/next-lib/actions";
 import { getExtracted } from "next-intl/server";
 
 import { startAdminTask } from "@/lib/admin-tasks/start-admin-task";
-import { assertAdmin } from "@/lib/auth/session";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const ingestSshocServicesAction = createServerAction(
-	async function ingestSshocServicesAction() {
+	{ access: "admin" },
+	async function ingestSshocServicesAction(_state, _formData, { user }) {
 		const t = await getExtracted();
 
-		const auditSession = await assertAdmin();
+		assert(user != null);
 
-		const outcome = await startAdminTask("ingest_sshoc_services", auditSession.user.id);
+		const outcome = await startAdminTask("ingest_sshoc_services", user.id);
 
 		if (outcome.status === "already_running") {
 			return createActionStateError({

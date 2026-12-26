@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import { assert } from "@acdh-oeaw/lib";
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 import slugify from "@sindresorhus/slugify";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { assertNotReferencedByReports } from "@/lib/data/report-references";
 import type { Transaction } from "@/lib/db";
 import { isUniqueViolation } from "@/lib/db/errors";
@@ -37,11 +39,11 @@ export interface DocumentLifecycleState extends DocumentVersions {
 /**
  * Adapter that each entity type must implement to participate in the lifecycle.
  *
- * The generic helpers (ensureDraftVersion, publishVersion, discardDraftVersion) own the
- * entity_versions row, fields, content blocks, and document-level relations. The adapter owns the
- * type-specific subtype table row and any child rows it controls directly (e.g. gallery items live
- * under the content-block layer and are handled by the generic clone, but a subtype-specific join
- * table like impactCaseStudiesToPersons is the adapter's responsibility).
+ * The generic helpers (ensureDraftVersion, publishVersionForAdmin, discardDraftVersionForAdmin) own
+ * the entity_versions row, fields, content blocks, and document-level relations. The adapter owns
+ * the type-specific subtype table row and any child rows it controls directly (e.g. gallery items
+ * live under the content-block layer and are handled by the generic clone, but a subtype-specific
+ * join table like impactCaseStudiesToPersons is the adapter's responsibility).
  */
 export interface EntityLifecycleAdapter {
 	/**
@@ -324,7 +326,8 @@ async function cloneTypedContentBlock(
  * to another. Does not touch the subtype row — that is the adapter's responsibility.
  *
  * Everything copied here is keyed by version id alone, so source and target may belong to different
- * documents — `duplicateEntity` relies on that to seed a clone's draft from the source's version.
+ * documents — `duplicateEntityForAdmin` relies on that to seed a clone's draft from the source's
+ * version.
  */
 export async function cloneVersionContent(
 	tx: Transaction,
@@ -714,11 +717,14 @@ export async function ensureDraftVersion(
  * Returns the published version ID. Asserts that a draft version exists — callers should ensure one
  * is present.
  */
-export async function publishVersion(
+export async function publishVersionForAdmin(
+	currentUser: Pick<User, "role">,
 	tx: Transaction,
 	documentId: string,
 	adapter: EntityLifecycleAdapter,
 ): Promise<string> {
+	assertAdminUser(currentUser);
+
 	const { draftId, publishedId } = await getDocumentVersions(tx, documentId);
 	assert(draftId, "Cannot publish: no draft version exists for this document.");
 	const draftVersion = await tx.query.entityVersions.findFirst({
@@ -758,11 +764,14 @@ export async function touchVersion(
 }
 
 /** Delete the draft version of `documentId` (if one exists). Does not affect the published version. */
-export async function discardDraftVersion(
+export async function discardDraftVersionForAdmin(
+	currentUser: Pick<User, "role">,
 	tx: Transaction,
 	documentId: string,
 	adapter: EntityLifecycleAdapter,
 ): Promise<void> {
+	assertAdminUser(currentUser);
+
 	const { draftId, publishedId } = await getDocumentVersions(tx, documentId);
 	if (draftId == null) {
 		return;

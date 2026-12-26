@@ -85,7 +85,7 @@ const { updateOwnPersonAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/profile/_lib/update-own-person.action");
 const { updateDelegatedInstitutionAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_lib/update-delegated-institution.action");
-const { createDraftDocument, getDocumentVersions, publishVersion } =
+const { createDraftDocument, getDocumentVersions, publishVersionForAdmin } =
 	await import("@/lib/data/entity-lifecycle");
 const { organisationalUnitsLifecycleAdapter } =
 	await import("@/lib/data/organisational-units.lifecycle-adapter");
@@ -328,7 +328,7 @@ describe("delegated entity edits are saved as drafts", () => {
 			const { country } = await seedCoordinatedCountry(tx);
 			const person = await seedPerson(tx, "Published Name");
 			await relate(tx, person, country, "national_representative");
-			await publishVersion(tx, person, personsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, person, personsLifecycleAdapter);
 
 			const state = await updateDelegatedPersonAction(
 				createActionStateInitial(),
@@ -356,7 +356,12 @@ describe("delegated entity edits are saved as drafts", () => {
 			const { country } = await seedCoordinatedCountry(tx);
 			const institution = await seedUnit(tx, "institution");
 			await locateIn(tx, institution, country);
-			await publishVersion(tx, institution, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				institution,
+				organisationalUnitsLifecycleAdapter,
+			);
 			const { publishedId: originalPublishedId } = await getDocumentVersions(tx, institution);
 			assert(originalPublishedId != null);
 			const original = await tx.query.organisationalUnits.findFirst({
@@ -399,7 +404,7 @@ describe("people editing their own person", () => {
 	it("saves a draft of the signed-in user's own person, never of a submitted one", async () => {
 		await withActionTransaction(async (tx) => {
 			const own = await seedPerson(tx, "Published Name");
-			await publishVersion(tx, own, personsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, own, personsLifecycleAdapter);
 			const other = await seedPerson(tx, "Other Name");
 			await signIn(tx, "user", own);
 

@@ -1,6 +1,8 @@
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
 import { relationOptionsPageSize } from "@/lib/constants/relations";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { eq, inArray, or, sql } from "@/lib/db/sql";
@@ -83,10 +85,13 @@ const currentAcronym = sql<string | null>`COALESCE(
  * One row per document (the `document_lifecycle` view is already per-document), so unlike the
  * relation-options query this needs no DISTINCT.
  */
-export async function getMaintenanceEntityOptions(
+export async function getMaintenanceEntityOptionsForAdmin(
+	currentUser: Pick<User, "role">,
 	params: GetMaintenanceEntityOptionsParams = {},
 	executor: Database | Transaction = db,
 ): Promise<{ items: Array<MaintenanceEntityOptionItem>; total: number }> {
+	assertAdminUser(currentUser);
+
 	const { limit = relationOptionsPageSize, offset = 0, q } = params;
 	const query = q?.trim();
 

@@ -8,10 +8,10 @@ import {
 	createDraftDocument,
 	createDraftDocumentFromTitle,
 	createDraftDocumentWithSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
-import { updateEntitySlug } from "@/lib/data/entity-merge";
+import { updateEntitySlugForAdmin } from "@/lib/data/entity-merge";
 import { personsLifecycleAdapter } from "@/lib/data/persons.lifecycle-adapter";
 import type { db } from "@/lib/db";
 import { eq } from "@/lib/db/sql";
@@ -262,7 +262,7 @@ describe("updateDraftDocumentSlug", () => {
 	it("refuses to rename a published document", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedPerson(tx, uniqueTitle());
-			await publishVersion(tx, documentId, personsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, personsLifecycleAdapter);
 
 			// A typed error the action wrappers translate to a specific message, not a generic 500.
 			await expect(
@@ -274,23 +274,28 @@ describe("updateDraftDocumentSlug", () => {
 	it("accepts the unchanged slug of a published document, since that is not a rename", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId, slug } = await seedPerson(tx, uniqueTitle());
-			await publishVersion(tx, documentId, personsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, personsLifecycleAdapter);
 
 			await expect(updateDraftDocumentSlug(tx, documentId, slug)).resolves.toBeUndefined();
 		});
 	});
 });
 
-describe("updateEntitySlug", () => {
+describe("updateEntitySlugForAdmin", () => {
 	it("reports whether the slug actually changed", async () => {
 		await withTransaction(async (tx) => {
 			const typeId = await getEntityTypeId(tx, "news");
 			const { documentId, slug } = await createDraftDocumentFromTitle(tx, typeId, uniqueTitle());
 
-			const unchanged = await updateEntitySlug(tx, documentId, slug);
+			const unchanged = await updateEntitySlugForAdmin({ role: "admin" }, tx, documentId, slug);
 			expect(unchanged.slugChanged).toBe(false);
 
-			const changed = await updateEntitySlug(tx, documentId, uniqueTitle());
+			const changed = await updateEntitySlugForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				uniqueTitle(),
+			);
 			expect(changed.slugChanged).toBe(true);
 		});
 	});

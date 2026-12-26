@@ -2,7 +2,7 @@
 
 import { CreateInstitutionActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_lib/create-institution.schema";
 import { createInstitutionDraft } from "@/lib/data/create-institution-draft";
-import { publishVersion } from "@/lib/data/entity-lifecycle";
+import { publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { checkSshocMarketplaceActorIdAvailable } from "@/lib/data/sshoc-marketplace-actor-id";
 import { getRequestedSlug } from "@/lib/entity-slug-input";
@@ -13,7 +13,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createInstitutionAction = createMutationAction({
 	schema: CreateInstitutionActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "institutions" },
 	revalidate: "/[locale]/dashboard/administrator/institutions",
 	redirect: ({ result }) =>
@@ -25,14 +25,14 @@ export const createInstitutionAction = createMutationAction({
 		});
 	},
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const { documentId, slug } = await createInstitutionDraft(tx, {
 			...input,
 			requestedSlug: getRequestedSlug(input.slug),
 		});
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

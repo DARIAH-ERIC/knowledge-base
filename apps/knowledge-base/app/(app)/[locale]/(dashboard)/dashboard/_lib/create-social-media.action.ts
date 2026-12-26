@@ -28,7 +28,7 @@ export interface CreatedSocialMedia {
  * Uses createServerAction because the success response carries typed data.
  */
 export const createSocialMediaAction = createServerAction<CreatedSocialMedia>(
-	{ requireAdmin: true },
+	{ access: "admin" },
 	async function createSocialMediaAction(_state, formData, { user }) {
 		const locale = await getLocale();
 		const t = await getExtracted();

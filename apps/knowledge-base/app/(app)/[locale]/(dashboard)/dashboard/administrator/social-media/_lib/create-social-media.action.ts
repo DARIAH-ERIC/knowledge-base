@@ -8,7 +8,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const createSocialMediaAction = createMutationAction({
 	schema: CreateSocialMediaActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "social_media" },
 	revalidate: "/[locale]/dashboard/administrator/social-media",
 	redirect: "/dashboard/administrator/social-media",
