@@ -20,7 +20,7 @@ interface UpdateEntitySlugResult {
 }
 
 export const updateEntitySlugAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "entities" },
 	revalidate: "/[locale]/dashboard/administrator/maintenance",
 

@@ -13,7 +13,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 /** Adds an existing live service to a country report's coverage set. */
 export const addCountryReportServiceAction = createMutationAction({
 	schema: AddCountryReportServiceActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "create", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 

@@ -8,7 +8,7 @@ import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const endUnitRelationAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "relation_end", subjectType: "unit_relations" },
 	revalidate: "/[locale]/dashboard/administrator",
 

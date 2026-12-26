@@ -15,7 +15,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const deletePageItemAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "pages" },
 	revalidate: "/[locale]/dashboard/website/pages",
 

@@ -28,7 +28,7 @@ const CreateWorkingGroupReportQuestionSchema = v.object({
 
 export const createWorkingGroupReportQuestionAction = createMutationAction({
 	schema: CreateWorkingGroupReportQuestionSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 

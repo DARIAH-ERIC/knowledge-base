@@ -63,8 +63,8 @@ import type { ServerAction } from "@/lib/server/create-server-action";
 
 /**
  * The mutations this section performs, injected by the caller so the same UI can be wired to either
- * the admin actions (`requireAdmin`) or the delegated, scope-authorized actions used on non-admin
- * dashboards.
+ * the admin actions (`access: "admin"`) or the delegated, scope-authorized actions used on
+ * non-admin dashboards.
  */
 export interface PersonRelationActions {
 	create: ServerAction;

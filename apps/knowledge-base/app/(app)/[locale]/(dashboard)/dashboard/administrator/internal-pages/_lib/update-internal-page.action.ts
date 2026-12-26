@@ -21,7 +21,7 @@ import { createMutationAction, getResultSlug } from "@/lib/server/create-mutatio
 
 export const updateInternalPageAction = createMutationAction({
 	schema: UpdateInternalPageActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "internal_pages" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/internal-pages",

@@ -13,7 +13,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 /** Adds an existing social media account to the country report's coverage set. */
 export const addCountryReportSocialMediaAction = createMutationAction({
 	schema: AddCountryReportSocialMediaActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "create", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 

@@ -25,7 +25,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateWorkingGroupAction = createMutationAction({
 	schema: UpdateWorkingGroupActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "working_groups" },
 	revalidate: "/[locale]/dashboard/administrator/working-groups",
 	redirect: ({ result }) =>

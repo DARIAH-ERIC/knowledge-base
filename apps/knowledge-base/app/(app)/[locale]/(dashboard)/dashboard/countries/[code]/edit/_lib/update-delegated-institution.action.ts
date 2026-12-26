@@ -29,7 +29,7 @@ const UpdateDelegatedInstitutionActionInputSchema = v.omit(UpdateInstitutionActi
  */
 export const updateDelegatedInstitutionAction = createMutationAction({
 	schema: UpdateDelegatedInstitutionActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "institutions" },
 	revalidate: "/[locale]/dashboard/countries",
 	async preCheck({ input, ctx }) {

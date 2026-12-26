@@ -8,7 +8,7 @@ import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const moveDocumentPolicyGroupAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "documents_policies" },
 	revalidate: "/[locale]/dashboard/website/documents-policies",
 

@@ -16,7 +16,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createFundingCallAction = createMutationAction({
 	schema: CreateFundingCallActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "funding_calls" },
 	revalidate: "/[locale]/dashboard/website/funding-calls",
 	redirect: ({ result }) => `/dashboard/website/funding-calls/${getCreatedSlug(result)}/details`,

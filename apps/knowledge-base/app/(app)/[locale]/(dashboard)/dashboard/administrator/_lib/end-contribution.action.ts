@@ -11,7 +11,7 @@ import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const endContributionAction = createCommandAction({
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "relation_end", subjectType: "contributions" },
 	revalidate: "/[locale]/dashboard/administrator",
 

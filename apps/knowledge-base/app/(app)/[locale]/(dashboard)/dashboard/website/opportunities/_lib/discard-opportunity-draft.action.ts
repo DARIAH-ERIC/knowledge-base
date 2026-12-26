@@ -5,7 +5,7 @@ import { opportunitiesLifecycleAdapter } from "@/lib/data/opportunities.lifecycl
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardOpportunityDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "opportunities" },
 	revalidate: "/[locale]/dashboard/website/opportunities",
 	redirect: "/dashboard/website/opportunities",

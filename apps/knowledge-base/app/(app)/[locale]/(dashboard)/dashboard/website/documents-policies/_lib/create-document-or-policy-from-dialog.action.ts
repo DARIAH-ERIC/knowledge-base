@@ -19,7 +19,7 @@ export const createDocumentOrPolicyFromDialogAction = createMutationAction<
 	{ documentId: string; published: boolean }
 >({
 	schema: CreateDocumentOrPolicyFromDialogActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "documents_policies" },
 	revalidate: "/[locale]/dashboard/website/documents-policies",
 

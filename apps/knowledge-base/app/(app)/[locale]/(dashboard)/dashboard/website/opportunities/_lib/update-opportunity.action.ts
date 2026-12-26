@@ -27,7 +27,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateOpportunityAction = createMutationAction({
 	schema: UpdateOpportunityActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "opportunities" },
 	revalidate: "/[locale]/dashboard/website/opportunities",
 	redirect: ({ result }) => `/dashboard/website/opportunities/${getResultSlug(result)}/details`,

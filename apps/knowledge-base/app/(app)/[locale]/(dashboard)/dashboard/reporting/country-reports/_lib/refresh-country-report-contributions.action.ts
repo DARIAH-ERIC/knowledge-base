@@ -21,7 +21,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
  */
 export const refreshCountryReportContributionsAction = createMutationAction({
 	schema: RefreshCountryReportContributionsActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 

@@ -22,7 +22,7 @@ export const confirmWorkingGroupReportAction = createMutationAction<
 	{ href: string }
 >({
 	schema: InputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "working_group_reports" },
 	revalidate: workingGroupReportRevalidatePaths,
 	redirect: ({ result }) => {

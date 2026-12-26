@@ -5,7 +5,7 @@ import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-u
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardWorkingGroupDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "working_groups" },
 	revalidate: "/[locale]/dashboard/administrator/working-groups",
 	redirect: "/dashboard/administrator/working-groups",

@@ -23,7 +23,7 @@ import { createMutationAction, getResultSlug } from "@/lib/server/create-mutatio
 
 export const updateDocumentationPageAction = createMutationAction({
 	schema: UpdateDocumentationPageActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "documentation_pages" },
 	revalidate: "/[locale]/dashboard/administrator/documentation-pages",
 	redirect: ({ result }) =>

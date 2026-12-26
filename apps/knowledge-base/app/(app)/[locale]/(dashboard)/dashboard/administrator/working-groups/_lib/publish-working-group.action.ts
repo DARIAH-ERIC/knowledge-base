@@ -7,7 +7,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const publishWorkingGroupAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "publish", subjectType: "working_groups" },
 	revalidate: "/[locale]/dashboard/administrator/working-groups",
 	redirect: "/dashboard/administrator/working-groups",

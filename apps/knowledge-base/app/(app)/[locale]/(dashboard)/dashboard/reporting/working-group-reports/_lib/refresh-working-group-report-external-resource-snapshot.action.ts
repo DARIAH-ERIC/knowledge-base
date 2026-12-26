@@ -33,7 +33,7 @@ async function getSuccessMessage(section: ReportExternalResourceSnapshotSection)
 
 export const refreshWorkingGroupReportExternalResourceSnapshotAction = createMutationAction({
 	schema: RefreshWorkingGroupReportExternalResourceSnapshotActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "working_group_reports" },
 	revalidate: workingGroupReportRevalidatePaths,
 

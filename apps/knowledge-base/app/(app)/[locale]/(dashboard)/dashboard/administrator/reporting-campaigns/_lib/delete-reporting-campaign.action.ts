@@ -7,7 +7,7 @@ import { eq } from "@/lib/db/sql";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const deleteReportingCampaignAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 

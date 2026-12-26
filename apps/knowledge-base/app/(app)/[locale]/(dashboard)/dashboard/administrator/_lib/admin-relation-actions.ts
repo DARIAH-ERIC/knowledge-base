@@ -22,7 +22,7 @@ export const personRelationActions: PersonRelationActions = {
 	delete: deleteContributionAction,
 };
 
-/** Admin (`requireAdmin`) unit-relation mutations, injected into the unit-relation sections. */
+/** Admin (`access: "admin"`) unit-relation mutations, injected into the unit-relation sections. */
 export const adminUnitRelationActions: UnitRelationActions = {
 	create: createUnitRelationAction,
 	update: updateUnitRelationAction,

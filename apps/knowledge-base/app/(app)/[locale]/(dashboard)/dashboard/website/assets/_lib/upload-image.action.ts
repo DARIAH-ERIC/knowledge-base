@@ -25,7 +25,7 @@ import { createServerAction } from "@/lib/server/create-server-action";
 export const uploadImageAction = createServerAction<
 	UploadedAsset,
 	GetValidationErrors<typeof UploadImageInputSchema>
->({ requireAuth: true }, async function uploadImageAction(state, formData, { user }) {
+>({ access: "signed-in" }, async function uploadImageAction(state, formData, { user }) {
 	const locale = await getLocale();
 	const t = await getExtracted();
 

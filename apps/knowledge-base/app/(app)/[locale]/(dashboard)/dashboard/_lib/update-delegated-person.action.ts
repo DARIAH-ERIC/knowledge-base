@@ -27,7 +27,7 @@ const UpdateDelegatedPersonActionInputSchema = v.object({
  */
 export const updateDelegatedPersonAction = createMutationAction({
 	schema: UpdateDelegatedPersonActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "persons" },
 	revalidate: "/[locale]/dashboard",
 	async preCheck({ input, ctx }) {

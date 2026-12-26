@@ -16,7 +16,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const updateDelegatedNationalConsortiumAction = createMutationAction({
 	schema: UpdateNationalConsortiumActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "national_consortia" },
 	revalidate: "/[locale]/dashboard/countries",
 	async preCheck({ input, ctx }) {

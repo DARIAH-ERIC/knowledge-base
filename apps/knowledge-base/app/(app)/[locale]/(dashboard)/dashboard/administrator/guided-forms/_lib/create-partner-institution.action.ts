@@ -33,7 +33,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const createPartnerInstitutionAction = createMutationAction({
 	schema: CreatePartnerInstitutionActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "institutions" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/institutions",

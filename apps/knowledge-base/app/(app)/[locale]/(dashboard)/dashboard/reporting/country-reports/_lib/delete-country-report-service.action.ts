@@ -16,7 +16,7 @@ const InputSchema = v.object({
 
 export const deleteCountryReportServiceAction = createMutationAction({
 	schema: InputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "delete", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 

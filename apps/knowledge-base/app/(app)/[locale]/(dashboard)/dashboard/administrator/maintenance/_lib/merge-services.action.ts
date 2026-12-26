@@ -13,7 +13,7 @@ interface MergeServicesActionResult {
 }
 
 export const mergeServicesAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "internal_services" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/maintenance",

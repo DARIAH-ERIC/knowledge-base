@@ -5,7 +5,7 @@ import { publishVersion } from "@/lib/data/entity-lifecycle";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const publishDocumentationPageAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "publish", subjectType: "documentation_pages" },
 	revalidate: "/[locale]/dashboard/administrator/documentation-pages",
 	redirect: "/dashboard/administrator/documentation-pages",

@@ -5,7 +5,7 @@ import { pagesLifecycleAdapter } from "@/lib/data/pages.lifecycle-adapter";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardPageItemDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "pages" },
 	revalidate: "/[locale]/dashboard/website/pages",
 	redirect: "/dashboard/website/pages",

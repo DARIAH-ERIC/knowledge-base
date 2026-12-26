@@ -7,7 +7,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const publishProjectAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "publish", subjectType: "projects" },
 	revalidate: "/[locale]/dashboard/administrator/projects",
 	redirect: "/dashboard/administrator/projects",

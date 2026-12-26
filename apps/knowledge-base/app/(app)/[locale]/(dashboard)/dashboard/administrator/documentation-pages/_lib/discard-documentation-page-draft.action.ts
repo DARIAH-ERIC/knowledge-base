@@ -5,7 +5,7 @@ import { discardDraftVersion } from "@/lib/data/entity-lifecycle";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardDocumentationPageDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "documentation_pages" },
 	revalidate: "/[locale]/dashboard/administrator/documentation-pages",
 	redirect: "/dashboard/administrator/documentation-pages",

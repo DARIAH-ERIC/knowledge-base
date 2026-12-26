@@ -22,7 +22,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const retireUnitAction = createMutationAction({
 	schema: RetireUnitActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "close", subjectType: "organisational_units" },
 	revalidate: [
 		"/[locale]/dashboard/administrator",

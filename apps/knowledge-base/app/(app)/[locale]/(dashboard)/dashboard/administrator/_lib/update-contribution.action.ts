@@ -20,7 +20,7 @@ import { createServerAction } from "@/lib/server/create-server-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateContributionAction = createServerAction(
-	{ requireAuth: true },
+	{ access: "signed-in" },
 	async function updateContributionAction(state, formData, { user, realUser }) {
 		const locale = await getLocale();
 		const t = await getExtracted();

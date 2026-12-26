@@ -16,7 +16,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createPageItemAction = createMutationAction({
 	schema: CreatePageItemActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "pages" },
 	revalidate: "/[locale]/dashboard/website/pages",
 	redirect: ({ result }) => `/dashboard/website/pages/${getCreatedSlug(result)}/details`,

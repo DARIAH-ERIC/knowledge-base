@@ -10,7 +10,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateSiteMetadataAction = createMutationAction({
 	schema: UpdateSiteMetadataActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	/** Site metadata is a singleton — no per-row id. */
 	audit: { action: "update", subjectType: "metadata" },
 	revalidate: "/[locale]/dashboard/website/metadata",

@@ -7,7 +7,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const publishGovernanceBodyAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "publish", subjectType: "governance_bodies" },
 	revalidate: "/[locale]/dashboard/administrator/governance-bodies",
 	redirect: "/dashboard/administrator/governance-bodies",

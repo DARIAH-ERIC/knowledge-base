@@ -1,19 +1,20 @@
 "use server";
 
+import { assert } from "@acdh-oeaw/lib";
 import { createActionStateError, createActionStateSuccess } from "@dariah-eric/next-lib/actions";
 import { getExtracted } from "next-intl/server";
 
 import { startAdminTask } from "@/lib/admin-tasks/start-admin-task";
-import { assertAdmin } from "@/lib/auth/session";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const syncResourcesSearchIndexAction = createServerAction(
-	async function syncResourcesSearchIndexAction() {
+	{ access: "admin" },
+	async function syncResourcesSearchIndexAction(_state, _formData, { user }) {
 		const t = await getExtracted();
 
-		const auditSession = await assertAdmin();
+		assert(user != null);
 
-		const outcome = await startAdminTask("sync_resources_search_index", auditSession.user.id);
+		const outcome = await startAdminTask("sync_resources_search_index", user.id);
 
 		if (outcome.status === "already_running") {
 			return createActionStateError({

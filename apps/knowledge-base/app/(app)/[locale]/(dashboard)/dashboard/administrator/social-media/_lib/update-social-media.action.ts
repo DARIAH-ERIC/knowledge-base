@@ -11,7 +11,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateSocialMediaAction = createMutationAction({
 	schema: UpdateSocialMediaActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "social_media" },
 	revalidate: "/[locale]/dashboard/administrator/social-media",
 	redirect: "/dashboard/administrator/social-media",

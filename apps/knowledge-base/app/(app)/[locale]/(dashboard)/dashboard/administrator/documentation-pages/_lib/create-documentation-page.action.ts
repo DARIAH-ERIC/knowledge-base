@@ -13,7 +13,7 @@ import { createMutationAction, getCreatedSlug } from "@/lib/server/create-mutati
 
 export const createDocumentationPageAction = createMutationAction({
 	schema: CreateDocumentationPageActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "documentation_pages" },
 	revalidate: "/[locale]/dashboard/administrator/documentation-pages",
 	redirect: ({ result }) =>

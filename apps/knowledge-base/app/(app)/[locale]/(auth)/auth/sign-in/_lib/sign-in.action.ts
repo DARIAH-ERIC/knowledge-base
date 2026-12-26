@@ -13,72 +13,75 @@ import { getIntlLanguage } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
 import { createServerAction } from "@/lib/server/create-server-action";
 
-export const signInAction = createServerAction(async function signInAction(state, formData) {
-	const locale = await getLocale();
-	const t = await getExtracted();
+export const signInAction = createServerAction(
+	{ access: "public" },
+	async function signInAction(state, formData) {
+		const locale = await getLocale();
+		const t = await getExtracted();
 
-	if (!(await globalPostRequestRateLimit())) {
-		return createActionStateError({ message: t("Too many requests.") });
-	}
+		if (!(await globalPostRequestRateLimit())) {
+			return createActionStateError({ message: t("Too many requests.") });
+		}
 
-	const ip = (await headers()).get("x-forwarded-for");
-	if (ip != null && !auth.signInIpBucket.check(ip, 1)) {
-		return createActionStateError({ message: t("Too many requests.") });
-	}
+		const ip = (await headers()).get("x-forwarded-for");
+		if (ip != null && !auth.signInIpBucket.check(ip, 1)) {
+			return createActionStateError({ message: t("Too many requests.") });
+		}
 
-	const result = await v.safeParseAsync(SignInActionInputSchema, getFormDataValues(formData), {
-		lang: getIntlLanguage(locale),
-	});
-
-	if (!result.success) {
-		const errors = v.flatten<typeof SignInActionInputSchema>(result.issues);
-
-		return createActionStateError({
-			message: errors.root ?? t("Invalid or missing fields."),
-			validationErrors: errors.nested,
+		const result = await v.safeParseAsync(SignInActionInputSchema, getFormDataValues(formData), {
+			lang: getIntlLanguage(locale),
 		});
-	}
 
-	const { email, password } = result.output;
+		if (!result.success) {
+			const errors = v.flatten<typeof SignInActionInputSchema>(result.issues);
 
-	const user = await auth.getUserByEmail(email);
-	if (user == null) {
-		return createActionStateError({ message: t("Account does not exist.") });
-	}
+			return createActionStateError({
+				message: errors.root ?? t("Invalid or missing fields."),
+				validationErrors: errors.nested,
+			});
+		}
 
-	if (ip != null && !auth.signInIpBucket.consume(ip, 1)) {
-		return createActionStateError({ message: t("Too many requests.") });
-	}
-	if (!auth.signInTrottler.consume(user.id)) {
-		return createActionStateError({ message: t("Too many requests.") });
-	}
+		const { email, password } = result.output;
 
-	const passwordHash = await auth.getUserPasswordHash(user.id);
-	if (passwordHash == null) {
-		return createActionStateError({
-			message: t(
-				"This account has not been activated yet. Follow the link in your invitation email to choose a password.",
-			),
-		});
-	}
+		const user = await auth.getUserByEmail(email);
+		if (user == null) {
+			return createActionStateError({ message: t("Account does not exist.") });
+		}
 
-	const isValidPassword = await auth.verifyPasswordHash(passwordHash, password);
-	if (!isValidPassword) {
-		return createActionStateError({ message: t("Incorrect password.") });
-	}
+		if (ip != null && !auth.signInIpBucket.consume(ip, 1)) {
+			return createActionStateError({ message: t("Too many requests.") });
+		}
+		if (!auth.signInTrottler.consume(user.id)) {
+			return createActionStateError({ message: t("Too many requests.") });
+		}
 
-	auth.signInTrottler.reset(user.id);
+		const passwordHash = await auth.getUserPasswordHash(user.id);
+		if (passwordHash == null) {
+			return createActionStateError({
+				message: t(
+					"This account has not been activated yet. Follow the link in your invitation email to choose a password.",
+				),
+			});
+		}
 
-	const session = await auth.createSession(user.id);
-	await auth.setSessionCookie(session.token, session.expiresAt);
+		const isValidPassword = await auth.verifyPasswordHash(passwordHash, password);
+		if (!isValidPassword) {
+			return createActionStateError({ message: t("Incorrect password.") });
+		}
 
-	if (!user.isEmailVerified) {
-		redirect({ href: "/auth/verify-email", locale });
-	}
+		auth.signInTrottler.reset(user.id);
 
-	if (!user.isTwoFactorRegistered) {
-		redirect({ href: "/auth/two-factor/setup", locale });
-	}
+		const session = await auth.createSession(user.id);
+		await auth.setSessionCookie(session.token, session.expiresAt);
 
-	redirect({ href: "/auth/two-factor", locale });
-});
+		if (!user.isEmailVerified) {
+			redirect({ href: "/auth/verify-email", locale });
+		}
+
+		if (!user.isTwoFactorRegistered) {
+			redirect({ href: "/auth/two-factor/setup", locale });
+		}
+
+		redirect({ href: "/auth/two-factor", locale });
+	},
+);

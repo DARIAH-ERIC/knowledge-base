@@ -10,7 +10,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createDocumentPolicyGroupAction = createMutationAction({
 	schema: CreateDocumentPolicyGroupActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "documents_policies" },
 	revalidate: "/[locale]/dashboard/website/documents-policies",
 

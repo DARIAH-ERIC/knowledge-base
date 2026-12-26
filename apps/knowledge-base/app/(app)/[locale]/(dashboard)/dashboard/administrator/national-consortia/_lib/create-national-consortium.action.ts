@@ -18,7 +18,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createNationalConsortiumAction = createMutationAction({
 	schema: CreateNationalConsortiumActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "national_consortia" },
 	revalidate: "/[locale]/dashboard/administrator/national-consortia",
 	redirect: ({ result }) =>

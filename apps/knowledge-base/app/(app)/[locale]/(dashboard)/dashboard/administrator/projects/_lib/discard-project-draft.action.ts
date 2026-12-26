@@ -5,7 +5,7 @@ import { projectsLifecycleAdapter } from "@/lib/data/projects.lifecycle-adapter"
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardProjectDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "projects" },
 	revalidate: "/[locale]/dashboard/administrator/projects",
 	redirect: "/dashboard/administrator/projects",

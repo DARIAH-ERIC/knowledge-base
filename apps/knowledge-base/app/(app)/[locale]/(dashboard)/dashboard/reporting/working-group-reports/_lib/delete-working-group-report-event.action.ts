@@ -15,7 +15,7 @@ const InputSchema = v.object({
 
 export const deleteWorkingGroupReportEventAction = createMutationAction({
 	schema: InputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "delete", subjectType: "working_group_reports" },
 	revalidate: workingGroupReportRevalidatePaths,
 

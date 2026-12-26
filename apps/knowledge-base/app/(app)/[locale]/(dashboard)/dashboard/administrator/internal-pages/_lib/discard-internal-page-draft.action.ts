@@ -5,7 +5,7 @@ import { internalPagesLifecycleAdapter } from "@/lib/data/internal-pages.lifecyc
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardInternalPageDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "internal_pages" },
 	revalidate: "/[locale]/dashboard/administrator/internal-pages",
 	redirect: "/dashboard/administrator/internal-pages",

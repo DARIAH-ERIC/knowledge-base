@@ -5,7 +5,7 @@ import { impactCaseStudiesLifecycleAdapter } from "@/lib/data/impact-case-studie
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardImpactCaseStudyDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "impact_case_studies" },
 	revalidate: "/[locale]/dashboard/website/impact-case-studies",
 	redirect: "/dashboard/website/impact-case-studies",

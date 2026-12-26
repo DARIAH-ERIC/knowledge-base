@@ -11,7 +11,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const createReportingCampaignAction = createMutationAction({
 	schema: CreateReportingCampaignActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 	// Straight into the campaign's settings, whose checklist lists the amounts still to set.

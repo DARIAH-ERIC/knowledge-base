@@ -15,7 +15,7 @@ interface DuplicateEntityActionResult {
  * clone.
  */
 export const duplicateEntityAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "entities" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/maintenance",

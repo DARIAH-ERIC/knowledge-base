@@ -25,7 +25,7 @@ interface MergeEntitiesActionResult {
 }
 
 export const mergeEntitiesAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "entities" },
 	revalidate: "/[locale]/dashboard/administrator/maintenance",
 

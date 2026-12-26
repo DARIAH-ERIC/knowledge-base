@@ -40,7 +40,7 @@ const CreateDelegatedProjectActionInputSchema = v.object({
  */
 export const createDelegatedProjectAction = createMutationAction({
 	schema: CreateDelegatedProjectActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "create", subjectType: "projects" },
 	revalidate: countryReportRevalidatePaths,
 	async preCheck({ input, ctx }) {

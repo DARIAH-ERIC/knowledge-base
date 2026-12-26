@@ -12,7 +12,7 @@ export const updateDocumentOrPolicyDetailsAction = createMutationAction<
 	{ entityDocumentId: string; isPublishedChange: boolean }
 >({
 	schema: UpdateDocumentOrPolicyDetailsActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "documents_policies" },
 	revalidate: "/[locale]/dashboard/website/documents-policies",
 

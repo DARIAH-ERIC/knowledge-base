@@ -5,7 +5,7 @@ import { fundingCallsLifecycleAdapter } from "@/lib/data/funding-calls.lifecycle
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardFundingCallDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "funding_calls" },
 	revalidate: "/[locale]/dashboard/website/funding-calls",
 	redirect: "/dashboard/website/funding-calls",

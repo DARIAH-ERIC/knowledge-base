@@ -17,7 +17,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createCountryAction = createMutationAction({
 	schema: CreateCountryActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "countries" },
 	revalidate: "/[locale]/dashboard/administrator/countries",
 	redirect: ({ result }) => `/dashboard/administrator/countries/${getCreatedSlug(result)}/details`,

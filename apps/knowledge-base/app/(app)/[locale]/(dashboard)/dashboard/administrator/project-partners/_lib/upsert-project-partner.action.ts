@@ -17,7 +17,7 @@ import { createServerAction } from "@/lib/server/create-server-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const upsertProjectPartnerAction = createServerAction(
-	{ requireAdmin: true },
+	{ access: "admin" },
 	async function upsertProjectPartnerAction(state, formData, { user }) {
 		const locale = await getLocale();
 		const t = await getExtracted();

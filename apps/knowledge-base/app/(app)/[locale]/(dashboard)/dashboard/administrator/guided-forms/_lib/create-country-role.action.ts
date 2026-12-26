@@ -36,7 +36,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const createCountryRoleAction = createMutationAction({
 	schema: CreateCountryRoleActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "persons" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/persons",

@@ -212,3 +212,24 @@ describe("access declared by a server action", () => {
 		).rejects.toThrow("access");
 	});
 });
+
+/** Checked by the type checker: these stop compiling when leaving `access` out is allowed. */
+describe("access left out of a server action", () => {
+	const audit = { action: "update", subjectType: "news" } as const;
+	const mutate = () => Promise.resolve({ subjectId: "id" });
+
+	it("does not compile", () => {
+		expect(() =>
+			// @ts-expect-error -- `access` is mandatory.
+			createServerAction({}, (state) => Promise.resolve(state)),
+		).toThrow("access");
+		expect(() =>
+			// @ts-expect-error -- `access` is mandatory.
+			createMutationAction({ audit, mutate, schema: v.object({}) }),
+		).toThrow("access");
+		expect(() =>
+			// @ts-expect-error -- `access` is mandatory.
+			createCommandAction({ audit, mutate }),
+		).toThrow("access");
+	});
+});

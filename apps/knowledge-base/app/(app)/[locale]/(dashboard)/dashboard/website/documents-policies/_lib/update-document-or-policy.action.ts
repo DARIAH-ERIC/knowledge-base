@@ -30,7 +30,7 @@ export const updateDocumentOrPolicyAction = createMutationAction<
 	{ published: boolean }
 >({
 	schema: UpdateDocumentOrPolicyActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "documents_policies" },
 	revalidate: "/[locale]/dashboard/website/documents-policies",
 	redirect: ({ result }) =>

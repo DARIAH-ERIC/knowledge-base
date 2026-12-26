@@ -5,7 +5,7 @@ import { eventsLifecycleAdapter } from "@/lib/data/events.lifecycle-adapter";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardEventDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "events" },
 	revalidate: "/[locale]/dashboard/website/events",
 	redirect: "/dashboard/website/events",

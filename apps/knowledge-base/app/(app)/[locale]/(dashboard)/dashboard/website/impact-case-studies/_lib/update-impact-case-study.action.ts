@@ -27,7 +27,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateImpactCaseStudyAction = createMutationAction({
 	schema: UpdateImpactCaseStudyActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "impact_case_studies" },
 	revalidate: "/[locale]/dashboard/website/impact-case-studies",
 	redirect: ({ result }) =>

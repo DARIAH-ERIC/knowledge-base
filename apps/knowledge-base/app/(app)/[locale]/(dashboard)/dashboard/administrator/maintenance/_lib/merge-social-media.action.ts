@@ -16,7 +16,7 @@ interface MergeSocialMediaActionResult {
 }
 
 export const mergeSocialMediaAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "social_media" },
 	revalidate: "/[locale]/dashboard/administrator/maintenance",
 

@@ -18,7 +18,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 /** Uses createServerAction because the success response carries typed data. */
 export const createUnitRelationAction = createServerAction(
-	{ requireAdmin: true },
+	{ access: "admin" },
 	async function createUnitRelationAction(state, formData, { user }) {
 		const locale = await getLocale();
 		const t = await getExtracted();

@@ -17,7 +17,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createGovernanceBodyAction = createMutationAction({
 	schema: CreateGovernanceBodyActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "governance_bodies" },
 	revalidate: "/[locale]/dashboard/administrator/governance-bodies",
 	redirect: ({ result }) =>

@@ -5,7 +5,7 @@ import { spotlightArticlesLifecycleAdapter } from "@/lib/data/spotlight-articles
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const discardSpotlightArticleDraftAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "discard_draft", subjectType: "spotlight_articles" },
 	revalidate: "/[locale]/dashboard/website/spotlight-articles",
 	redirect: "/dashboard/website/spotlight-articles",

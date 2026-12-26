@@ -15,7 +15,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
  */
 export const createCountryReportSocialMediaAction = createMutationAction({
 	schema: CreateCountryReportSocialMediaActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "create", subjectType: "country_reports" },
 	revalidate: countryReportRevalidatePaths,
 
