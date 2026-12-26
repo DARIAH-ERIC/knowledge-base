@@ -14,9 +14,9 @@ out of the text today (`renderBlockquoteNode` and `parseByline` in `components/r
 
 The knowledge base now has a dedicated `quoteBlock` node with a structured byline: any number of
 authors in order — people in the knowledge base by reference, anybody else by name, each optionally
-with a picture — and a richtext description of who they are, which may contain links. A maintenance
-script (`data:convert:legacy-blockquotes`) converts the legacy blockquotes whose byline matches one
-of the two shapes above, so after it has run most attributed quotes arrive as `quoteBlock`.
+with a picture — and a richtext description of who they are, which may contain links. The
+legacy blockquotes whose byline matched one of the two shapes above have been converted, so most
+attributed quotes arrive as `quoteBlock`.
 
 Plain `blockquote` stays valid (quotations nobody is credited with) and must keep rendering as it
 does now.

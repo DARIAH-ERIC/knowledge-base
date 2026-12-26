@@ -330,7 +330,7 @@ export const GalleryContentBlockItemUpdateSchema = createUpdateSchema(galleryCon
  * not enlarge, so a stretched small source gains no detail and only renders soft — which is why
  * "centred" is an invariant of every layout here rather than a layout of its own. A renderer that
  * wants to cap explicitly rather than lean on `width: auto` gets the intrinsic width from the
- * asset's `width` (null for vectors, and for assets not yet backfilled).
+ * asset's `width` (null for vectors).
  */
 export const imageLayoutEnum = ["default", "wide", "full", "float-start", "float-end"] as const;
 

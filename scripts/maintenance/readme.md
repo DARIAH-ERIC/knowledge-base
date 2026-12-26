@@ -13,8 +13,7 @@ dashboard counterpart — they exist precisely because the work needs a reviewed
 
 ### versions
 
-Every script here writes to **all** of a document's versions, draft and published alike, and the
-helper in `lib/entity-versions.ts` is how the content-block ones group their rows to do it.
+Every script here writes to **all** of a document's versions, draft and published alike.
 
 Scoping a maintenance script to `entity_status = 'published'` reads as the safe choice and is the
 opposite. The CMS edit pages call `ensureDraftVersion` and render the draft
@@ -27,11 +26,8 @@ and `document_lifecycle.state` still reads `published`.
 That last property is also what makes writing to the draft safe: it cannot flip an item to
 `published_with_changes` or manufacture a draft that an editor then has to reconcile.
 
-Matching is done **per version**, never across versions pooled together. The guards these scripts
-rely on — "exactly one block uses this image", "exactly one node run matches this table", "this field
-has no accordion yet", block positions — are properties of a single version's block list. Evaluated
-over a draft and a published version at once they would double-count and reject nearly everything as
-ambiguous.
+Matching is done **per version**, never across versions pooled together: evaluated over a draft and a
+published version at once, a check like "exactly one block uses this" would count everything twice.
 
 The two `data:backfill:institution-*` scripts share a shape — propose a value for one column by matching local
 records against an external register, write every proposal to a TSV, apply only the unambiguous ones
@@ -178,25 +174,6 @@ JSON/rich-text fields. It does not delete stale rows or objects — run
 
 Requires the same `DATABASE_*` and `S3_*` environment variables as `data:clean:unused-assets`.
 
-### `data:import:embedded-images`
-
-Moves images stored inside rich text — plain `image` nodes pointing at an external `src`, and
-`assetImage` nodes the editor never split out — into the media library and `image` content blocks.
-External images are downloaded, prepared like a dashboard upload and stored as assets labelled with
-their source url (reused on re-runs). Writes a TSV report to `.cache/embedded-images.tsv`.
-
-```bash
-pnpm --filter @dariah-eric/maintenance run data:import:embedded-images                                 # dry run
-pnpm --filter @dariah-eric/maintenance run data:import:embedded-images -- --apply                      # import + rewrite
-pnpm --filter @dariah-eric/maintenance run data:import:embedded-images -- --apply --drop-unresolved    # also remove unrecoverable images
-```
-
-A body holding an image that cannot be resolved (relative url, failed download, unknown asset key)
-is left untouched unless `--drop-unresolved` is passed. Images nested in lists, tables or quotes are
-placed after their container and marked `nested` in the report. The dashboard no longer has the plain
-`image` node in its schema, so run this to completion before deploying that change. Requires the
-same `DATABASE_*` and `S3_*` environment variables as `data:clean:unused-assets`.
-
 ### `data:clean:empty-content-blocks`
 
 Removes semantically empty `rich_text` content blocks (empty paragraphs, stray hard breaks,
@@ -209,39 +186,6 @@ pnpm --filter @dariah-eric/maintenance run data:clean:empty-content-blocks -- --
 
 The empty set is recomputed at deletion time, so a block edited to have content since the report is
 protected. Only the database is touched (needs the `DATABASE_*` env vars).
-
-### `data:clean:richtext-links`
-
-Finds migrated WordPress links in `rich_text` blocks and accordion item rich text. Deterministic
-matches are rewritten to canonical website routes; unresolved internal links are reported for manual
-review and never changed automatically. Writes a combined TSV report to
-`.cache/richtext-link-cleanup.tsv` and split reports to `.cache/richtext-link-rewrites.tsv` and
-`.cache/richtext-link-review.tsv`.
-
-```bash
-pnpm --filter @dariah-eric/maintenance run data:clean:richtext-links            # dry run
-pnpm --filter @dariah-eric/maintenance run data:clean:richtext-links -- --apply # rewrite deterministic matches
-```
-
-The link set is recomputed at mutation time, so a block edited since the report is protected. Only
-the database is touched (needs the `DATABASE_*` env vars).
-
-### `data:convert:legacy-blockquotes`
-
-Converts WordPress-era blockquotes whose attribution was typed in as prose into quotes with a
-structured byline. Two shapes are recognised: a last paragraph inside the quote reading `— Name,
-description`, and a paragraph right after the quote reading `Name (Affiliation): …`. Every other
-blockquote is left as it is. Writes a TSV report of conversions and skipped quotes to
-`.cache/legacy-blockquotes.tsv`.
-
-```bash
-pnpm --filter @dariah-eric/maintenance run data:convert:legacy-blockquotes            # dry run
-pnpm --filter @dariah-eric/maintenance run data:convert:legacy-blockquotes -- --apply # convert
-```
-
-Draft and published versions are both converted, and each block is converted again at write time, so
-a block edited since the report is protected. Re-running is a no-op. Only the database is touched
-(needs the `DATABASE_*` env vars).
 
 ### `data:clean:unused-social-media`
 
@@ -273,58 +217,3 @@ A value that holds no recognisable ORCID or ROR id is left untouched and listed 
 `action=unrecognised` for a human to look at — the script never guesses. Normalisation is idempotent
 and runs per version row, so a document's draft and published copies are both corrected. Only the
 database is touched (needs the `DATABASE_*` env vars).
-
-### `data:normalise:slug-suffixes`
-
-Drops the numeric dedup suffix from `entities.slug` where the unsuffixed slug is in fact free. The
-WordPress migration copied slugs verbatim, so an item whose slug collided _in WordPress_ carries a
-`-2` here even though nothing in this database claims the base. Writes a TSV report to
-`.cache/slug-suffixes.tsv`.
-
-```bash
-pnpm --filter @dariah-eric/maintenance run data:normalise:slug-suffixes                      # dry run (report only)
-pnpm --filter @dariah-eric/maintenance run data:normalise:slug-suffixes -- --max-suffix=9
-pnpm --filter @dariah-eric/maintenance run data:normalise:slug-suffixes -- --apply           # rename the confident ones
-pnpm --filter @dariah-eric/maintenance run data:normalise:slug-suffixes -- --apply --include-referenced
-pnpm --filter @dariah-eric/maintenance run data:normalise:slug-suffixes -- --apply --from-file=.cache/slug-suffixes.tsv
-```
-
-**A slug is a public URL segment.** Renaming one changes that URL and 404s every external link to
-the old one, and nothing in this repo emits a redirect. That is the trade the report exists to let
-someone make deliberately, row by row — and the reason `--apply` is deliberately narrow.
-
-Each candidate carries a confidence:
-
-| confidence     | basis                                                           | auto-applied |
-| -------------- | --------------------------------------------------------------- | ------------ |
-| `derived`      | base slug free, and the label slugifies to exactly that base    | yes          |
-| `free`         | base slug free, label says nothing either way                   | yes          |
-| `title_suffix` | the label itself ends in the same number ("… Part 2")           | no           |
-| `ambiguous`    | two documents of the type want the same base (`foo-2`, `foo-3`) | no           |
-| `collision`    | another document of the type already holds the base slug        | no           |
-
-`title_suffix` is the false positive worth caring about: a slug ending in `-2` because the _title_
-does. The label is the only thing that separates it from a dedup counter, so a document that has
-never been published (no denormalised label) can only ever reach `free`.
-
-The suffix is dropped, never renumbered — `foo-3` becomes `foo`, and if `foo` is taken it is left
-alone. Slugs are unique per type (`entities_type_id_slug_unique`), so both the collision check and
-the rename are scoped to the candidate's own type. `--max-suffix` (default 50, matching
-`maxSlugAttempts` in the CMS's own deduplication) is what keeps years out of the candidate set; drop
-it to 9 where the data holds "phase 10"-style titles.
-
-A rich-text link that points at one of our documents stores a _reference_ and survives a rename, but
-a plain `href` stores the slug as text and does not. The script finds those first — across every
-`jsonb` column and every text column named like a link, discovered from the Postgres catalog — lists
-them in the `references` column and **holds those rows back**; pass `--include-referenced` to rename
-anyway.
-
-To decide row by row instead, edit `new_slug` in the report — clear it to reject a rename, fill it in
-to accept one the script would not have made — and re-run with `--apply --from-file=…`. Reviewed
-slugs are held to the same rules (slugified, free within the type), and a row whose slug changed
-since the report was written is skipped rather than force-applied. A run that reads a report writes
-none, so pointing `--from-file` at the report the script itself wrote cannot overwrite the edits it
-is about to read.
-
-Renaming changes public urls: rebuild the website and re-run `data:ingest:search` afterwards. Only
-the database is touched (needs the `DATABASE_*` env vars).

@@ -32,7 +32,7 @@ export interface DuplicateAssetGroup {
 
 export interface DuplicateAssetsResult {
 	groups: Array<DuplicateAssetGroup>;
-	/** Images without a recorded content hash, which cannot be compared until they are backfilled. */
+	/** Images without a recorded content hash, which cannot be compared. */
 	unhashedImages: number;
 }
 
@@ -183,8 +183,7 @@ async function countReferences(
 
 /**
  * Groups images by their recorded `content_hash`. Identical digests mean identical bytes, so no
- * object has to be downloaded; images uploaded before hashes were tracked are only counted, until
- * `data:backfill:asset-content-hashes` has hashed them.
+ * object has to be downloaded; images without a recorded hash are only counted.
  */
 export async function findDuplicateAssets(
 	db: Database | Transaction,

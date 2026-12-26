@@ -2972,8 +2972,7 @@ interface CreateRichTextExtensionsOptions {
  * read-only details views resolve the same node types the editor can produce (e.g. `assetImage`,
  * `embedBlock`); otherwise rendering content authored in the editor throws `Unknown node type`.
  *
- * Deliberately no plain `image` node: an image is always an asset from the media library. Stored
- * documents had theirs moved into image blocks by `data:import:embedded-images`, and a pasted
+ * Deliberately no plain `image` node: an image is always an asset from the media library. A pasted
  * `<img>` parses as an `assetImage` placeholder instead.
  */
 export function createRichTextExtensions(
