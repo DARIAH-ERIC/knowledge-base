@@ -11,6 +11,7 @@ interface ErrorMessages {
 	adminAccountDeletionNotAllowed: string;
 	referencedByReport: string;
 	documentLinkedToUser: string;
+	embedBlockIncomplete: string;
 	entityLinkedFromNavigation: string;
 	entitySlugConflict: string;
 	frozenReportRoleConflict: string;
@@ -81,6 +82,9 @@ export async function getUserFacingErrorMessage(
 			}
 			case "document-linked-to-user": {
 				return messages.documentLinkedToUser;
+			}
+			case "embed-block-incomplete": {
+				return messages.embedBlockIncomplete;
 			}
 			case "frozen-report-role-conflict": {
 				return messages.frozenReportRoleConflict;
@@ -194,6 +198,9 @@ async function getErrorMessages(options: GetUserFacingErrorMessageOptions): Prom
 			"Both records are listed in the same report with different roles. Make the roles in that report match, then merge.",
 		),
 		uniqueConflict: t("A record with these values already exists."),
+		embedBlockIncomplete: t(
+			"An embed block has no URL or title. Fill in both, or remove the block.",
+		),
 		imageBlockWithoutAsset: t(
 			"An image block has no image from the media library. Pick an image for it, or remove the block.",
 		),

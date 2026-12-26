@@ -204,10 +204,11 @@ export async function upsertTypedContentBlock(
 		}
 
 		case "embed": {
+			// Refused for the same reason as an image without an asset.
 			const url = block.content?.url;
 			const title = block.content?.title;
-			if (url == null || title == null) {
-				break;
+			if (url == null || url.trim() === "" || title == null) {
+				throw new UserFacingError("embed-block-incomplete");
 			}
 
 			const caption = block.content?.caption ?? null;

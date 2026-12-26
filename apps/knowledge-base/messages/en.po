@@ -10467,6 +10467,11 @@ msgid "A record with these values already exists."
 msgstr ""
 
 #: lib/server/get-user-facing-error-message.ts
+msgctxt "Jfqrmj"
+msgid "An embed block has no URL or title. Fill in both, or remove the block."
+msgstr ""
+
+#: lib/server/get-user-facing-error-message.ts
 msgctxt "p94UAR"
 msgid "An image block has no image from the media library. Pick an image for it, or remove the block."
 msgstr ""
