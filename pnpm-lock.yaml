@@ -2076,9 +2076,6 @@ importers:
       '@dariah-eric/storage':
         specifier: workspace:^
         version: link:../../packages/storage
-      '@sindresorhus/slugify':
-        specifier: 'catalog:'
-        version: 4.0.1
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
