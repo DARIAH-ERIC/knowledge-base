@@ -44,6 +44,9 @@ export const deleteCountryReportAction = createCommandAction({
 		await tx
 			.delete(schema.countryReportInstitutions)
 			.where(eq(schema.countryReportInstitutions.countryReportId, id));
+		await tx
+			.delete(schema.reportExternalResourceSnapshots)
+			.where(eq(schema.reportExternalResourceSnapshots.countryReportId, id));
 		await tx.delete(schema.countryReports).where(eq(schema.countryReports.id, id));
 
 		return { subjectId: id, subjectLabel };
