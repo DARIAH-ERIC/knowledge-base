@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { getContentDispositionHeader } from "@dariah-eric/storage/download";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import { getAssetForDownload } from "@/lib/data/assets";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
 import { storage as s3 } from "@/lib/storage";
@@ -21,7 +21,7 @@ export async function GET(
 		return rateLimitResponse;
 	}
 
-	const { session, user } = await getCurrentSession();
+	const { session, user } = await getApiSession();
 
 	if (session == null) {
 		return new NextResponse(null, { status: 401 });

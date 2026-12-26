@@ -1,3 +1,4 @@
+import type { SessionValidationResult } from "@dariah-eric/auth";
 import { getLocale } from "next-intl/server";
 import { forbidden } from "next/navigation";
 import { cache } from "react";
@@ -32,6 +33,26 @@ export async function assertAuthenticated() {
 
 	if (!result.session.isTwoFactorVerified) {
 		redirect({ href: "/auth/two-factor", locale });
+	}
+
+	return result;
+}
+
+/**
+ * The session for route handlers, which answer with a status code instead of a redirect. Applies
+ * the same rule as `assertAuthenticated`: a password alone is not enough, so a session which has
+ * not passed two-factor counts as no session at all.
+ */
+export async function getApiSession(): Promise<SessionValidationResult> {
+	const result = await getCurrentSession();
+
+	if (
+		result.session == null ||
+		!result.realUser.isEmailVerified ||
+		!result.realUser.isTwoFactorRegistered ||
+		!result.session.isTwoFactorVerified
+	) {
+		return { isImpersonating: false, realUser: null, session: null, user: null };
 	}
 
 	return result;

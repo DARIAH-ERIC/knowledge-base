@@ -1,7 +1,7 @@
 import type { User } from "@dariah-eric/auth";
 import type { NextRequest } from "next/server";
 
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
 import {
 	type ListSortDirection,
@@ -52,7 +52,7 @@ export async function createListExportResponse<TSort extends string>(
 		return rateLimitResponse;
 	}
 
-	const { session, user } = await getCurrentSession();
+	const { session, user } = await getApiSession();
 
 	if (session == null) {
 		return new Response(null, { status: 401 });

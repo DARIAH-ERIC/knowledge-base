@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import { relationOptionsPageSize } from "@/lib/constants/relations";
 import { getMaintenanceEntityOptions } from "@/lib/data/maintenance-entity-options";
 import { enforceApiGetRateLimit } from "@/lib/server/api-rate-limit";
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 		return rateLimitResponse;
 	}
 
-	const { session, user } = await getCurrentSession();
+	const { session, user } = await getApiSession();
 
 	if (session == null) {
 		return new NextResponse(null, { status: 401 });

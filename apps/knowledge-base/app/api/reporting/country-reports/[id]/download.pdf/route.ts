@@ -6,7 +6,7 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/get-country-report-summary-data";
 import { fetchBrandLogo } from "@/app/api/reporting/_lib/report-logo";
 import { type ReportBlock, createReportPdf } from "@/app/api/reporting/_lib/report-pdf";
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import { formatCountryReportInstitutionRepresentationType } from "@/lib/data/country-report-institutions";
 import {
 	type ReportExternalResourceSnapshot,
@@ -102,7 +102,7 @@ export async function GET(
 	_request: NextRequest,
 	{ params }: RouteContext<"/api/reporting/country-reports/[id]/download.pdf">,
 ): Promise<Response> {
-	const { session, user } = await getCurrentSession();
+	const { session, user } = await getApiSession();
 
 	if (session == null) {
 		return new Response(null, { status: 401 });
