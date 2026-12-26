@@ -1,14 +1,26 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 import type { User } from "@dariah-eric/auth";
-import { forbidden } from "next/navigation";
 
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { imageGridOptions } from "@/config/assets.config";
+import {
+	getEntityContentBlocks,
+	resolvePlaceholderValuesInContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
 import {
 	getEntityRelationOptionsByIds,
 	getEntityRelations,
 	getResourceRelationOptionsByIds,
 } from "@/lib/data/relations";
-import { selectedImageColumns, selectedImageWith } from "@/lib/data/selected-image";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { getSocialMediaOptionsByIds } from "@/lib/data/social-media";
 import { getUnitRelationStatusOptions, getUnitRelations } from "@/lib/data/unit-relations";
 import { db } from "@/lib/db";
@@ -20,12 +32,6 @@ type ManagedOrganisationalUnitType =
 	| "institution"
 	| "national_consortium"
 	| "working_group";
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
-}
 
 async function getOrganisationalUnitBySlug(
 	unitType: ManagedOrganisationalUnitType,
@@ -70,17 +76,71 @@ async function getOrganisationalUnitBySlug(
 	});
 }
 
+interface OrganisationalUnitParams {
+	slug: string;
+	unitType: ManagedOrganisationalUnitType;
+}
+
+function withSelectedImage<
+	T extends { image: Parameters<typeof toSelectedImage>[0] | null | undefined },
+>(unit: T) {
+	return {
+		...unit,
+		image: unit.image != null ? toSelectedImage(unit.image, imageGridOptions) : null,
+	};
+}
+
+export async function getOrganisationalUnitDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: OrganisationalUnitParams & DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, {
+		entityType: "organisational_units",
+		...params,
+	});
+
+	if (version == null) {
+		return null;
+	}
+
+	const data = await getOrganisationalUnitEditData({ ...params, versionId: version.versionId });
+
+	if (data == null) {
+		return null;
+	}
+
+	const descriptionContentBlocks = await resolvePlaceholderValuesInContentBlocks(
+		data.unit.descriptionContentBlocks,
+	);
+
+	return {
+		...version,
+		...data,
+		unit: { ...withSelectedImage(data.unit), descriptionContentBlocks },
+	};
+}
+
+/** Creates the draft to edit when the unit has none yet. */
 export async function getOrganisationalUnitEditDataForAdmin(
 	currentUser: Pick<User, "role">,
-	params: {
-		slug: string;
-		unitType: ManagedOrganisationalUnitType;
-		versionId?: string;
-		publishedVersionId?: string | null;
-	},
+	params: OrganisationalUnitParams,
 ) {
-	assertAdminUser(currentUser);
-	return getOrganisationalUnitEditData(params);
+	const version = await getEditVersionForAdmin(currentUser, {
+		entityType: "organisational_units",
+		...params,
+	});
+
+	if (version == null) {
+		return null;
+	}
+
+	const data = await getOrganisationalUnitEditData({ ...params, versionId: version.versionId });
+
+	if (data == null) {
+		return null;
+	}
+
+	return { ...version, ...data, unit: withSelectedImage(data.unit) };
 }
 
 /** Caller must perform its own page-level authorisation before using this data loader. */

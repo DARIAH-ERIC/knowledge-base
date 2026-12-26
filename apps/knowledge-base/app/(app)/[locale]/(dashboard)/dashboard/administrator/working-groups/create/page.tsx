@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { WorkingGroupCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-create-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { getSocialMediaOptions } from "@/lib/data/social-media";
@@ -27,6 +28,8 @@ export async function generateMetadata(
 export default async function DashboardAdministratorCreateWorkingGroupPage(
 	_props: Readonly<DashboardAdministratorCreateWorkingGroupPageProps>,
 ): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	const [
 		{ items: initialAssets },
 		initialRelatedEntities,

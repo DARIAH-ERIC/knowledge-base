@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
 import { assert } from "@acdh-oeaw/lib";
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 import {
 	type Dimensions,
@@ -13,6 +14,7 @@ import sharp from "sharp";
 
 import type { SelectedImage } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/image-select-field";
 import { imageMaxResolution } from "@/config/assets.config";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import {
 	selectedImageColumns,
 	selectedImageWith,
@@ -333,7 +335,7 @@ export async function updateAssetMetadata(params: UpdateAssetMetadataParams) {
 		.where(eq(schema.assets.id, id));
 }
 
-interface GetAssetsForDashboardParams {
+interface GetAssetsForAdminParams {
 	imageUrlOptions: ImageUrlOptions;
 	/** @default 24 */
 	limit?: number;
@@ -343,7 +345,12 @@ interface GetAssetsForDashboardParams {
 	q?: string;
 }
 
-export async function getAssetsForDashboard(params: GetAssetsForDashboardParams) {
+export async function getAssetsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: GetAssetsForAdminParams,
+) {
+	assertAdminUser(currentUser);
+
 	const { imageUrlOptions, limit = 24, offset = 0, prefix, q } = params;
 
 	const prefixFilter = prefix != null ? like(schema.assets.key, `${prefix}/%`) : undefined;

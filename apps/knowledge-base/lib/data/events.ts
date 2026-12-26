@@ -1,10 +1,27 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
-import { imageAssetWidth } from "@/config/assets.config";
+import { imageAssetWidth, imageGridOptions } from "@/config/assets.config";
 import { relationOptionsPageSize } from "@/lib/constants/relations";
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { publishedEntityVersionWhere } from "@/lib/data/current-entity-version";
+import { getSelectedRelations } from "@/lib/data/relations";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, inArray, sql } from "@/lib/db/sql";
@@ -23,7 +40,9 @@ interface GetEventsParams {
 	dir?: "asc" | "desc";
 }
 
-export async function getEvents(params: GetEventsParams) {
+export async function getEventsForAdmin(currentUser: Pick<User, "role">, params: GetEventsParams) {
+	assertAdminUser(currentUser);
+
 	const { limit = 10, offset = 0, q, sort = "duration", dir = "desc" } = params;
 	const query = q?.trim();
 	const where = matchesAllTerms(query, schema.events.title);
@@ -217,5 +236,82 @@ export async function getEventOptionsByIds(ids: ReadonlyArray<string>) {
 	});
 }
 
-export type EventsWithEntities = Awaited<ReturnType<typeof getEvents>>;
+async function getEventVersion(versionId: string) {
+	const event = await db.query.events.findFirst({
+		where: { id: versionId },
+		columns: {
+			id: true,
+			imageCaption: true,
+			imageCaptionMode: true,
+			duration: true,
+			isFullDay: true,
+			location: true,
+			title: true,
+			summary: true,
+			website: true,
+		},
+		with: {
+			entityVersion: {
+				columns: { id: true },
+				with: {
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
+				},
+			},
+			image: { columns: selectedImageColumns, with: selectedImageWith },
+		},
+	});
+
+	if (event == null) {
+		return null;
+	}
+
+	return { ...event, image: toSelectedImage(event.image, imageGridOptions) };
+}
+
+export async function getEventDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, { entityType: "events", ...params });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [event, contentBlocks, relations] = await Promise.all([
+		getEventVersion(version.versionId),
+		getResolvedEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (event == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, event };
+}
+
+/** Creates the draft to edit when the document has none yet. */
+export async function getEventEditDataForAdmin(currentUser: Pick<User, "role">, slug: string) {
+	const version = await getEditVersionForAdmin(currentUser, { entityType: "events", slug });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [event, contentBlocks, relations] = await Promise.all([
+		getEventVersion(version.versionId),
+		getEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (event == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, event };
+}
+
+export type EventsWithEntities = Awaited<ReturnType<typeof getEventsForAdmin>>;
 export type EventWithEntities = Awaited<ReturnType<typeof getEventById>>;

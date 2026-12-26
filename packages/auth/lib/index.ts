@@ -1046,15 +1046,9 @@ export function createAuthService(params: CreateAuthServiceParams) {
 			return { session: null, user: null };
 		}
 
-		const result = await getPasswordResetSession(token);
-
-		if (result.session == null) {
-			await deletePasswordResetSessionCookie();
-
-			return { session: null, user: null };
-		}
-
-		return result;
+		// Pages call this while rendering, where cookies cannot be deleted. A stale cookie is harmless: it
+		// matches no session, and it expires on its own.
+		return getPasswordResetSession(token);
 	}
 
 	async function getPasswordResetSession(
@@ -1090,6 +1084,12 @@ export function createAuthService(params: CreateAuthServiceParams) {
 			.where(eq(schema.passwordResetSessions.id, id));
 
 		if (session == null) {
+			return { session: null, user: null };
+		}
+
+		if (Date.now() >= session.session.expiresAt.getTime()) {
+			await db.delete(schema.passwordResetSessions).where(eq(schema.passwordResetSessions.id, id));
+
 			return { session: null, user: null };
 		}
 

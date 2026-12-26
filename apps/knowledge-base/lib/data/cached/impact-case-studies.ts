@@ -1,9 +1,9 @@
 import { cache } from "react";
 
 import {
-	getImpactCaseStudies as _getImpactCaseStudies,
+	getImpactCaseStudiesForAdmin as _getImpactCaseStudiesForAdmin,
 	getImpactCaseStudyById as _getImpactCaseStudyById,
 } from "@/lib/data/impact-case-studies";
 
-export const getImpactCaseStudies = cache(_getImpactCaseStudies);
+export const getImpactCaseStudiesForAdmin = cache(_getImpactCaseStudiesForAdmin);
 export const getImpactCaseStudyById = cache(_getImpactCaseStudyById);

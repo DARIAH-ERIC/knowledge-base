@@ -1,7 +1,25 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { imageGridOptions } from "@/config/assets.config";
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
+import { getSelectedRelations } from "@/lib/data/relations";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, sql } from "@/lib/db/sql";
@@ -18,7 +36,12 @@ interface GetFundingCallsParams {
 	dir?: "asc" | "desc";
 }
 
-export async function getFundingCalls(params: GetFundingCallsParams) {
+export async function getFundingCallsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: GetFundingCallsParams,
+) {
+	assertAdminUser(currentUser);
+
 	const { limit = 10, offset = 0, q, sort = "duration", dir = "desc" } = params;
 	const query = q?.trim();
 	const where =
@@ -130,5 +153,86 @@ export async function getFundingCallById(params: GetFundingCallByIdParams) {
 	return data;
 }
 
-export type FundingCallsWithEntities = Awaited<ReturnType<typeof getFundingCalls>>;
+async function getFundingCallVersion(versionId: string) {
+	const fundingCall = await db.query.fundingCalls.findFirst({
+		where: { id: versionId },
+		columns: {
+			id: true,
+			imageCaption: true,
+			imageCaptionMode: true,
+			showTableOfContents: true,
+			duration: true,
+			title: true,
+			summary: true,
+		},
+		with: {
+			entityVersion: {
+				columns: { id: true },
+				with: {
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
+				},
+			},
+			image: { columns: selectedImageColumns, with: selectedImageWith },
+		},
+	});
+
+	if (fundingCall == null) {
+		return null;
+	}
+
+	return { ...fundingCall, image: toSelectedImage(fundingCall.image, imageGridOptions) };
+}
+
+export async function getFundingCallDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, {
+		entityType: "funding_calls",
+		...params,
+	});
+
+	if (version == null) {
+		return null;
+	}
+
+	const [fundingCall, contentBlocks, relations] = await Promise.all([
+		getFundingCallVersion(version.versionId),
+		getResolvedEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (fundingCall == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, fundingCall };
+}
+
+/** Creates the draft to edit when the document has none yet. */
+export async function getFundingCallEditDataForAdmin(
+	currentUser: Pick<User, "role">,
+	slug: string,
+) {
+	const version = await getEditVersionForAdmin(currentUser, { entityType: "funding_calls", slug });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [fundingCall, contentBlocks, relations] = await Promise.all([
+		getFundingCallVersion(version.versionId),
+		getEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (fundingCall == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, fundingCall };
+}
+
+export type FundingCallsWithEntities = Awaited<ReturnType<typeof getFundingCallsForAdmin>>;
 export type FundingCallWithEntities = Awaited<ReturnType<typeof getFundingCallById>>;

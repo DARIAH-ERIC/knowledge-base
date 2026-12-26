@@ -5,13 +5,8 @@ import type { ReactNode } from "react";
 
 import { NationalConsortiumDetails } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-details";
 import { publishNationalConsortiumAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_lib/publish-national-consortium.action";
-import { imageGridOptions } from "@/config/assets.config";
 import { assertAuthenticated } from "@/lib/auth/session";
-import { resolvePlaceholderValuesInContentBlocks } from "@/lib/content-blocks-service";
-import { getOrganisationalUnitEditDataForAdmin } from "@/lib/data/admin-organisational-units";
-import { resolveSelectedDetailVersion } from "@/lib/data/entity-detail-view";
-import { db } from "@/lib/db";
-import { images } from "@/lib/images";
+import { getOrganisationalUnitDetailsForAdmin } from "@/lib/data/admin-organisational-units";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorNationalConsortiumDetailsPageProps extends PageProps<"/[locale]/dashboard/administrator/national-consortia/[slug]/details"> {}
@@ -32,76 +27,41 @@ export async function generateMetadata(
 export default async function DashboardAdministratorNationalConsortiumDetailsPage(
 	props: Readonly<DashboardAdministratorNationalConsortiumDetailsPageProps>,
 ): Promise<ReactNode> {
-	const { params, searchParams: searchParamsPromise } = props;
+	const { params, searchParams } = props;
+	const [{ slug }, { version }, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
+	]);
 
-	const { slug } = await params;
-	const { user } = await assertAuthenticated();
-
-	const anyVersion = await db.query.organisationalUnits.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { version } = await searchParamsPromise;
-
-	const versionState = await resolveSelectedDetailVersion(documentId, version);
-	if (versionState == null) {
-		notFound();
-	}
-	const { hasDraftChanges, publishedId, selectedVersion, versionId } = versionState;
-
-	const nationalConsortiumData = await getOrganisationalUnitEditDataForAdmin(user, {
+	const data = await getOrganisationalUnitDetailsForAdmin(user, {
 		slug,
 		unitType: "national_consortium",
-		versionId,
-		publishedVersionId: publishedId,
+		version,
 	});
 
-	if (nationalConsortiumData == null) {
+	if (data == null) {
 		notFound();
 	}
 
 	const {
-		relations,
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		selectedVersion,
+		unit: nationalConsortium,
 		selectedRelatedEntities,
 		selectedRelatedResources,
+		relations,
 		selectedSocialMediaItems,
-		unit: nationalConsortium,
-	} = nationalConsortiumData;
-
-	const descriptionContentBlocks = await resolvePlaceholderValuesInContentBlocks(
-		nationalConsortium.descriptionContentBlocks,
-	);
-
-	const image =
-		nationalConsortium.image != null
-			? {
-					...nationalConsortium.image,
-					url: images.generateSignedImageUrl({
-						key: nationalConsortium.image.key,
-						options: imageGridOptions,
-					}).url,
-				}
-			: null;
+	} = data;
 
 	return (
 		<NationalConsortiumDetails
 			documentId={documentId}
 			hasDraft={hasDraftChanges}
-			isPublished={publishedId != null}
-			nationalConsortium={{ ...nationalConsortium, descriptionContentBlocks, image }}
+			isPublished={isPublished}
+			nationalConsortium={nationalConsortium}
 			relations={relations}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}

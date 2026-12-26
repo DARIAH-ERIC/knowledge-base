@@ -3,6 +3,7 @@ import { getExtracted } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { DocumentationPageCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/documentation-pages/_components/documentation-page-create-form";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorCreateDocumentationPageProps extends PageProps<"/[locale]/dashboard/administrator/documentation-pages/create"> {}
@@ -18,8 +19,10 @@ export async function generateMetadata(
 	});
 }
 
-export default function DashboardAdministratorCreateDocumentationPage(
+export default async function DashboardAdministratorCreateDocumentationPage(
 	_props: Readonly<DashboardAdministratorCreateDocumentationPageProps>,
-): ReactNode {
+): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	return <DocumentationPageCreateForm />;
 }

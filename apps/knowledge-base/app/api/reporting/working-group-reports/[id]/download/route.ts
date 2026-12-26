@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { getWorkingGroupReportDataForUser } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/get-working-group-report-summary-data";
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import {
 	getWorkingGroupBranding,
 	getWorkingGroupExternalResourceSnapshots,
@@ -11,7 +11,7 @@ export async function GET(
 	_request: NextRequest,
 	{ params }: RouteContext<"/api/reporting/working-group-reports/[id]/download">,
 ): Promise<Response> {
-	const { session, user } = await getCurrentSession();
+	const { session, user } = await getApiSession();
 
 	if (session == null) {
 		return new Response(null, { status: 401 });

@@ -5,23 +5,10 @@ import type { ReactNode } from "react";
 
 import { PageItemEditForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/pages/_components/page-item-edit";
 import { imageGridOptions } from "@/config/assets.config";
-import { getEntityContentBlocks } from "@/lib/content-blocks-service";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
-import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
-import { pagesLifecycleAdapter } from "@/lib/data/pages.lifecycle-adapter";
-import {
-	getEntityRelationOptions,
-	getEntityRelationOptionsByIds,
-	getEntityRelations,
-	getResourceRelationOptions,
-	getResourceRelationOptionsByIds,
-} from "@/lib/data/relations";
-import {
-	selectedImageColumns,
-	selectedImageWith,
-	toSelectedImage,
-} from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { getPageItemEditDataForAdmin } from "@/lib/data/pages";
+import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteEditPageItemPageProps extends PageProps<"/[locale]/dashboard/website/pages/[slug]/edit"> {}
@@ -43,88 +30,31 @@ export default async function DashboardWebsiteEditPageItemPage(
 	props: Readonly<DashboardWebsiteEditPageItemPageProps>,
 ): Promise<ReactNode> {
 	const { params } = props;
+	const [{ slug }, { user }] = await Promise.all([params, assertAuthenticated()]);
 
-	const { slug } = await params;
-
-	const anyVersion = await db.query.pages.findFirst({
-		where: { entityVersion: { entity: { slug } } },
-		columns: {},
-		with: {
-			entityVersion: {
-				columns: {},
-				with: { entity: { columns: { id: true } } },
-			},
-		},
-	});
-
-	if (anyVersion == null) {
-		notFound();
-	}
-
-	const documentId = anyVersion.entityVersion.entity.id;
-
-	const { draftVersionId, hasDraftChanges, publishedId } = await db.transaction(async (tx) => {
-		const draftVersionId = await ensureDraftVersion(tx, documentId, pagesLifecycleAdapter);
-		const { hasDraftChanges, publishedId } = await getDocumentLifecycleState(tx, documentId);
-		return { draftVersionId, hasDraftChanges, publishedId };
-	});
-
-	const [{ items: initialAssets }, pageItem, initialRelatedEntities, initialRelatedResources] =
+	const [data, { items: initialAssets }, initialRelatedEntities, initialRelatedResources] =
 		await Promise.all([
+			getPageItemEditDataForAdmin(user, slug),
 			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "images" }),
-			db.query.pages.findFirst({
-				where: { id: draftVersionId },
-				columns: {
-					id: true,
-					publicationDate: true,
-					title: true,
-					summary: true,
-					imageCaption: true,
-					imageCaptionMode: true,
-					showTableOfContents: true,
-				},
-				with: {
-					entityVersion: {
-						columns: { id: true },
-						with: {
-							entity: {
-								columns: {
-									id: true,
-									slug: true,
-								},
-							},
-							status: {
-								columns: {
-									id: true,
-									type: true,
-								},
-							},
-						},
-					},
-					image: {
-						columns: selectedImageColumns,
-						with: selectedImageWith,
-					},
-				},
-			}),
 			getEntityRelationOptions(),
 			getResourceRelationOptions(),
 		]);
 
-	if (pageItem == null) {
+	if (data == null) {
 		notFound();
 	}
 
-	const { relatedEntityIds, relatedResourceIds } = await getEntityRelations(documentId);
-
-	const [selectedRelatedEntities, selectedRelatedResources] = await Promise.all([
-		getEntityRelationOptionsByIds(relatedEntityIds),
-		getResourceRelationOptionsByIds(relatedResourceIds),
-	]);
-
-	const image = pageItem.image != null ? toSelectedImage(pageItem.image, imageGridOptions) : null;
-
-	const contentBlocks = await getEntityContentBlocks(pageItem.id, "content");
+	const {
+		documentId,
+		hasDraftChanges,
+		isPublished,
+		pageItem,
+		contentBlocks,
+		relatedEntityIds,
+		relatedResourceIds,
+		selectedRelatedEntities,
+		selectedRelatedResources,
+	} = data;
 
 	return (
 		<PageItemEditForm
@@ -138,8 +68,8 @@ export default async function DashboardWebsiteEditPageItemPage(
 			initialRelatedResourceIds={relatedResourceIds}
 			initialRelatedResourceItems={initialRelatedResources.items}
 			initialRelatedResourceTotal={initialRelatedResources.total}
-			isPublished={publishedId != null}
-			pageItem={{ ...pageItem, image }}
+			isPublished={isPublished}
+			pageItem={pageItem}
 			selectedRelatedEntities={selectedRelatedEntities}
 			selectedRelatedResources={selectedRelatedResources}
 		/>

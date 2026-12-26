@@ -1,8 +1,25 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
-import { imageAssetWidth } from "@/config/assets.config";
+import { imageAssetWidth, imageGridOptions } from "@/config/assets.config";
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
+import { getSelectedRelations } from "@/lib/data/relations";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, sql } from "@/lib/db/sql";
@@ -20,7 +37,9 @@ interface GetPagesParams {
 	dir?: "asc" | "desc";
 }
 
-export async function getPages(params: GetPagesParams) {
+export async function getPagesForAdmin(currentUser: Pick<User, "role">, params: GetPagesParams) {
+	assertAdminUser(currentUser);
+
 	const { limit = 10, offset = 0, q, sort = "publicationDate", dir = "desc" } = params;
 	const query = q?.trim();
 	const where = matchesAllTerms(query, schema.pages.title);
@@ -145,5 +164,83 @@ export async function getPageById(params: GetPageByIdParams) {
 	return data;
 }
 
-export type PagesWithEntities = Awaited<ReturnType<typeof getPages>>;
+async function getPageItemVersion(versionId: string) {
+	const pageItem = await db.query.pages.findFirst({
+		where: { id: versionId },
+		columns: {
+			id: true,
+			imageCaption: true,
+			imageCaptionMode: true,
+			showTableOfContents: true,
+			publicationDate: true,
+			title: true,
+			summary: true,
+		},
+		with: {
+			entityVersion: {
+				columns: { id: true },
+				with: {
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
+				},
+			},
+			image: { columns: selectedImageColumns, with: selectedImageWith },
+		},
+	});
+
+	if (pageItem == null) {
+		return null;
+	}
+
+	return {
+		...pageItem,
+		image: pageItem.image != null ? toSelectedImage(pageItem.image, imageGridOptions) : null,
+	};
+}
+
+export async function getPageItemDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, { entityType: "pages", ...params });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [pageItem, contentBlocks, relations] = await Promise.all([
+		getPageItemVersion(version.versionId),
+		getResolvedEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (pageItem == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, pageItem };
+}
+
+/** Creates the draft to edit when the document has none yet. */
+export async function getPageItemEditDataForAdmin(currentUser: Pick<User, "role">, slug: string) {
+	const version = await getEditVersionForAdmin(currentUser, { entityType: "pages", slug });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [pageItem, contentBlocks, relations] = await Promise.all([
+		getPageItemVersion(version.versionId),
+		getEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (pageItem == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, pageItem };
+}
+
+export type PagesWithEntities = Awaited<ReturnType<typeof getPagesForAdmin>>;
 export type PageWithEntities = Awaited<ReturnType<typeof getPageById>>;

@@ -5,7 +5,7 @@ import { getWorkingGroupReportDataForUser } from "@/app/(app)/[locale]/(dashboar
 import { fetchBrandLogo } from "@/app/api/reporting/_lib/report-logo";
 import { type ReportBlock, createReportPdf } from "@/app/api/reporting/_lib/report-pdf";
 import { richTextToText } from "@/app/api/reporting/_lib/rich-text-to-text";
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import {
 	type ReportExternalResourceSnapshot,
 	getWorkingGroupBranding,
@@ -80,7 +80,7 @@ export async function GET(
 	_request: NextRequest,
 	{ params }: RouteContext<"/api/reporting/working-group-reports/[id]/download.pdf">,
 ): Promise<Response> {
-	const { session, user } = await getCurrentSession();
+	const { session, user } = await getApiSession();
 
 	if (session == null) {
 		return new Response(null, { status: 401 });

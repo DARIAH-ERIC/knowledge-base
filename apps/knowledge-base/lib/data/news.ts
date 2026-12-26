@@ -1,10 +1,27 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
-import { imageAssetWidth } from "@/config/assets.config";
+import { imageAssetWidth, imageGridOptions } from "@/config/assets.config";
 import { relationOptionsPageSize } from "@/lib/constants/relations";
+import {
+	getEntityContentBlocks,
+	getResolvedEntityContentBlocks,
+} from "@/lib/content-blocks-service";
+import {
+	type DetailsParams,
+	getDetailsVersionForAdmin,
+	getEditVersionForAdmin,
+} from "@/lib/data/admin-document-versions";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { publishedEntityVersionWhere } from "@/lib/data/current-entity-version";
+import { getSelectedRelations } from "@/lib/data/relations";
+import {
+	selectedImageColumns,
+	selectedImageWith,
+	toSelectedImage,
+} from "@/lib/data/selected-image";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, inArray, sql } from "@/lib/db/sql";
@@ -22,7 +39,13 @@ interface GetNewsParams {
 	dir?: "asc" | "desc";
 }
 
-export async function getNews(params: GetNewsParams, queryDb: Database | Transaction = db) {
+export async function getNewsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: GetNewsParams,
+	queryDb: Database | Transaction = db,
+) {
+	assertAdminUser(currentUser);
+
 	const { limit = 10, offset = 0, q, sort = "publicationDate", dir = "desc" } = params;
 	const query = q?.trim();
 	const where = matchesAllTerms(query, schema.news.title);
@@ -209,5 +232,79 @@ export async function getNewsItemOptionsByIds(ids: ReadonlyArray<string>) {
 	});
 }
 
-export type NewsWithEntities = Awaited<ReturnType<typeof getNews>>;
+async function getNewsItemVersion(versionId: string) {
+	const newsItem = await db.query.news.findFirst({
+		where: { id: versionId },
+		columns: {
+			id: true,
+			imageCaption: true,
+			imageCaptionMode: true,
+			publicationDate: true,
+			title: true,
+			summary: true,
+		},
+		with: {
+			entityVersion: {
+				columns: { id: true },
+				with: {
+					entity: { columns: { id: true, slug: true } },
+					status: { columns: { id: true, type: true } },
+				},
+			},
+			image: { columns: selectedImageColumns, with: selectedImageWith },
+		},
+	});
+
+	if (newsItem == null) {
+		return null;
+	}
+
+	return { ...newsItem, image: toSelectedImage(newsItem.image, imageGridOptions) };
+}
+
+export async function getNewsItemDetailsForAdmin(
+	currentUser: Pick<User, "role">,
+	params: DetailsParams,
+) {
+	const version = await getDetailsVersionForAdmin(currentUser, { entityType: "news", ...params });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [newsItem, contentBlocks, relations] = await Promise.all([
+		getNewsItemVersion(version.versionId),
+		getResolvedEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (newsItem == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, newsItem };
+}
+
+/** Creates the draft to edit when the document has none yet. */
+export async function getNewsItemEditDataForAdmin(currentUser: Pick<User, "role">, slug: string) {
+	const version = await getEditVersionForAdmin(currentUser, { entityType: "news", slug });
+
+	if (version == null) {
+		return null;
+	}
+
+	const [newsItem, contentBlocks, relations] = await Promise.all([
+		getNewsItemVersion(version.versionId),
+		getEntityContentBlocks(version.versionId, "content"),
+		getSelectedRelations(version.documentId),
+	]);
+
+	if (newsItem == null) {
+		return null;
+	}
+
+	return { ...version, ...relations, contentBlocks, newsItem };
+}
+
+export type NewsWithEntities = Awaited<ReturnType<typeof getNewsForAdmin>>;
 export type NewsItemWithEntities = Awaited<ReturnType<typeof getNewsItemById>>;

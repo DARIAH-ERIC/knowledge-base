@@ -3,9 +3,9 @@
 import { assert } from "@acdh-oeaw/lib";
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
-import { forbidden } from "next/navigation";
 
 import { hasDariahCommissionedEvent } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/calculate-operational-cost";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import {
 	getReportingCountries,
 	getReportingWorkingGroups,
@@ -52,12 +52,6 @@ interface GetWorkingGroupReportsListParams extends GetReportingListParams {
 interface GetReportingCampaignsListParams extends GetReportingListParams {
 	dir?: ListSortDirection;
 	sort?: ReportingCampaignsSort;
-}
-
-function assertAdminUser(user: Pick<User, "role">): void {
-	if (user.role !== "admin") {
-		forbidden();
-	}
 }
 
 export interface ReportingStatisticsOverview {

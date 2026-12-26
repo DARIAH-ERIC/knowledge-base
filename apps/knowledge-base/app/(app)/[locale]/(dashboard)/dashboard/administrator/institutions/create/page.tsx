@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { InstitutionCreateForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-create-form";
 import { imageGridOptions } from "@/config/assets.config";
+import { assertAdminPageAccess } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import { getEntityRelationOptions, getResourceRelationOptions } from "@/lib/data/relations";
 import { getSocialMediaOptions } from "@/lib/data/social-media";
@@ -23,6 +24,8 @@ export async function generateMetadata(
 }
 
 export default async function DashboardAdministratorCreateInstitutionPage(): Promise<ReactNode> {
+	await assertAdminPageAccess();
+
 	const [
 		{ items: initialAssets },
 		initialRelatedEntities,

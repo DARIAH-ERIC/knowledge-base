@@ -12,7 +12,8 @@ import { AdminTaskCard } from "@/app/(app)/[locale]/(dashboard)/dashboard/admini
 import { ingestSshocServicesAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/ingest-sshoc-services.action";
 import { syncResourcesSearchIndexAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/sync-resources-search-index.action";
 import { syncWebsiteSearchIndexAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/sync-website-search-index.action";
-import { getLatestBackgroundJobs } from "@/lib/admin-tasks/get-latest-background-jobs";
+import { getLatestBackgroundJobsForAdmin } from "@/lib/admin-tasks/get-latest-background-jobs";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardAdministratorTasksPageProps extends PageProps<"/[locale]/dashboard/administrator/tasks"> {}
@@ -35,7 +36,8 @@ export default async function DashboardAdministratorTasksPage(
 ): Promise<ReactNode> {
 	const t = await getExtracted();
 
-	const latestJobs = await getLatestBackgroundJobs();
+	const { user } = await assertAuthenticated();
+	const latestJobs = await getLatestBackgroundJobsForAdmin(user);
 
 	return (
 		<Fragment>

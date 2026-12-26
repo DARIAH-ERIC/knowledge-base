@@ -1,5 +1,7 @@
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { desc, eq, inArray, sql } from "@/lib/db/sql";
 
@@ -24,10 +26,13 @@ export interface DraftDocument {
  * Every document with unpublished changes awaiting admin review: brand-new drafts (`state =
  * 'draft'`) and drafts layered on a published version (`state = 'published_with_changes'`). One row
  * per document, with a display label resolved from the draft version across all entity subtypes
- * (same COALESCE the audit log uses), ordered most-recently-edited first. Admin-only; the page
- * gates access.
+ * (same COALESCE the audit log uses), ordered most-recently-edited first.
  */
-export async function getDraftDocuments(): Promise<Array<DraftDocument>> {
+export async function getDraftDocumentsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<Array<DraftDocument>> {
+	assertAdminUser(currentUser);
+
 	// The draft version exists for both surfaced states, so resolve names/types from it.
 	const draftVersionId = schema.documentLifecycle.draftId;
 

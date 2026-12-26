@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { NewsPage } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/news/_components/news-page";
 import { dashboardPageSize } from "@/config/pagination.config";
-import { getNews } from "@/lib/data/cached/news";
+import { assertAuthenticated } from "@/lib/auth/session";
+import { getNewsForAdmin } from "@/lib/data/cached/news";
 import type { IntlLocale } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
 import { createMetadata } from "@/lib/server/create-metadata";
@@ -63,14 +64,24 @@ export default async function DashboardWebsiteNewsPage(
 	props: Readonly<DashboardWebsiteNewsPageProps>,
 ): Promise<ReactNode> {
 	const { params, searchParams } = props;
-	const [{ locale }, rawSearchParams] = await Promise.all([params, searchParams]);
+	const [{ locale }, rawSearchParams, { user }] = await Promise.all([
+		params,
+		searchParams,
+		assertAuthenticated(),
+	]);
 	const { page, q } = getListSearchParams(rawSearchParams);
 	const { dir, sort } = getListSortSearchParams(rawSearchParams, {
 		defaultDir: "desc",
 		defaultSort,
 		validSorts,
 	});
-	const news = await getNews({ limit: pageSize, offset: (page - 1) * pageSize, q, sort, dir });
+	const news = await getNewsForAdmin(user, {
+		limit: pageSize,
+		offset: (page - 1) * pageSize,
+		q,
+		sort,
+		dir,
+	});
 	const totalPages = Math.max(Math.ceil(news.total / pageSize), 1);
 
 	if (page > totalPages) {

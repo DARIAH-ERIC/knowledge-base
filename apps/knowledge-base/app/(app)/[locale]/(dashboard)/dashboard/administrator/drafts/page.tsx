@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { DraftsList } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/drafts/_components/drafts-list";
 import { assertAdminPageAccess } from "@/lib/auth/session";
-import { getDraftDocuments } from "@/lib/data/draft-documents";
+import { getDraftDocumentsForAdmin } from "@/lib/data/draft-documents";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 export async function generateMetadata(
@@ -19,9 +19,9 @@ export async function generateMetadata(
 }
 
 export default async function DashboardAdministratorDraftsPage(): Promise<ReactNode> {
-	await assertAdminPageAccess();
+	const { user } = await assertAdminPageAccess();
 
-	const drafts = await getDraftDocuments();
+	const drafts = await getDraftDocumentsForAdmin(user);
 
 	return <DraftsList drafts={drafts} />;
 }

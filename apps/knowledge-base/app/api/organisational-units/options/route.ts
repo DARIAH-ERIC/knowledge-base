@@ -1,7 +1,7 @@
 import { organisationalUnitTypesEnum } from "@dariah-eric/database/schema";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { getCurrentSession } from "@/lib/auth/session";
+import { getApiSession } from "@/lib/auth/session";
 import {
 	type OrganisationalUnitType,
 	getOrganisationalUnitOptions,
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 		return rateLimitResponse;
 	}
 
-	const { session, user } = await getCurrentSession();
+	const { session, user } = await getApiSession();
 
 	if (session == null) {
 		return new NextResponse(null, { status: 401 });

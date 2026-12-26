@@ -9,9 +9,10 @@ import {
 	HeaderTitle,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/header";
 import { FeaturedItemsForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/featured/_components/featured-items-form";
+import { assertAuthenticated } from "@/lib/auth/session";
 import { getAnnouncementOptions, getAnnouncementOptionsByIds } from "@/lib/data/announcements";
 import { getEventOptions, getEventOptionsByIds } from "@/lib/data/events";
-import { db } from "@/lib/db";
+import { getFeaturedItemIdsForAdmin } from "@/lib/data/site-metadata";
 import { createMetadata } from "@/lib/server/create-metadata";
 
 interface DashboardWebsiteFeaturedPageProps extends PageProps<"/[locale]/dashboard/website/featured"> {}
@@ -34,14 +35,8 @@ export default async function DashboardWebsiteFeaturedPage(
 ): Promise<ReactNode> {
 	const t = await getExtracted();
 
-	const siteMetadataRow = await db.query.siteMetadata.findFirst({
-		columns: {
-			featuredItemIds: true,
-		},
-	});
-
-	const featuredNewsIds = siteMetadataRow?.featuredItemIds?.news ?? [];
-	const featuredEventIds = siteMetadataRow?.featuredItemIds?.events ?? [];
+	const { user } = await assertAuthenticated();
+	const { featuredEventIds, featuredNewsIds } = await getFeaturedItemIdsForAdmin(user);
 
 	const [
 		initialFeaturedNewsOptions,

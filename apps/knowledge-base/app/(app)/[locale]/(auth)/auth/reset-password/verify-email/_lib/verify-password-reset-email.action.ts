@@ -58,8 +58,11 @@ export const verifyPasswordResetEmailAction = createServerAction(
 		}
 
 		auth.emailVerificationBucket.reset(session.userId);
-		await auth.setPasswordResetSessionAsEmailVerified(session.id);
 
+		/**
+		 * The code proves control of the address it was sent to. That only counts while it is still the
+		 * account's address, so the session is marked as verified after the match, never before.
+		 */
 		const emailMatches = await auth.setUserAsEmailVerifiedIfEmailMatches(
 			session.userId,
 			session.email,
@@ -67,6 +70,8 @@ export const verifyPasswordResetEmailAction = createServerAction(
 		if (!emailMatches) {
 			return createActionStateError({ message: t("Please restart the process.") });
 		}
+
+		await auth.setPasswordResetSessionAsEmailVerified(session.id);
 
 		redirect({ href: "/auth/reset-password/two-factor", locale });
 	},

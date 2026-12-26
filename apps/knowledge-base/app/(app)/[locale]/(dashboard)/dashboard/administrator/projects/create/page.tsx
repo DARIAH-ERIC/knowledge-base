@@ -28,18 +28,18 @@ export async function generateMetadata(
 export default async function DashboardAdministratorCreateProjectPage(
 	_props: Readonly<DashboardAdministratorCreateProjectPageProps>,
 ): Promise<ReactNode> {
-	const { items: initialAssets } = await getMediaLibraryAssets({
-		imageUrlOptions: imageGridOptions,
-		prefix: "logos",
-	});
-
 	const { user } = await assertAuthenticated();
-	const [{ initialSocialMedia, scopes }, initialRelatedEntities, initialRelatedResources] =
-		await Promise.all([
-			getProjectCreateDataForAdmin(user),
-			getEntityRelationOptions(),
-			getResourceRelationOptions(),
-		]);
+	const [
+		{ initialSocialMedia, scopes },
+		{ items: initialAssets },
+		initialRelatedEntities,
+		initialRelatedResources,
+	] = await Promise.all([
+		getProjectCreateDataForAdmin(user),
+		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
+		getEntityRelationOptions(),
+		getResourceRelationOptions(),
+	]);
 
 	return (
 		<ProjectCreateForm

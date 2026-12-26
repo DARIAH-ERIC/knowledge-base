@@ -10,11 +10,13 @@ import {
 	publishVersion,
 	touchVersion,
 } from "@/lib/data/entity-lifecycle";
-import { getNews } from "@/lib/data/news";
+import { getNewsForAdmin } from "@/lib/data/news";
 import { newsLifecycleAdapter } from "@/lib/data/news.lifecycle-adapter";
 import type { Transaction } from "@/lib/db";
 import { eq } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
+
+const admin = { role: "admin" } as const;
 
 async function seedDraftNews(tx: Transaction, title = f.lorem.sentence()) {
 	const type = await tx.query.entityTypes.findFirst({
@@ -43,7 +45,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedDraftNews(tx);
 
-			const { data } = await getNews({}, tx);
+			const { data } = await getNewsForAdmin(admin, {}, tx);
 			const item = data.find((d) => d.documentId === documentId);
 
 			expect(item).toBeDefined();
@@ -58,7 +60,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 			await publishVersion(tx, documentId, newsLifecycleAdapter);
 			await discardDraftVersion(tx, documentId, newsLifecycleAdapter);
 
-			const { data } = await getNews({}, tx);
+			const { data } = await getNewsForAdmin(admin, {}, tx);
 			const matching = data.filter((d) => d.documentId === documentId);
 
 			expect(matching).toHaveLength(1);
@@ -72,7 +74,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 			const { documentId } = await seedDraftNews(tx);
 			await publishVersion(tx, documentId, newsLifecycleAdapter);
 
-			const { data } = await getNews({}, tx);
+			const { data } = await getNewsForAdmin(admin, {}, tx);
 			const matching = data.filter((d) => d.documentId === documentId);
 
 			expect(matching).toHaveLength(1);
@@ -99,7 +101,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 				publishedOnly.documentId,
 			]);
 
-			const { data, total } = await getNews({ limit: 1000 }, tx);
+			const { data, total } = await getNewsForAdmin(admin, { limit: 1000 }, tx);
 			const seededInResults = data.filter((d) => seededIds.has(d.documentId));
 
 			expect(seededInResults).toHaveLength(3);
@@ -119,7 +121,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 				.set({ title: updatedTitle })
 				.where(eq(schema.news.id, draftVersionId));
 
-			const { data } = await getNews({}, tx);
+			const { data } = await getNewsForAdmin(admin, {}, tx);
 			const item = data.find((d) => d.documentId === documentId);
 
 			expect(item?.title).toBe(updatedTitle);
@@ -144,7 +146,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 				.where(eq(schema.news.id, draftVersionId));
 			await touchVersion(tx, draftVersionId, new Date(publishedVersion.updatedAt.getTime() + 1000));
 
-			const { data } = await getNews({}, tx);
+			const { data } = await getNewsForAdmin(admin, {}, tx);
 			const item = data.find((d) => d.documentId === documentId);
 
 			expect(item?.title).toBe(updatedTitle);
