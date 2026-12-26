@@ -119,6 +119,35 @@ describe("funding-calls", () => {
 			});
 		});
 
+		it("should treat the end date as the last open day", async () => {
+			await withTransaction(async (db) => {
+				// The date picker stores the end as midnight utc at the start of that day.
+				const today = new Date();
+				today.setUTCHours(0, 0, 0, 0);
+				const start = addDays(today, -10);
+
+				const endsToday = createItemWithDuration({ start, end: today });
+				const endedYesterday = createItemWithDuration({ start, end: addDays(today, -1) });
+				await seed(db, [endsToday, endedYesterday]);
+
+				const client = createTestClient(db);
+
+				async function getIds(status: "closed" | "open") {
+					const response = await client["funding-calls"].$get({ query: { status, limit: "100" } });
+					const data = await response.json();
+
+					return data.data.map((item) => item.id);
+				}
+
+				const [open, closed] = [await getIds("open"), await getIds("closed")];
+
+				expect(open).toContain(endsToday.fundingCall.id);
+				expect(open).not.toContain(endedYesterday.fundingCall.id);
+				expect(closed).toContain(endedYesterday.fundingCall.id);
+				expect(closed).not.toContain(endsToday.fundingCall.id);
+			});
+		});
+
 		it("should support repeated status filters and order the merged result by duration desc", async () => {
 			await withTransaction(async (db) => {
 				const client = createTestClient(db);
