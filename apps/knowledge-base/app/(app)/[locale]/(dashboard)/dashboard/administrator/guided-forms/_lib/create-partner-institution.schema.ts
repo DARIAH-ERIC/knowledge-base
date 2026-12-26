@@ -1,6 +1,7 @@
 import * as v from "valibot";
 
 import { partnerInstitutionStatusTypes } from "@/lib/data/wizard-preflight";
+import { RorInputSchema } from "@/lib/external-identifier-input";
 import { OptionalSummaryInputSchema } from "@/lib/summary-input";
 
 /**
@@ -17,7 +18,7 @@ export const CreatePartnerInstitutionActionInputSchema = v.pipe(
 		institutionDocumentId: v.nullish(v.pipe(v.string(), v.uuid()), null),
 		name: v.pipe(v.string(), v.nonEmpty()),
 		acronym: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
-		ror: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
+		ror: v.nullish(RorInputSchema, null),
 		summary: OptionalSummaryInputSchema,
 		countryDocumentId: v.pipe(v.string(), v.uuid()),
 		locatedInStart: v.pipe(v.string(), v.isoDate(), v.toDate()),

@@ -2471,6 +2471,17 @@ msgid "Link"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-list.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/[id]/page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/[id]/page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-summary-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/[year]/[slug]/page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-summary-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/[year]/[slug]/page.tsx
+msgctxt "JudhTj"
+msgid "Download JSON"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-list.tsx
 msgctxt "CYbwwJ"
 msgid "Open actions menu"
 msgstr ""
@@ -4209,16 +4220,6 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/[id]/page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/[id]/page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-summary-screen.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/[year]/[slug]/page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-summary-screen.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/[year]/[slug]/page.tsx
-msgctxt "JudhTj"
-msgid "Download JSON"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/[id]/page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/[id]/page.tsx
 msgctxt "1mBBwv"
 msgid "External data snapshots could not be loaded. Stored report data is unaffected."
 msgstr ""
@@ -4670,6 +4671,11 @@ msgid "ORCID"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
+msgctxt "p24zre"
+msgid "Enter a valid ORCID, for example 0000-0002-1825-0097."
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
 msgctxt "cCivJ9"
 msgid "Which appointment is ending, and when. The governance-body membership it pairs with is closed on the same date, and is shown on the next step."
 msgstr ""
@@ -4786,6 +4792,11 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/institution-relations/_components/institution-relations-page.tsx
 msgctxt "_2syl4"
 msgid "No institution selected"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/partner-institution-wizard.tsx
+msgctxt "3mM-pm"
+msgid "Enter a valid ROR, for example 03prydq77."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/partner-institution-wizard.tsx

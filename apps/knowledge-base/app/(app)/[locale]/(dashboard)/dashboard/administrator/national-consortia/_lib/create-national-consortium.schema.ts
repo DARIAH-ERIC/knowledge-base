@@ -3,12 +3,13 @@ import * as v from "valibot";
 
 import { ContentBlockInputSchema } from "@/lib/content-block-input";
 import { EntitySlugInputSchema } from "@/lib/entity-slug-input";
+import { RorInputSchema } from "@/lib/external-identifier-input";
 
 export const CreateNationalConsortiumActionInputSchema = v.object({
 	slug: EntitySlugInputSchema,
 	...v.pick(OrganisationalUnitInsertSchema, ["name", "summary"]).entries,
 	acronym: v.optional(v.pipe(v.string(), v.nonEmpty())),
-	ror: v.optional(v.pipe(v.string(), v.nonEmpty())),
+	ror: v.optional(RorInputSchema),
 	sshocMarketplaceActorId: v.nullish(
 		v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
 		null,

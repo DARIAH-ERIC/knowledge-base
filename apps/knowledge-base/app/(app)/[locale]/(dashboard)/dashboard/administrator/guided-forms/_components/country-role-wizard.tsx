@@ -47,6 +47,7 @@ import type {
 	EndCountryRolePreflight,
 	PersonRoleType,
 } from "@/lib/data/wizard-preflight";
+import { isOrcid } from "@/lib/external-identifier-input";
 import {
 	type OrganisationalUnitOption,
 	toOrganisationalUnitDocumentOptionsPage,
@@ -192,11 +193,12 @@ export function CountryRoleWizard(props: Readonly<CountryRoleWizardProps>): Reac
 
 	const isEndMode = wizardMode === "end";
 
+	const isOrcidInvalid = orcid.trim() !== "" && !isOrcid(orcid);
 	const isStepOneComplete =
 		// Ending an appointment always starts from someone who already has one.
 		isEndMode || mode === "existing"
 			? person != null
-			: name.trim() !== "" && sortName.trim() !== "";
+			: name.trim() !== "" && sortName.trim() !== "" && !isOrcidInvalid;
 	const isStepTwoComplete = isEndMode
 		? appointmentId != null && endDate != null
 		: country != null && roleType != null && start != null;
@@ -460,10 +462,12 @@ export function CountryRoleWizard(props: Readonly<CountryRoleWizardProps>): Reac
 									<Input />
 									<FieldError />
 								</TextField>
-								<TextField onChange={setOrcid} value={orcid}>
+								<TextField isInvalid={isOrcidInvalid} onChange={setOrcid} value={orcid}>
 									<Label>{t("ORCID")}</Label>
 									<Input />
-									<FieldError />
+									<FieldError>
+										{t("Enter a valid ORCID, for example 0000-0002-1825-0097.")}
+									</FieldError>
 								</TextField>
 							</Fragment>
 						)}
