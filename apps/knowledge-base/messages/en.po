@@ -5488,8 +5488,8 @@ msgid "is a member"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/duplicate-assets.tsx
-msgctxt "rQ-e9u"
-msgid "{count} images have no content hash yet and are not compared. Run the content-hash backfill to include them."
+msgctxt "NWM1Lc"
+msgid "{count} images have no content hash and are not compared."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/duplicate-assets.tsx

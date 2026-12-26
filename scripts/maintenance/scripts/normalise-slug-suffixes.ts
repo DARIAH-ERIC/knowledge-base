@@ -180,8 +180,8 @@ function toRegexLiteral(value: string): string {
  *
  * A rich-text link that points at one of our documents stores a _reference_ and survives a rename
  * (see `link-targets.ts`), but a plain `href` — everything the WordPress import wrote, everything
- * `data:clean:richtext-links` rewrote to a website route, every hand-typed link — stores the slug
- * as text and does not. Those are the rows a rename silently breaks, so they are found before it
+ * the WordPress link cleanup rewrote to a website route, every hand-typed link — stores the slug as
+ * text and does not. Those are the rows a rename silently breaks, so they are found before it
  * happens rather than reported as 404s later.
  *
  * Matched as `/<slug>` up to a path boundary, which covers a root-relative path, a locale-prefixed

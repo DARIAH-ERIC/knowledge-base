@@ -14,9 +14,8 @@ import { writeTsvReport } from "../lib/tsv-report";
  * duplicates.
  *
  * Duplicates are matched by the SHA-256 digest recorded in `assets.content_hash`, so no stored
- * object is downloaded; images without a recorded hash are skipped until
- * `data:backfill:asset-content-hashes` has hashed them. References are rewritten both by id
- * (foreign keys to `assets.id`) and by key (exact string values embedded in JSON/rich-text
+ * object is downloaded; images without a recorded hash are skipped. References are rewritten both
+ * by id (foreign keys to `assets.id`) and by key (exact string values embedded in JSON/rich-text
  * columns).
  *
  * @example
@@ -413,9 +412,7 @@ async function createDuplicatePlans(options: {
 	const { assets, unhashed } = await findDuplicateCandidates({ label: options.label });
 
 	if (unhashed > 0) {
-		log.warn(
-			`Skipping ${String(unhashed)} image(s) without a content hash. Run \`data:backfill:asset-content-hashes\` to include them.`,
-		);
+		log.warn(`Skipping ${String(unhashed)} image(s) without a content hash.`);
 	}
 
 	const duplicateGroups = Array.from(groupBy(assets, (asset) => asset.sha256).values());

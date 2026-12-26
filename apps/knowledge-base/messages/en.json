@@ -822,7 +822,7 @@
   "19AjgC": "No data-integrity issues found.",
   "uDQUqn": "not a member",
   "j-hMBq": "is a member",
-  "rQ-e9u": "{count} images have no content hash yet and are not compared. Run the content-hash backfill to include them.",
+  "NWM1Lc": "{count} images have no content hash and are not compared.",
   "iFLovM": "No duplicate images found.",
   "VBQ0VM": "Could not merge the duplicate images. Please try again.",
   "tQM9Ud": "{count} groups of binary-identical images found.",

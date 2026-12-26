@@ -13,8 +13,7 @@ dashboard counterpart — they exist precisely because the work needs a reviewed
 
 ### versions
 
-Every script here writes to **all** of a document's versions, draft and published alike, and the
-helper in `lib/entity-versions.ts` is how the content-block ones group their rows to do it.
+Every script here writes to **all** of a document's versions, draft and published alike.
 
 Scoping a maintenance script to `entity_status = 'published'` reads as the safe choice and is the
 opposite. The CMS edit pages call `ensureDraftVersion` and render the draft
@@ -27,11 +26,8 @@ and `document_lifecycle.state` still reads `published`.
 That last property is also what makes writing to the draft safe: it cannot flip an item to
 `published_with_changes` or manufacture a draft that an editor then has to reconcile.
 
-Matching is done **per version**, never across versions pooled together. The guards these scripts
-rely on — "exactly one block uses this image", "exactly one node run matches this table", "this field
-has no accordion yet", block positions — are properties of a single version's block list. Evaluated
-over a draft and a published version at once they would double-count and reject nearly everything as
-ambiguous.
+Matching is done **per version**, never across versions pooled together: evaluated over a draft and a
+published version at once, a check like "exactly one block uses this" would count everything twice.
 
 The two `data:backfill:institution-*` scripts share a shape — propose a value for one column by matching local
 records against an external register, write every proposal to a TSV, apply only the unambiguous ones
@@ -178,25 +174,6 @@ JSON/rich-text fields. It does not delete stale rows or objects — run
 
 Requires the same `DATABASE_*` and `S3_*` environment variables as `data:clean:unused-assets`.
 
-### `data:import:embedded-images`
-
-Moves images stored inside rich text — plain `image` nodes pointing at an external `src`, and
-`assetImage` nodes the editor never split out — into the media library and `image` content blocks.
-External images are downloaded, prepared like a dashboard upload and stored as assets labelled with
-their source url (reused on re-runs). Writes a TSV report to `.cache/embedded-images.tsv`.
-
-```bash
-pnpm --filter @dariah-eric/maintenance run data:import:embedded-images                                 # dry run
-pnpm --filter @dariah-eric/maintenance run data:import:embedded-images -- --apply                      # import + rewrite
-pnpm --filter @dariah-eric/maintenance run data:import:embedded-images -- --apply --drop-unresolved    # also remove unrecoverable images
-```
-
-A body holding an image that cannot be resolved (relative url, failed download, unknown asset key)
-is left untouched unless `--drop-unresolved` is passed. Images nested in lists, tables or quotes are
-placed after their container and marked `nested` in the report. The dashboard no longer has the plain
-`image` node in its schema, so run this to completion before deploying that change. Requires the
-same `DATABASE_*` and `S3_*` environment variables as `data:clean:unused-assets`.
-
 ### `data:clean:empty-content-blocks`
 
 Removes semantically empty `rich_text` content blocks (empty paragraphs, stray hard breaks,
@@ -209,39 +186,6 @@ pnpm --filter @dariah-eric/maintenance run data:clean:empty-content-blocks -- --
 
 The empty set is recomputed at deletion time, so a block edited to have content since the report is
 protected. Only the database is touched (needs the `DATABASE_*` env vars).
-
-### `data:clean:richtext-links`
-
-Finds migrated WordPress links in `rich_text` blocks and accordion item rich text. Deterministic
-matches are rewritten to canonical website routes; unresolved internal links are reported for manual
-review and never changed automatically. Writes a combined TSV report to
-`.cache/richtext-link-cleanup.tsv` and split reports to `.cache/richtext-link-rewrites.tsv` and
-`.cache/richtext-link-review.tsv`.
-
-```bash
-pnpm --filter @dariah-eric/maintenance run data:clean:richtext-links            # dry run
-pnpm --filter @dariah-eric/maintenance run data:clean:richtext-links -- --apply # rewrite deterministic matches
-```
-
-The link set is recomputed at mutation time, so a block edited since the report is protected. Only
-the database is touched (needs the `DATABASE_*` env vars).
-
-### `data:convert:legacy-blockquotes`
-
-Converts WordPress-era blockquotes whose attribution was typed in as prose into quotes with a
-structured byline. Two shapes are recognised: a last paragraph inside the quote reading `— Name,
-description`, and a paragraph right after the quote reading `Name (Affiliation): …`. Every other
-blockquote is left as it is. Writes a TSV report of conversions and skipped quotes to
-`.cache/legacy-blockquotes.tsv`.
-
-```bash
-pnpm --filter @dariah-eric/maintenance run data:convert:legacy-blockquotes            # dry run
-pnpm --filter @dariah-eric/maintenance run data:convert:legacy-blockquotes -- --apply # convert
-```
-
-Draft and published versions are both converted, and each block is converted again at write time, so
-a block edited since the report is protected. Re-running is a no-op. Only the database is touched
-(needs the `DATABASE_*` env vars).
 
 ### `data:clean:unused-social-media`
 
