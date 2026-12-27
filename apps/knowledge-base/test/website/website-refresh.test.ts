@@ -115,9 +115,18 @@ const { createPartnerInstitutionAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/create-partner-institution.action");
 const { retireUnitAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/retire-unit.action");
+const { deleteInstitutionAction } =
+	await import("@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_lib/delete-institution.action");
+const { publishInstitutionAction } =
+	await import("@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_lib/publish-institution.action");
+const { updateInstitutionAction } =
+	await import("@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_lib/update-institution.action");
 const { mergeEntitiesAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_lib/merge-entities.action");
-const { createPublishedDocument } = await import("@/lib/data/entity-lifecycle");
+const { createPublishedDocument, ensureDraftVersion, publishVersionForAdmin } =
+	await import("@/lib/data/entity-lifecycle");
+const { organisationalUnitsLifecycleAdapter } =
+	await import("@/lib/data/organisational-units.lifecycle-adapter");
 const { nationalCoordinatorCommitteeSlug } = await import("@/lib/data/governance-body-slugs");
 const { saveAndPublishIntent } = await import("@/lib/form-intent");
 const { dispatchWebhook } = await import("@/lib/webhook/dispatch-webhook");
@@ -338,6 +347,162 @@ describe("merging two records", () => {
 	it("leaves the navigation alone when none of its items linked to the merged record", async () => {
 		await withAdmin(async (tx) => {
 			expect(await mergePages(tx, false)).toStrictEqual(["pages"]);
+		});
+	});
+});
+
+/**
+ * Project pages show the name, ROR and website of their partners. Institutions change far more
+ * often than that, and refreshing projects refreshes every one of them.
+ */
+describe("project partners", () => {
+	async function seedPublishedInstitution(
+		tx: Transaction,
+		{ isPartner }: { isPartner: boolean },
+	): Promise<string> {
+		const institution = await seedUnit(tx, "institution");
+		await publishVersionForAdmin(
+			{ role: "admin" },
+			tx,
+			institution,
+			organisationalUnitsLifecycleAdapter,
+		);
+
+		if (isPartner) {
+			const [type, role] = await Promise.all([
+				tx.query.entityTypes.findFirst({ where: { type: "projects" }, columns: { id: true } }),
+				tx.query.projectRoles.findFirst({ columns: { id: true } }),
+			]);
+			assert(type);
+			assert(role);
+			const project = await createPublishedDocument(tx, type.id, `project-${randomUUID()}`);
+			await tx.insert(schema.projectsToOrganisationalUnits).values({
+				projectDocumentId: project.documentId,
+				unitDocumentId: institution,
+				roleId: role.id,
+			});
+		}
+
+		return institution;
+	}
+
+	async function publishWith(
+		tx: Transaction,
+		institution: string,
+		changes: Partial<schema.OrganisationalUnitInput>,
+	): Promise<Array<string>> {
+		const draftId = await ensureDraftVersion(tx, institution, organisationalUnitsLifecycleAdapter);
+		await tx
+			.update(schema.organisationalUnits)
+			.set(changes)
+			.where(eq(schema.organisationalUnits.id, draftId));
+
+		return runAction(() => publishInstitutionAction(institution));
+	}
+
+	it("refreshes projects when a partner is published with a new name", async () => {
+		await withAdmin(async (tx) => {
+			const institution = await seedPublishedInstitution(tx, { isPartner: true });
+
+			expect(await publishWith(tx, institution, { name: "New name" })).toContain("projects");
+		});
+	});
+
+	it("refreshes projects when a partner is published with another account", async () => {
+		await withAdmin(async (tx) => {
+			const institution = await seedPublishedInstitution(tx, { isPartner: true });
+			const draftId = await ensureDraftVersion(
+				tx,
+				institution,
+				organisationalUnitsLifecycleAdapter,
+			);
+			const type = await tx.query.socialMediaTypes.findFirst({
+				where: { type: "website" },
+				columns: { id: true },
+			});
+			assert(type);
+			const [website] = await tx
+				.insert(schema.socialMedia)
+				.values({ name: "Website", url: "https://example.com", typeId: type.id })
+				.returning({ id: schema.socialMedia.id });
+			assert(website);
+			await tx
+				.insert(schema.organisationalUnitsToSocialMedia)
+				.values({ organisationalUnitId: draftId, socialMediaId: website.id });
+
+			expect(await runAction(() => publishInstitutionAction(institution))).toContain("projects");
+		});
+	});
+
+	it("refreshes projects when a partner is renamed with the form", async () => {
+		await withAdmin(async (tx) => {
+			const institution = await seedPublishedInstitution(tx, { isPartner: true });
+			const draftId = await ensureDraftVersion(
+				tx,
+				institution,
+				organisationalUnitsLifecycleAdapter,
+			);
+
+			const tags = await runAction(() =>
+				updateInstitutionAction(
+					createActionStateInitial(),
+					toFormData({
+						id: draftId,
+						documentId: institution,
+						name: "New name",
+						intent: saveAndPublishIntent,
+					}),
+				),
+			);
+
+			expect(tags).toContain("projects");
+		});
+	});
+
+	it("leaves projects alone when something changes which they do not show", async () => {
+		await withAdmin(async (tx) => {
+			const institution = await seedPublishedInstitution(tx, { isPartner: true });
+
+			const tags = await publishWith(tx, institution, { summary: "New summary" });
+
+			expect(tags).toContain("members-partners");
+			expect(tags).not.toContain("projects");
+		});
+	});
+
+	it("leaves projects alone when an institution without projects is renamed", async () => {
+		await withAdmin(async (tx) => {
+			const institution = await seedPublishedInstitution(tx, { isPartner: false });
+
+			const tags = await publishWith(tx, institution, { name: "New name" });
+
+			expect(tags).toContain("members-partners");
+			expect(tags).not.toContain("projects");
+		});
+	});
+
+	it("refreshes projects when a partner is merged into another institution", async () => {
+		await withAdmin(async (tx) => {
+			const source = await seedPublishedInstitution(tx, { isPartner: true });
+			const target = await seedPublishedInstitution(tx, { isPartner: false });
+
+			expect(await runAction(() => mergeEntitiesAction(source, target))).toContain("projects");
+		});
+	});
+
+	it.each([
+		{ isPartner: true, title: "refreshes projects when a partner is deleted" },
+		{
+			isPartner: false,
+			title: "leaves projects alone when an institution without projects is deleted",
+		},
+	])("$title", async ({ isPartner }) => {
+		await withAdmin(async (tx) => {
+			const institution = await seedPublishedInstitution(tx, { isPartner });
+
+			const tags = await runAction(() => deleteInstitutionAction(institution));
+
+			expect(tags.includes("projects")).toBe(isPartner);
 		});
 	});
 });
