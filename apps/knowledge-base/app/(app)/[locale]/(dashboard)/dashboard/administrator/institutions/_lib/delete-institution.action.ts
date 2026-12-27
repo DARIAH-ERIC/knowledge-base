@@ -10,6 +10,7 @@ import {
 	getDocumentVersions,
 } from "@/lib/data/entity-lifecycle";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
+import { isProjectPartner } from "@/lib/data/published-project-partners";
 import { eq, inArray, or } from "@/lib/db/sql";
 import {
 	deleteWebsiteDocument,
@@ -76,6 +77,8 @@ export const deleteInstitutionAction = createCommandAction({
 			await tx.delete(schema.entityVersions).where(inArray(schema.entityVersions.id, versionIds));
 		}
 
+		const affectsProjects = await isProjectPartner(tx, documentId);
+
 		// Document-level relations have no ON DELETE CASCADE; remove them before the entity row.
 		await deleteDocumentRelations(tx, documentId);
 
@@ -85,6 +88,7 @@ export const deleteInstitutionAction = createCommandAction({
 			subjectId: documentId,
 			subjectLabel,
 			descriptor,
+			postCommitData: { affectsProjects },
 		};
 	},
 
@@ -92,6 +96,11 @@ export const deleteInstitutionAction = createCommandAction({
 		if (result.descriptor != null) {
 			await deleteWebsiteDocument(result.descriptor);
 		}
-		await dispatchWebhook({ tags: ["members-partners"] });
+		await dispatchWebhook({
+			tags: [
+				"members-partners",
+				...(result.postCommitData.affectsProjects ? (["projects"] as const) : []),
+			],
+		});
 	},
 });

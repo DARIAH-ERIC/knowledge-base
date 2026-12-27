@@ -65,10 +65,15 @@ export const mergeEntitiesAction = createCommandAction({
 			await deleteWebsiteDocument(result.sourceDescriptor);
 		}
 		await syncWebsiteDocumentForEntity(result.targetId);
+		const { summary } = result.successData;
 		await dispatchWebhookForEntityType(
 			result.entityType as Parameters<typeof dispatchWebhookForEntityType>[0],
-			// The navigation is part of every page, so only refresh it when one of its items changed.
-			result.successData.summary.navigation_items != null ? ["navigation"] : [],
+			// The navigation is part of every page, and there is one tag for all projects, so only refresh
+			// them when a navigation item, or a partner of a project, changed.
+			[
+				...(summary.navigation_items != null ? (["navigation"] as const) : []),
+				...(summary.projects_to_organisational_units != null ? (["projects"] as const) : []),
+			],
 		);
 	},
 });

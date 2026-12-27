@@ -13,6 +13,7 @@ import {
 } from "@/lib/data/entity-lifecycle";
 import { replaceEntityVersionFieldContentBlocks } from "@/lib/data/entity-version-fields";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
+import { willChangeProjectPartner } from "@/lib/data/published-project-partners";
 import { syncEntityRelations } from "@/lib/data/relations";
 import { syncOrganisationalUnitSocialMedia } from "@/lib/data/social-media-relations";
 import { checkSshocMarketplaceActorIdAvailable } from "@/lib/data/sshoc-marketplace-actor-id";
@@ -91,7 +92,9 @@ export const updateInstitutionAction = createMutationAction({
 		);
 		await touchVersion(tx, draftVersionId);
 
+		let affectsProjects = false;
 		if (shouldSaveAndPublish(formData)) {
+			affectsProjects = await willChangeProjectPartner(tx, input.documentId);
 			await publishVersionForAdmin(user, tx, input.documentId, organisationalUnitsLifecycleAdapter);
 		}
 
@@ -101,6 +104,7 @@ export const updateInstitutionAction = createMutationAction({
 			auditSummary: {
 				lifecycle: shouldSaveAndPublish(formData) ? "published" : "draft",
 			},
+			postCommitData: { affectsProjects },
 		};
 	},
 
@@ -109,6 +113,11 @@ export const updateInstitutionAction = createMutationAction({
 			return;
 		}
 		await syncWebsiteDocumentForEntity(result.subjectId);
-		await dispatchWebhook({ tags: ["members-partners"] });
+		await dispatchWebhook({
+			tags: [
+				"members-partners",
+				...(result.postCommitData?.affectsProjects === true ? (["projects"] as const) : []),
+			],
+		});
 	},
 });
