@@ -8,7 +8,11 @@ import { revalidatePath } from "next/cache";
 import * as v from "valibot";
 
 import { UpdateUnitRelationActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/update-unit-relation.schema";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { db } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
 import { eq } from "@/lib/db/sql";
@@ -18,7 +22,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateUnitRelationAction = createServerAction(
 	{ access: "admin" },
-	async function updateUnitRelationAction(state, formData, { user }) {
+	async function updateUnitRelationAction(state, formData, { user, realUser, isImpersonating }) {
 		const locale = await getLocale();
 		const t = await getExtracted();
 		const result = await v.safeParseAsync(
@@ -52,7 +56,7 @@ export const updateUnitRelationAction = createServerAction(
 					.where(eq(schema.organisationalUnitsRelations.id, id));
 
 				await recordAuditEvent(tx, {
-					actorUserId: user?.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "update",
 					subjectType: "unit_relations",
 					subjectId: id,

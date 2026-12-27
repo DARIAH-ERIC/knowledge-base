@@ -10,7 +10,11 @@ import * as v from "valibot";
 
 import { CreateUnitRelationActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/create-unit-relation.schema";
 import { assertCanManageCountryInstitutionRelation } from "@/app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_lib/authorize-country-institution-relation";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { db } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
 import { notifyRelationChange } from "@/lib/email/send-delegated-change-notification";
@@ -26,7 +30,11 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const createDelegatedUnitRelationAction = createServerAction(
 	{ access: "signed-in" },
-	async function createDelegatedUnitRelationAction(state, formData, { user, realUser }) {
+	async function createDelegatedUnitRelationAction(
+		state,
+		formData,
+		{ user, realUser, isImpersonating },
+	) {
 		const locale = await getLocale();
 		const t = await getExtracted();
 
@@ -68,7 +76,7 @@ export const createDelegatedUnitRelationAction = createServerAction(
 					.then((rows) => rows[0]!);
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "create",
 					subjectType: "unit_relations",
 					subjectId: inserted.id,

@@ -7,7 +7,11 @@ import { getExtracted, getLocale } from "next-intl/server";
 import * as v from "valibot";
 
 import { CreateSocialMediaSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/_lib/create-social-media.schema";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { assertCanCreateSocialMedia } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { getIntlLanguage } from "@/lib/i18n/locales";
@@ -79,8 +83,7 @@ export const createSocialMediaAction = createServerAction<CreatedSocialMedia>(
 			assert(row);
 
 			await recordAuditEvent(tx, {
-				actorUserId: user.id,
-				impersonatedByUserId: isImpersonating ? realUser?.id : null,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: "create",
 				subjectType: "social_media",
 				subjectId: row.id,

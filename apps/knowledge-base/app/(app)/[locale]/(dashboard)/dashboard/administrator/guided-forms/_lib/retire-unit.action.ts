@@ -4,7 +4,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { RetireUnitActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/retire-unit.schema";
-import { recordAuditEvent } from "@/lib/audit/audit-log";
+import { getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
 import { inArray } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 import { UserFacingError } from "@/lib/user-facing-error";
@@ -29,7 +29,7 @@ export const retireUnitAction = createMutationAction({
 		"/[locale]/dashboard/administrator/guided-forms",
 	],
 
-	async mutate(tx, input, { user }) {
+	async mutate(tx, input, { user, realUser, isImpersonating }) {
 		const t = await getExtracted();
 
 		let closedUnitRelations = 0;
@@ -56,7 +56,7 @@ export const retireUnitAction = createMutationAction({
 					.where(inArray(schema.organisationalUnitsRelations.id, [row.id]));
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "relation_end",
 					subjectType: "unit_relations",
 					subjectId: row.id,
@@ -88,7 +88,7 @@ export const retireUnitAction = createMutationAction({
 					.where(inArray(schema.personsToOrganisationalUnits.id, [row.id]));
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "relation_end",
 					subjectType: "contributions",
 					subjectId: row.id,

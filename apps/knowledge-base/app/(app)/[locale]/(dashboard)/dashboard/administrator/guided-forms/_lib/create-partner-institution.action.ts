@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { CreatePartnerInstitutionActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/create-partner-institution.schema";
-import { recordAuditEvent } from "@/lib/audit/audit-log";
+import { getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
 import { createDraftDocumentFromTitle, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import {
@@ -40,7 +40,7 @@ export const createPartnerInstitutionAction = createMutationAction({
 		"/[locale]/dashboard/administrator/guided-forms",
 	],
 
-	async mutate(tx, input, { formData, user }) {
+	async mutate(tx, input, { formData, user, realUser, isImpersonating }) {
 		const t = await getExtracted();
 
 		const eric = await getUnitReferenceBySlug("dariah-eu", tx);
@@ -173,7 +173,7 @@ export const createPartnerInstitutionAction = createMutationAction({
 			assert(row);
 
 			await recordAuditEvent(tx, {
-				actorUserId: user.id,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: "create",
 				subjectType: "unit_relations",
 				subjectId: row.id,

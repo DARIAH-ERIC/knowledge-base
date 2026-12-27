@@ -13,7 +13,7 @@ import { headers } from "next/headers";
 import { unstable_rethrow as rethrow } from "next/navigation";
 import { after } from "next/server";
 
-import { type AuditLogAction, recordAuditEvent } from "@/lib/audit/audit-log";
+import { type AuditLogAction, getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
 import { resolveAuditSubjectLabel } from "@/lib/data/audit-log";
 import { type Transaction, db } from "@/lib/db";
 import type { IntlLocale } from "@/lib/i18n/locales";
@@ -127,8 +127,7 @@ export function createCommandAction<
 						? r.subjectLabel
 						: await resolveAuditSubjectLabel(opts.audit.subjectType, r.subjectId, tx);
 				await recordAuditEvent(tx, {
-					actorUserId: user?.id,
-					impersonatedByUserId: isImpersonating ? realUser?.id : null,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: opts.audit.action,
 					subjectType: opts.audit.subjectType,
 					subjectId: r.subjectId,

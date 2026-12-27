@@ -9,7 +9,11 @@ import { after } from "next/server";
 import * as v from "valibot";
 
 import { UpdateContributionActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/update-contribution.schema";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { assertCan } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
@@ -21,7 +25,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateContributionAction = createServerAction(
 	{ access: "signed-in" },
-	async function updateContributionAction(state, formData, { user, realUser }) {
+	async function updateContributionAction(state, formData, { user, realUser, isImpersonating }) {
 		const locale = await getLocale();
 		const t = await getExtracted();
 		const result = await v.safeParseAsync(
@@ -117,7 +121,7 @@ export const updateContributionAction = createServerAction(
 					.where(eq(schema.personsToOrganisationalUnits.id, id));
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "update",
 					subjectType: "contributions",
 					subjectId: id,
