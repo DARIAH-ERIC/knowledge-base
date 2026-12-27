@@ -1,9 +1,10 @@
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 import { getEntityHref, resolveInterimPagePath } from "@dariah-eric/website-routes";
 
 import type { PublicRelatedEntityType } from "@/lib/schemas";
 import type { Database, Transaction } from "@/middlewares/db";
-import { alias, and, eq, inArray, sql } from "@/services/db/sql";
+import { alias, and, eq, inArray } from "@/services/db/sql";
 
 type OrganisationalUnitType = (typeof schema.organisationalUnitTypesEnum)[number];
 
@@ -156,7 +157,7 @@ export async function getCountrySlugsByOrganisationalUnitDocumentId(
 			and(
 				inArray(schema.organisationalUnitsRelations.unitDocumentId, unitDocumentIds),
 				inArray(schema.organisationalUnitStatus.status, countryRelationStatus),
-				sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.organisationalUnitsRelations.duration),
 			),
 		);
 

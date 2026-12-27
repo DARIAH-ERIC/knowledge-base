@@ -1,3 +1,4 @@
+import { isPastDuration } from "@dariah-eric/database/duration";
 import type * as schema from "@dariah-eric/database/schema";
 
 import { type SQL, type asc, sql } from "@/services/db/sql";
@@ -24,9 +25,8 @@ export const socialMediaByPosition = {
  */
 export const activeSocialMedia = {
 	where: {
-		// `<<` is "strictly left of", i.e. every instant of the duration precedes now.
 		RAW(t: typeof schema.socialMedia): SQL {
-			return sql`(${t.duration} IS NULL OR NOT ${t.duration} << TSTZRANGE(NOW()::TIMESTAMPTZ, NULL))`;
+			return sql`(${t.duration} IS NULL OR NOT ${isPastDuration(t.duration)})`;
 		},
 	},
 };

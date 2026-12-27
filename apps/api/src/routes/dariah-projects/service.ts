@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import { getContentBlocks } from "@/lib/content-blocks";
@@ -73,7 +74,7 @@ export async function getDariahProjects(
 				RAW:
 					status != null
 						? (t) => {
-								const durationContainsNow = sql`${t.duration} @> NOW()::TIMESTAMPTZ`;
+								const durationContainsNow = isCurrentDuration(t.duration);
 								return status === "active"
 									? durationContainsNow
 									: sql`not (${durationContainsNow})`;
@@ -137,8 +138,8 @@ export async function getDariahProjects(
 			.where(
 				status != null
 					? status === "active"
-						? sql`${schema.dariahProjects.duration} @> NOW()::TIMESTAMPTZ`
-						: not(sql`${schema.dariahProjects.duration} @> NOW()::TIMESTAMPTZ`)
+						? isCurrentDuration(schema.dariahProjects.duration)
+						: not(isCurrentDuration(schema.dariahProjects.duration))
 					: undefined,
 			),
 	]);

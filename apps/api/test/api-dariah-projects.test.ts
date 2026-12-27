@@ -174,8 +174,9 @@ async function seedWithMixedStatuses(db: Database): Promise<{
 		const entityId = uuidv7();
 		const name = f.lorem.sentence();
 		const slug = slugify(name);
-		const start = f.date.past({ years: 5 });
-		const end = f.date.between({ from: start, to: new Date() });
+		const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+		const start = f.date.past({ years: 5, refDate: lastWeek });
+		const end = f.date.between({ from: start, to: lastWeek });
 		return {
 			entity: { id: entityId, slug },
 			version: { id: versionId, entityId },

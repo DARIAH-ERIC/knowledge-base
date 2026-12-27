@@ -136,7 +136,8 @@ async function seedWithMixedStatuses(db: Database) {
 	// [0] = unused placeholder, [1][2] = active working groups, [3] = inactive working group
 	const items = createItems(4);
 	const memberStatusId = unitStatus[0]!.id;
-	const pastStart = f.date.past({ years: 5 });
+	const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+	const pastStart = f.date.past({ years: 5, refDate: lastWeek });
 
 	await db.insert(schema.entities).values(
 		items.slice(1).map((item) => {
@@ -173,7 +174,7 @@ async function seedWithMixedStatuses(db: Database) {
 	);
 
 	// Inactive: end date in the past
-	const inactiveEnd = f.date.between({ from: pastStart, to: new Date() });
+	const inactiveEnd = f.date.between({ from: pastStart, to: lastWeek });
 	await db.insert(schema.organisationalUnitsRelations).values({
 		unitDocumentId: items[3]!.entity.id,
 		relatedUnitDocumentId: umbrella.documentId,

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration, isPastDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import { getContentBlocks } from "@/lib/content-blocks";
@@ -40,9 +41,7 @@ function buildStatusFilter(
 	idRef: SQLWrapper,
 	status: "active" | "inactive",
 ) {
-	const durationContainsNow = sql`
-		${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ
-	`;
+	const durationContainsNow = isCurrentDuration(schema.organisationalUnitsRelations.duration);
 	const durationCondition = status === "active" ? durationContainsNow : not(durationContainsNow);
 
 	// Unit↔unit relations are document-level; idRef is the working group's version id, resolved to
@@ -197,11 +196,11 @@ async function getChairs(db: Database | Transaction, workingGroupId: string) {
 					sql`
 						(
 							(
-								${workingGroupRelation.duration} @> NOW()::TIMESTAMPTZ
-								AND ${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ
+								${isCurrentDuration(workingGroupRelation.duration)}
+								AND ${isCurrentDuration(schema.personsToOrganisationalUnits.duration)}
 							)
 							OR (
-								UPPER(${workingGroupRelation.duration}) <= NOW()::TIMESTAMPTZ
+								${isPastDuration(workingGroupRelation.duration)}
 								AND LOWER(${schema.personsToOrganisationalUnits.duration}) < UPPER(${workingGroupRelation.duration})
 								AND (
 									UPPER(${schema.personsToOrganisationalUnits.duration}) IS NULL
