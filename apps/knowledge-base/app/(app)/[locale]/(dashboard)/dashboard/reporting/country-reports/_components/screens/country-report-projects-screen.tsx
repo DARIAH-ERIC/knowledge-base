@@ -8,6 +8,7 @@ import { createDelegatedProjectAction } from "@/app/(app)/[locale]/(dashboard)/d
 import { deleteCountryReportProjectContributionAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/delete-country-report-project-contribution.action";
 import { getAuthorizedCountryReportForUser } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/get-country-report-summary-data";
 import { imageGridOptions } from "@/config/assets.config";
+import { canCreateSocialMedia } from "@/lib/auth/permissions";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getMediaLibraryAssets } from "@/lib/data/assets";
 import {
@@ -51,20 +52,27 @@ export async function CountryReportProjectsScreen(
 	}
 	const report = result.data;
 
-	const [allProjects, { items: initialAssets }, initialSocialMedia, projectScopes, projectRoles] =
-		await Promise.all([
-			getCountryReportProjectOptions(),
-			getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
-			getSocialMediaOptions(),
-			db.query.projectScopes.findMany({
-				orderBy: { scope: "asc" },
-				columns: { id: true, scope: true },
-			}),
-			db.query.projectRoles.findMany({
-				orderBy: { role: "asc" },
-				columns: { id: true, role: true },
-			}),
-		]);
+	const [
+		allProjects,
+		{ items: initialAssets },
+		initialSocialMedia,
+		projectScopes,
+		projectRoles,
+		mayCreateSocialMedia,
+	] = await Promise.all([
+		getCountryReportProjectOptions(),
+		getMediaLibraryAssets({ imageUrlOptions: imageGridOptions, prefix: "logos" }),
+		getSocialMediaOptions(),
+		db.query.projectScopes.findMany({
+			orderBy: { scope: "asc" },
+			columns: { id: true, scope: true },
+		}),
+		db.query.projectRoles.findMany({
+			orderBy: { role: "asc" },
+			columns: { id: true, role: true },
+		}),
+		canCreateSocialMedia(user),
+	]);
 
 	return (
 		<div className="flex flex-col gap-y-12">
@@ -74,6 +82,7 @@ export async function CountryReportProjectsScreen(
 				canManageRelations={user.role === "admin"}
 				createProject={{
 					action: createDelegatedProjectAction,
+					canCreateSocialMedia: mayCreateSocialMedia,
 					initialAssets,
 					initialSocialMediaItems: initialSocialMedia.items,
 					initialSocialMediaTotal: initialSocialMedia.total,

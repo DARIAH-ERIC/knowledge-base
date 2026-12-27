@@ -1137,6 +1137,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/draft-form-submit-buttons.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
@@ -2003,6 +2004,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/delete-modal.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
@@ -2343,6 +2345,7 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/edit-action.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-bar.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/countries-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/_components/country-reports-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/documentation-pages/_components/documentation-pages-page.tsx
@@ -3123,6 +3126,43 @@ msgid "Edit the details of the selected entry. Changes are saved as a draft unti
 msgstr "Edit the details of the selected entry. Changes are saved as a draft until an administrator publishes them."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "QsHamg"
+msgid "Start date (optional)"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "ZKneN8"
+msgid "End date (optional)"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "2hMzuB"
+msgid "Changes are published right away, everywhere this account is shown. They are not part of the draft."
+msgstr "Changes are published right away, everywhere this account is shown. They are not part of the draft."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-edit-form.tsx
+msgctxt "KlDa9t"
+msgid "Edit social media"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "kpNYDh"
+msgid "\"{name}\" is deleted right away and removed everywhere it is shown, including published pages. This cannot be undone. To only remove it from this form, use the remove button in the list."
+msgstr "\"{name}\" is deleted right away and removed everywhere it is shown, including published pages. This cannot be undone. To only remove it from this form, use the remove button in the list."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "rYF62T"
+msgid "Delete social media"
+msgstr "Delete social media"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "e1IZit"
+msgid "Could not delete the social media account."
+msgstr "Could not delete the social media account."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
 msgctxt "Ak3MsC"
 msgid "Add social media"
@@ -3137,6 +3177,16 @@ msgstr ""
 msgctxt "O5jOXr"
 msgid "Open record"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "s3IOQQ"
+msgid "Edit {name}"
+msgstr "Edit {name}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "JpsXCp"
+msgid "Delete {name}"
+msgstr "Delete {name}"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 msgctxt "_IN_vq"
@@ -3156,16 +3206,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 msgctxt "JhDUsu"
 msgid "Fill in the details for the new social media entry."
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
-msgctxt "QsHamg"
-msgid "Start date (optional)"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
-msgctxt "ZKneN8"
-msgid "End date (optional)"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
@@ -6643,12 +6683,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
 msgctxt "IL4aWn"
 msgid "Enter a website or social media profile of the person."
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-edit-form.tsx
-msgctxt "KlDa9t"
-msgid "Edit social media"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx

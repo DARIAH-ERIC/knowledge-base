@@ -18,6 +18,7 @@ import { WorkingGroupForm } from "@/app/(app)/[locale]/(dashboard)/dashboard/adm
 import { updateDelegatedWorkingGroupAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/working-groups/[slug]/edit/_lib/update-working-group.action";
 import type { ContributionPersonOption } from "@/lib/data/contributions";
 import type { PersonRelation, PersonRelationRoleOption } from "@/lib/data/person-relations";
+import type { SelectedSocialMediaItem } from "@/lib/data/social-media";
 
 interface DelegatedWorkingGroupEditFormProps {
 	initialAssets: ComponentProps<typeof WorkingGroupForm>["initialAssets"];
@@ -28,7 +29,7 @@ interface DelegatedWorkingGroupEditFormProps {
 	initialSocialMediaIds: Array<string>;
 	initialSocialMediaItems: Array<{ id: string; name: string; description?: string }>;
 	initialSocialMediaTotal: number;
-	selectedSocialMediaItems: Array<{ id: string; name: string; description?: string }>;
+	selectedSocialMediaItems: Array<SelectedSocialMediaItem>;
 	personRelations: Array<PersonRelation>;
 	personRelationRoleOptions: Array<PersonRelationRoleOption>;
 	initialPersonItems: Array<ContributionPersonOption>;

@@ -19,7 +19,8 @@ export type Action = "read" | "create" | "update" | "delete" | "confirm";
 export type Resource =
 	| { type: "organisational_unit"; id: string }
 	| { type: "country_report"; id: string }
-	| { type: "working_group_report"; id: string };
+	| { type: "working_group_report"; id: string }
+	| { type: "social_media"; id: string };
 
 /**
  * The roles behind each permission. Exported so that lists of what a user can open (report lists,
@@ -182,6 +183,173 @@ export async function getDashboardCapabilities(user: User): Promise<DashboardCap
 	};
 }
 
+/**
+ * Whether the user may edit a country the institution is located in. Any `is_located_in` row
+ * counts, current or not, matching `getEricInstitutionsForCountry`: every institution a country's
+ * Institutions tab lists is one its coordinators can manage.
+ */
+export async function canEditSomeCountryOfInstitution(
+	user: User,
+	institutionDocumentId: string,
+	executor: Executor = db,
+): Promise<boolean> {
+	const countries = await executor
+		.select({ documentId: schema.organisationalUnitsRelations.relatedUnitDocumentId })
+		.from(schema.organisationalUnitsRelations)
+		.innerJoin(
+			schema.organisationalUnitStatus,
+			eq(schema.organisationalUnitStatus.id, schema.organisationalUnitsRelations.status),
+		)
+		.where(
+			and(
+				eq(schema.organisationalUnitsRelations.unitDocumentId, institutionDocumentId),
+				eq(schema.organisationalUnitStatus.status, "is_located_in"),
+			),
+		);
+
+	return (
+		await Promise.all(
+			countries.map((country) =>
+				can(user, "update", { type: "organisational_unit", id: country.documentId }, executor),
+			),
+		)
+	).some(Boolean);
+}
+
+/**
+ * Whether the user may create social media records: admins, national coordinators and working group
+ * chairs, i.e. everyone who can edit a unit such a record can be linked to.
+ */
+export async function canCreateSocialMedia(user: User, executor: Executor = db): Promise<boolean> {
+	if (user.role === "admin") {
+		return true;
+	}
+	if (user.personDocumentId == null) {
+		return false;
+	}
+
+	const units = await executor
+		.selectDistinct({
+			documentId: schema.personsToOrganisationalUnits.organisationalUnitDocumentId,
+		})
+		.from(schema.personsToOrganisationalUnits)
+		.innerJoin(
+			schema.personRoleTypes,
+			eq(schema.personRoleTypes.id, schema.personsToOrganisationalUnits.roleTypeId),
+		)
+		.where(
+			and(
+				eq(schema.personsToOrganisationalUnits.personDocumentId, user.personDocumentId),
+				inArray(schema.personRoleTypes.type, [...coordinatorRoles, ...chairRoles]),
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
+			),
+		);
+
+	return (
+		await Promise.all(
+			units.map((unit) =>
+				can(user, "update", { type: "organisational_unit", id: unit.documentId }, executor),
+			),
+		)
+	).some(Boolean);
+}
+
+/**
+ * Whether everything which uses a social media record is something the user may edit. Records are
+ * shared, so linking one to an own unit must not be enough to change it for everyone else who uses
+ * it. Links of every version count, drafts included, and so do reports. A record nothing links to
+ * belongs to nobody, and is left to admins, as are those of projects and services.
+ */
+async function canEditEverythingLinkedToSocialMedia(
+	user: User,
+	socialMediaId: string,
+	executor: Executor,
+): Promise<boolean> {
+	const [units, projects, services, countryReports, countryReportKpis, workingGroupReports] =
+		await Promise.all([
+			executor
+				.selectDistinct({
+					documentId: schema.entityVersions.entityId,
+					type: schema.organisationalUnitTypes.type,
+				})
+				.from(schema.organisationalUnitsToSocialMedia)
+				.innerJoin(
+					schema.organisationalUnits,
+					eq(
+						schema.organisationalUnits.id,
+						schema.organisationalUnitsToSocialMedia.organisationalUnitId,
+					),
+				)
+				.innerJoin(
+					schema.organisationalUnitTypes,
+					eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
+				)
+				.innerJoin(
+					schema.entityVersions,
+					eq(schema.entityVersions.id, schema.organisationalUnits.id),
+				)
+				.where(eq(schema.organisationalUnitsToSocialMedia.socialMediaId, socialMediaId)),
+			executor
+				.select({ id: schema.projectsToSocialMedia.id })
+				.from(schema.projectsToSocialMedia)
+				.where(eq(schema.projectsToSocialMedia.socialMediaId, socialMediaId))
+				.limit(1),
+			executor
+				.select({ socialMediaId: schema.servicesToSocialMedia.socialMediaId })
+				.from(schema.servicesToSocialMedia)
+				.where(eq(schema.servicesToSocialMedia.socialMediaId, socialMediaId))
+				.limit(1),
+			executor
+				.selectDistinct({ documentId: schema.countryReports.countryDocumentId })
+				.from(schema.countryReportSocialMedia)
+				.innerJoin(
+					schema.countryReports,
+					eq(schema.countryReports.id, schema.countryReportSocialMedia.countryReportId),
+				)
+				.where(eq(schema.countryReportSocialMedia.socialMediaId, socialMediaId)),
+			executor
+				.selectDistinct({ documentId: schema.countryReports.countryDocumentId })
+				.from(schema.countryReportSocialMediaKpis)
+				.innerJoin(
+					schema.countryReports,
+					eq(schema.countryReports.id, schema.countryReportSocialMediaKpis.countryReportId),
+				)
+				.where(eq(schema.countryReportSocialMediaKpis.socialMediaId, socialMediaId)),
+			executor
+				.selectDistinct({ documentId: schema.workingGroupReports.workingGroupDocumentId })
+				.from(schema.workingGroupReportSocialMedia)
+				.innerJoin(
+					schema.workingGroupReports,
+					eq(
+						schema.workingGroupReports.id,
+						schema.workingGroupReportSocialMedia.workingGroupReportId,
+					),
+				)
+				.where(eq(schema.workingGroupReportSocialMedia.socialMediaId, socialMediaId)),
+		]);
+
+	if (units.length === 0 || projects.length > 0 || services.length > 0) {
+		return false;
+	}
+
+	const reportingDocumentIds = new Set(
+		[...countryReports, ...countryReportKpis, ...workingGroupReports].map((row) => row.documentId),
+	);
+
+	const checks = await Promise.all([
+		...units.map((unit) =>
+			unit.type === "institution"
+				? canEditSomeCountryOfInstitution(user, unit.documentId, executor)
+				: can(user, "update", { type: "organisational_unit", id: unit.documentId }, executor),
+		),
+		...[...reportingDocumentIds].map((id) =>
+			can(user, "update", { type: "organisational_unit", id }, executor),
+		),
+	]);
+
+	return checks.every(Boolean);
+}
+
 export async function can(
 	user: User,
 	action: Action,
@@ -229,6 +397,14 @@ export async function can(
 			resource.id,
 			action === "update" ? chairRoles : [...chairRoles, ...memberRoles],
 		);
+	}
+
+	if (resource.type === "social_media") {
+		if (action !== "update" && action !== "delete") {
+			return false;
+		}
+
+		return canEditEverythingLinkedToSocialMedia(user, resource.id, executor);
 	}
 
 	if (resource.type === "working_group_report") {
@@ -330,10 +506,22 @@ export async function can(
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-export async function assertCan(user: User, action: Action, resource: Resource) {
-	const allowed = await can(user, action, resource);
+export async function assertCan(
+	user: User,
+	action: Action,
+	resource: Resource,
+	executor: Executor = db,
+) {
+	const allowed = await can(user, action, resource, executor);
 
 	if (!allowed) {
+		const locale = await getLocale();
+		redirect({ href: "/dashboard", locale });
+	}
+}
+
+export async function assertCanCreateSocialMedia(user: User): Promise<void> {
+	if (!(await canCreateSocialMedia(user))) {
 		const locale = await getLocale();
 		redirect({ href: "/dashboard", locale });
 	}
