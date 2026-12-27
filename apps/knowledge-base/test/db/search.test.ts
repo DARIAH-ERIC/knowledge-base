@@ -1,35 +1,30 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "@/lib/db";
-import { matchesAllTerms, normalizeSearchTerms } from "@/lib/db/search";
+import { matchesAllTerms, splitSearchTerms } from "@/lib/db/search";
 import { sql } from "@/lib/db/sql";
 
-describe("normalizeSearchTerms", () => {
+describe("splitSearchTerms", () => {
 	it("splits on whitespace", () => {
-		expect(normalizeSearchTerms("clarin eric")).toEqual(["clarin", "eric"]);
+		expect(splitSearchTerms("clarin eric")).toEqual(["clarin", "eric"]);
 	});
 
 	it("treats punctuation as a separator", () => {
-		// A comma the user may or may not type must not change the tokens.
-		expect(normalizeSearchTerms("Culture, Innovation")).toEqual(["culture", "innovation"]);
-		expect(normalizeSearchTerms("CLARIN-ERIC")).toEqual(["clarin", "eric"]);
-		expect(normalizeSearchTerms("services / tools")).toEqual(["services", "tools"]);
+		// A comma the user may or may not type must not change the terms.
+		expect(splitSearchTerms("Culture, Innovation")).toEqual(["Culture", "Innovation"]);
+		expect(splitSearchTerms("CLARIN-ERIC")).toEqual(["CLARIN", "ERIC"]);
+		expect(splitSearchTerms("services / tools")).toEqual(["services", "tools"]);
+		expect(splitSearchTerms("R&D")).toEqual(["R", "D"]);
 	});
 
-	it("lowercases and strips accents to mirror the column normalization", () => {
-		expect(normalizeSearchTerms("Öl für")).toEqual(["ol", "fur"]);
-	});
-
-	it('splits "&" out so it lines up with the column\'s "&" -> "and" mapping', () => {
-		// "R&D" -> ["r", "d"]; the stored "R&D" normalizes to "r and d", which contains both.
-		expect(normalizeSearchTerms("R&D")).toEqual(["r", "d"]);
-		expect(normalizeSearchTerms("R and D")).toEqual(["r", "and", "d"]);
+	it("does not split names at their accents", () => {
+		expect(splitSearchTerms("Dvořák".normalize("NFD"))).toHaveLength(1);
 	});
 
 	it("drops empty terms from surrounding or repeated separators", () => {
-		expect(normalizeSearchTerms("  spaced   out  ")).toEqual(["spaced", "out"]);
-		expect(normalizeSearchTerms(",-&")).toEqual([]);
-		expect(normalizeSearchTerms("")).toEqual([]);
+		expect(splitSearchTerms("  spaced   out  ")).toEqual(["spaced", "out"]);
+		expect(splitSearchTerms(",-&")).toEqual([]);
+		expect(splitSearchTerms("")).toEqual([]);
 	});
 });
 
