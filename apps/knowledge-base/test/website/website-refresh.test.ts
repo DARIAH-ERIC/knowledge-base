@@ -207,7 +207,7 @@ describe("the partner institution form", () => {
 			const country = await seedUnit(tx, "country");
 			const institution = await seedUnit(tx, "institution");
 
-			const tags = await runAction(() =>
+			const submit = () =>
 				createPartnerInstitutionAction(
 					createActionStateInitial(),
 					toFormData({
@@ -218,10 +218,14 @@ describe("the partner institution form", () => {
 						statusType: "is_partner_institution_of",
 						statusStart: "2024-01-01",
 					}),
-				),
-			);
+				);
 
-			expect(tags).toContain("members-partners");
+			expect(await runAction(submit)).toContain("members-partners");
+
+			// Everything is recorded already the second time, so there is nothing to refresh.
+			request.mockClear();
+			afterCallbacks.length = 0;
+			expect(await runAction(submit)).toStrictEqual([]);
 		});
 	});
 });
@@ -306,11 +310,11 @@ describe("the country role form", () => {
 });
 
 describe("merging two records", () => {
-	it("refreshes the navigation, whose items now link to the record that is kept", async () => {
-		await withAdmin(async (tx) => {
-			const typeId = await getPageTypeId(tx);
-			const source = await createPublishedDocument(tx, typeId, `merge-src-${randomUUID()}`);
-			const target = await createPublishedDocument(tx, typeId, `merge-tgt-${randomUUID()}`);
+	async function mergePages(tx: Transaction, isInNavigation: boolean): Promise<Array<string>> {
+		const typeId = await getPageTypeId(tx);
+		const source = await createPublishedDocument(tx, typeId, `merge-src-${randomUUID()}`);
+		const target = await createPublishedDocument(tx, typeId, `merge-tgt-${randomUUID()}`);
+		if (isInNavigation) {
 			const [menu] = await tx
 				.insert(schema.navigationMenus)
 				.values({ name: `test-menu-${randomUUID()}` })
@@ -319,10 +323,21 @@ describe("merging two records", () => {
 			await tx
 				.insert(schema.navigationItems)
 				.values({ menuId: menu.id, label: "Page", entityId: source.documentId });
+		}
 
-			const tags = await runAction(() => mergeEntitiesAction(source.documentId, target.documentId));
+		return runAction(() => mergeEntitiesAction(source.documentId, target.documentId));
+	}
 
-			expect(tags).toEqual(expect.arrayContaining(["pages", "navigation"]));
+	it("refreshes the navigation when one of its items now links to the record that is kept", async () => {
+		await withAdmin(async (tx) => {
+			expect(await mergePages(tx, true)).toEqual(expect.arrayContaining(["pages", "navigation"]));
+		});
+	});
+
+	/** The navigation is part of every page of the website. */
+	it("leaves the navigation alone when none of its items linked to the merged record", async () => {
+		await withAdmin(async (tx) => {
+			expect(await mergePages(tx, false)).toStrictEqual(["pages"]);
 		});
 	});
 });
