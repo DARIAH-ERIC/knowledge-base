@@ -30,7 +30,15 @@ async function startSmtpServer(): Promise<SmtpServer> {
 		socket.on("error", () => {
 			/** The client may hang up at any time. */
 		});
-		socket.write("220 test\r\n");
+		/**
+		 * A tls client speaks first. Greeting it right away would make it hang up, possibly before its
+		 * handshake has been read.
+		 */
+		setTimeout(() => {
+			if (!socket.destroyed) {
+				socket.write("220 test\r\n");
+			}
+		}, 100);
 		socket.on("data", (chunk: Buffer) => {
 			if (chunk[0] === tlsHandshake) {
 				isTls = true;
