@@ -119,8 +119,6 @@ export function RetireUnitWizard(props: Readonly<RetireUnitWizardProps>): ReactN
 				setPreflight(result);
 				setExcluded(new Set());
 			} catch {
-				// Drop the previous result: it may list the relations of a unit chosen before.
-				setPreflight(null);
 				setHasPreflightFailed(true);
 			}
 		});

@@ -54,7 +54,7 @@ async function openReviewFor(page: Page, workingGroupName: string): Promise<void
 	await page.getByRole("option", { name: workingGroupName, exact: true }).click();
 
 	await fillDatePicker(page, "End date", END_DATE.year, END_DATE.month, END_DATE.day);
-	await page.getByRole("button", { name: "Review" }).click();
+	await page.getByRole("button", { name: "Review", exact: true }).click();
 }
 
 test.describe("guided forms - retire a unit", () => {
@@ -210,25 +210,25 @@ test.describe("guided forms - retire a unit", () => {
 		db,
 		page,
 	}) => {
-		const reviewed = await seedRetirableWorkingGroup(db, "Reviewed");
-		const unchecked = await seedRetirableWorkingGroup(db, "Unchecked");
+		const first = await seedRetirableWorkingGroup(db, "First");
+		const second = await seedRetirableWorkingGroup(db, "Second");
 		const submitButton = page.getByRole("button", { name: "End the selected relations" });
 
-		await openReviewFor(page, reviewed.name);
+		await openReviewFor(page, first.name);
 		await expect(submitButton).toBeEnabled();
 
 		await page.getByRole("button", { name: "Back", exact: true }).click();
-		await page.getByRole("button", { name: reviewed.name }).click();
+		await page.getByRole("button", { name: first.name }).click();
 		const search = page.getByRole("dialog").getByRole("searchbox");
-		await search.fill(unchecked.name);
+		await search.fill(second.name);
 		await search.press("Enter");
-		await page.getByRole("option", { name: unchecked.name, exact: true }).click();
+		await page.getByRole("option", { name: second.name, exact: true }).click();
 
 		// The check is a server action, i.e. a POST request to the page itself.
 		await page.route(`**${BASE_PATH}`, async (route) => {
 			await (route.request().method() === "POST" ? route.abort() : route.fallback());
 		});
-		await page.getByRole("button", { name: "Review" }).click();
+		await page.getByRole("button", { name: "Review", exact: true }).click();
 
 		await expect(
 			page.getByText("Could not check the change against the data-integrity rules."),
