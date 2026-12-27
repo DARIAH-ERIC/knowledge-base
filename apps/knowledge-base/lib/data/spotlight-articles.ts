@@ -50,14 +50,20 @@ export async function getSpotlightArticlesForAdmin(
 		query != null && query !== ""
 			? matchesAllTerms(query, schema.spotlightArticles.title)
 			: undefined;
-	const orderBy =
+	// Ties on the sorted column are broken by name, then id: without a total order postgres is
+	// free to return tied rows differently per query, so a row can appear on two paginated pages
+	// -- or on none.
+	const orderBy = [
 		sort === "title"
 			? dir === "asc"
 				? schema.spotlightArticles.title
 				: desc(schema.spotlightArticles.title)
 			: dir === "asc"
 				? schema.spotlightArticles.publicationDate
-				: desc(schema.spotlightArticles.publicationDate);
+				: desc(schema.spotlightArticles.publicationDate),
+		schema.spotlightArticles.title,
+		schema.spotlightArticles.id,
+	];
 
 	const pickedVersion = sql`COALESCE(${schema.documentLifecycle.draftId}, ${schema.documentLifecycle.publishedId})`;
 
@@ -84,7 +90,7 @@ export async function getSpotlightArticlesForAdmin(
 				eq(schema.documentLifecycle.documentId, schema.entities.id),
 			)
 			.where(and(sql`${schema.entityVersions.id} = ${pickedVersion}`, where))
-			.orderBy(orderBy)
+			.orderBy(...orderBy)
 			.limit(limit)
 			.offset(offset),
 		db

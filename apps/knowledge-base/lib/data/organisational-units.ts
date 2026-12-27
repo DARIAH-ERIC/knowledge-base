@@ -127,7 +127,7 @@ export async function getOrganisationalUnitOptions(
 				eq(schema.documentLifecycle.documentId, schema.entityVersions.entityId),
 			)
 			.where(where)
-			.orderBy(schema.organisationalUnits.name)
+			.orderBy(schema.organisationalUnits.name, schema.organisationalUnits.id)
 			.limit(limit)
 			.offset(offset),
 		executor

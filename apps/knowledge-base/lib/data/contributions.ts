@@ -372,7 +372,7 @@ export async function getContributionPersonOptions(
 				eq(schema.documentLifecycle.documentId, schema.entityVersions.entityId),
 			)
 			.where(where)
-			.orderBy(schema.persons.sortName)
+			.orderBy(schema.persons.sortName, schema.persons.id)
 			.limit(limit)
 			.offset(offset),
 		db
@@ -428,7 +428,7 @@ export async function getContributionOrganisationalUnitOptions(
 				),
 			)
 			.where(where)
-			.orderBy(schema.organisationalUnits.name)
+			.orderBy(schema.organisationalUnits.name, schema.organisationalUnits.id)
 			.limit(limit)
 			.offset(offset),
 		db
@@ -549,7 +549,7 @@ export async function getCountryOptions(params: GetContributionOptionsParams = {
 				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
 			)
 			.where(where)
-			.orderBy(schema.organisationalUnits.name)
+			.orderBy(schema.organisationalUnits.name, schema.organisationalUnits.id)
 			.limit(limit)
 			.offset(offset),
 		db

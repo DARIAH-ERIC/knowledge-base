@@ -226,7 +226,7 @@ export async function getOpportunitySlugs(
 					},
 				},
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

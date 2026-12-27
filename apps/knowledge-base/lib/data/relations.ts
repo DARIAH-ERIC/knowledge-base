@@ -109,7 +109,7 @@ export async function getEntityRelationOptions(
 				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
 			)
 			.where(where)
-			.orderBy(schema.entities.slug)
+			.orderBy(schema.entities.slug, schema.entities.id)
 			.limit(limit)
 			.offset(offset),
 		executor

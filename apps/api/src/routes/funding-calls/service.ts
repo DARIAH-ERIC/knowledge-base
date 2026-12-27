@@ -196,7 +196,7 @@ export async function getFundingCallSlugs(
 					},
 				},
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

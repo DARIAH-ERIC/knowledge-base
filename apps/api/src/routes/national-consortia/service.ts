@@ -159,7 +159,7 @@ export async function getNationalConsortia(
 	const [items, aggregate] = await Promise.all([
 		fromNationalConsortia(db)
 			.where(nationalConsortiumFilter)
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		db
@@ -230,7 +230,7 @@ export async function getNationalConsortiumSlugs(
 			)
 			.innerJoin(consortiumEntities, eq(schema.entityVersions.entityId, consortiumEntities.id))
 			.where(nationalConsortiumFilter)
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		db

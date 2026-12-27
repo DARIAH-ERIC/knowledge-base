@@ -63,7 +63,10 @@ export async function getProjectPartners(
 		schema.organisationalUnitTypes.type,
 	);
 	const where = searchWhere;
-	const orderBy =
+	// Ties on the sorted column are broken by the names, then id: without a total order postgres is
+	// free to return tied rows differently per query, so a row can appear on two paginated pages
+	// -- or on none.
+	const orderBy = [
 		sort === "roleType"
 			? dir === "asc"
 				? schema.projectRoles.role
@@ -86,7 +89,11 @@ export async function getProjectPartners(
 								: sql`UPPER(${schema.projectsToOrganisationalUnits.duration}) DESC NULLS LAST`
 							: dir === "asc"
 								? schema.projects.name
-								: desc(schema.projects.name);
+								: desc(schema.projects.name),
+		schema.projects.name,
+		schema.organisationalUnits.name,
+		schema.projectsToOrganisationalUnits.id,
+	];
 
 	const [rows, aggregate] = await Promise.all([
 		db
@@ -130,7 +137,7 @@ export async function getProjectPartners(
 				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
 			)
 			.where(where)
-			.orderBy(orderBy)
+			.orderBy(...orderBy)
 			.limit(limit)
 			.offset(offset),
 		db
@@ -221,7 +228,7 @@ export async function getProjectOptions(params: Readonly<GetProjectOptionsParams
 			)
 			.innerJoin(schema.projects, sql`${schema.projects.id} = ${projectPickedVersion}`)
 			.where(where)
-			.orderBy(schema.projects.name)
+			.orderBy(schema.projects.name, schema.projects.id)
 			.limit(limit)
 			.offset(offset),
 		db

@@ -173,7 +173,7 @@ export async function getUnitRelationRelatedUnitOptions(
 			.innerJoin(schema.entityVersions, eq(schema.organisationalUnits.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
 			.where(where)
-			.orderBy(schema.organisationalUnits.name)
+			.orderBy(schema.organisationalUnits.name, schema.organisationalUnits.id)
 			.limit(limit)
 			.offset(offset),
 		db
