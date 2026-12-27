@@ -185,3 +185,17 @@ export async function getSocialMediaOptionsByIds(ids: ReadonlyArray<string>) {
 		return item != null ? [item] : [];
 	});
 }
+
+export interface SelectedSocialMediaItem {
+	id: string;
+	name: string;
+	editableRecord?: { url: string };
+}
+
+/** Does nothing yet, so its tests can run and fail. */
+export function addEditableSocialMediaRecords(
+	_user: User,
+	items: ReadonlyArray<SelectedSocialMediaItem>,
+): Promise<Array<SelectedSocialMediaItem>> {
+	return Promise.resolve([...items]);
+}

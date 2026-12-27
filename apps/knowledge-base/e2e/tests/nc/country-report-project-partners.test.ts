@@ -6,6 +6,7 @@ import type { Locator, Page } from "@playwright/test";
 import { waitForActionSuccess } from "@/e2e/lib/fixtures/action-success";
 import { AdminProjectsPage } from "@/e2e/lib/fixtures/admin-projects-page";
 import type { DatabaseService } from "@/e2e/lib/fixtures/database-service";
+import { createSocialMediaInForm } from "@/e2e/lib/fixtures/social-media-form";
 import { expect, test } from "@/e2e/lib/test";
 
 const ADMIN_STORAGE_STATE = join(import.meta.dirname, "../../.auth/admin.json");
@@ -71,6 +72,7 @@ test.describe("country report project partners (national coordinator)", () => {
 		}
 		await db.cleanupWorkerProjects(test.info().workerIndex);
 		await db.cleanupWorkerInstitutions(test.info().workerIndex);
+		await db.cleanupWorkerSocialMedia(test.info().workerIndex);
 	});
 
 	async function gotoProjects(page: Page): Promise<void> {
@@ -211,6 +213,23 @@ test.describe("country report project partners (national coordinator)", () => {
 		await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
 		// Project metadata is not edited from the report.
 		await expect(page.getByRole("button", { name: "Add partner" })).toHaveCount(0);
+	});
+
+	test("creates a draft project together with a new social media account", async ({ db, page }) => {
+		const name = `${prefix} Project with social media ${randomUUID()}`;
+		const socialMediaName = `${prefix} Project Social ${randomUUID()}`;
+
+		await gotoProjects(page);
+		const dialog = await openCreateProjectSheet(page, name);
+		await createSocialMediaInForm(page, socialMediaName, "https://example.com/project", dialog);
+		await dialog.getByRole("button", { name: "Create project" }).click();
+		await dialog.waitFor({ state: "hidden" });
+
+		const socialMedia = await db.getSocialMediaByName(socialMediaName);
+		expect(socialMedia).toMatchObject({ url: "https://example.com/project" });
+		expect(await db.getProjectRelationsByName(name)).toMatchObject({
+			socialMediaIds: [socialMedia!.id],
+		});
 	});
 
 	test("refuses a forged partner that is not a published organisation", async ({ db, page }) => {

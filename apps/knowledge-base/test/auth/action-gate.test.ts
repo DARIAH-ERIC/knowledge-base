@@ -116,6 +116,7 @@ const publicActions = [
 const signedInActions = [
 	/\/dashboard\/(?:countries|profile|reporting|working-groups)\//,
 	/\/dashboard\/_lib\/(?:create|get|update)-delegated-person\.action/,
+	/\/dashboard\/_lib\/(?:create|delete-linked|update-linked)-social-media\.action/,
 	/\/dashboard\/administrator\/_lib\/(?:create|end|update)-contribution\.action/,
 	/\/dashboard\/administrator\/contributions\/_lib\/delete-contribution\.action/,
 	/\/dashboard\/website\/assets\/_lib\/upload-image\.action/,

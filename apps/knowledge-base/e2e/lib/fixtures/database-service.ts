@@ -3617,6 +3617,16 @@ export class DatabaseService {
 		return row;
 	}
 
+	async linkSocialMediaToUnit(params: {
+		socialMediaId: string;
+		unitVersionId: string;
+	}): Promise<void> {
+		await this.db.insert(schema.organisationalUnitsToSocialMedia).values({
+			organisationalUnitId: params.unitVersionId,
+			socialMediaId: params.socialMediaId,
+		});
+	}
+
 	/** Deletes assets uploaded by tests after dependent rows have been removed. */
 	async cleanupWorkerAssets(workerIndex: number): Promise<void> {
 		const prefix = `[e2e-worker-${String(workerIndex)}]`;
@@ -4289,6 +4299,13 @@ export class DatabaseService {
 			await tx
 				.delete(schema.servicesToSocialMedia)
 				.where(eq(schema.servicesToSocialMedia.socialMediaId, socialMediaId));
+			// Tests which stop early leave links to seeded units, which no cleanup deletes.
+			await tx
+				.delete(schema.organisationalUnitsToSocialMedia)
+				.where(eq(schema.organisationalUnitsToSocialMedia.socialMediaId, socialMediaId));
+			await tx
+				.delete(schema.projectsToSocialMedia)
+				.where(eq(schema.projectsToSocialMedia.socialMediaId, socialMediaId));
 			await tx.delete(schema.socialMedia).where(eq(schema.socialMedia.id, socialMediaId));
 		});
 	}
