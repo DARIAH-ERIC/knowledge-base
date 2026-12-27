@@ -95,6 +95,12 @@ function WizardWarningMessage(props: Readonly<{ warning: WizardWarning }>): Reac
 				{ person, relation },
 			);
 		}
+		case "counterpart_still_needed": {
+			return t(
+				"{person} also holds the role {other} beyond this end date, so the relation {relation} {unit} is left unchanged.",
+				{ other, person, relation, unit },
+			);
+		}
 		case "counterpart_starts_after_end": {
 			return t(
 				"{person} only became {relation} {unit} after this end date, so that relation is left unchanged. Check whether it should be ended on a later date, or removed.",

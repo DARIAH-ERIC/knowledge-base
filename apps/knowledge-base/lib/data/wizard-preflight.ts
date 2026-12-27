@@ -772,6 +772,33 @@ export async function resolveOpenCounterpartToEnd(
 	};
 }
 
+/**
+ * Another country role of the person which still needs the governance-body seat after `end`, if
+ * there is one: a deputy who became coordinator holds both roles, but only one seat on the
+ * committee. The rule compares the seat with all roles of the pair taken together, so the seat may
+ * only end with the last of them.
+ */
+export function findRoleNeedingCounterpart(
+	roleType: CountryRoleType,
+	existing: Array<ExistingPersonRelation>,
+	params: Readonly<{ appointmentId: string; end: Date }>,
+): ExistingPersonRelation | null {
+	const { appointmentId, end } = params;
+
+	const ruleName = countryRoleRuleByRoleType[roleType];
+	const rule = pairedRelationRules.find((entry) => entry.name === ruleName);
+
+	return (
+		existing.find(
+			(relation) =>
+				relation.id !== appointmentId &&
+				(rule?.a.roleTypes as ReadonlyArray<string> | undefined)?.includes(relation.roleType) ===
+					true &&
+				(relation.end == null || relation.end > end),
+		) ?? null
+	);
+}
+
 export interface EndCountryRolePreflightInput {
 	/** `personsToOrganisationalUnits.id` of the country role being ended. */
 	appointmentId: string;
@@ -856,6 +883,28 @@ export async function getEndCountryRolePreflightForAdmin(
 			code: "counterpart_absent",
 			rule: countryRoleRuleByRoleType[roleType],
 			values: { person: personName, relation: roleType.replaceAll("_", " ") },
+		});
+
+		return { items, warnings, counterpartRelationId: null };
+	}
+
+	const otherRole = findRoleNeedingCounterpart(roleType, existing, {
+		appointmentId: appointment.id,
+		end,
+	});
+
+	if (otherRole != null) {
+		warnings.push({
+			id: "counterpart-still-needed",
+			severity: "info",
+			code: "counterpart_still_needed",
+			rule: counterpart.rule,
+			values: {
+				person: personName,
+				other: otherRole.roleType.replaceAll("_", " "),
+				relation: counterpart.roleType.replaceAll("_", " "),
+				unit: counterpart.unitName,
+			},
 		});
 
 		return { items, warnings, counterpartRelationId: null };
