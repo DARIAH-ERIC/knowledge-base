@@ -8,6 +8,7 @@ import * as v from "valibot";
 
 import { CreateSocialMediaSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/_lib/create-social-media.schema";
 import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import { assertCanCreateSocialMedia } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { getIntlLanguage } from "@/lib/i18n/locales";
 import { createServerAction } from "@/lib/server/create-server-action";
@@ -25,11 +26,17 @@ export interface CreatedSocialMedia {
  * action under `administrator/social-media/_lib`, which backs the standalone admin form and
  * redirects instead of returning the created row.
  *
+ * Open to everyone who can edit a unit the record can be linked to. Creating a record changes
+ * nothing public: it only shows up once it is linked, which the surrounding form does.
+ *
  * Uses createServerAction because the success response carries typed data.
  */
 export const createSocialMediaAction = createServerAction<CreatedSocialMedia>(
-	{ access: "admin" },
-	async function createSocialMediaAction(_state, formData, { user }) {
+	{ access: "signed-in" },
+	async function createSocialMediaAction(_state, formData, { user, realUser, isImpersonating }) {
+		assert(user);
+		await assertCanCreateSocialMedia(user);
+
 		const locale = await getLocale();
 		const t = await getExtracted();
 
@@ -72,7 +79,8 @@ export const createSocialMediaAction = createServerAction<CreatedSocialMedia>(
 			assert(row);
 
 			await recordAuditEvent(tx, {
-				actorUserId: user?.id,
+				actorUserId: user.id,
+				impersonatedByUserId: isImpersonating ? realUser?.id : null,
 				action: "create",
 				subjectType: "social_media",
 				subjectId: row.id,

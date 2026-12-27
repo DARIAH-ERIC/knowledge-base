@@ -3,6 +3,7 @@
 import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 
+import { can } from "@/lib/auth/permissions";
 import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
@@ -15,6 +16,25 @@ export interface SocialMediaOption {
 	description: string;
 	/** Human-readable account type label (e.g. "Bluesky", "Website"). */
 	type: string;
+}
+
+/** The values of a record, for editing it in a dialog. Dates are `YYYY-MM-DD`. */
+export interface EditableSocialMediaRecord {
+	name: string;
+	url: string;
+	type: (typeof schema.socialMediaTypesEnum)[number];
+	durationStart: string | null;
+	durationEnd: string | null;
+}
+
+/** An account linked to an entity, as listed in the social media section of its form. */
+export interface SelectedSocialMediaItem {
+	id: string;
+	name: string;
+	description?: string;
+	type?: string;
+	/** Set only when the user may edit and delete the record itself, not just its link. */
+	editableRecord?: EditableSocialMediaRecord;
 }
 
 export type SocialMediaSort = "name" | "type";
@@ -183,5 +203,49 @@ export async function getSocialMediaOptionsByIds(ids: ReadonlyArray<string>) {
 	return ids.flatMap((id) => {
 		const item = itemById.get(id);
 		return item != null ? [item] : [];
+	});
+}
+
+function toDateString(date: Date | undefined): string | null {
+	return date?.toISOString().slice(0, 10) ?? null;
+}
+
+/** Adds the values of the records which the user may edit themselves, for delegated forms. */
+export async function addEditableSocialMediaRecords(
+	user: User,
+	items: ReadonlyArray<SelectedSocialMediaItem>,
+): Promise<Array<SelectedSocialMediaItem>> {
+	const checks = await Promise.all(
+		items.map(async (item) =>
+			(await can(user, "update", { type: "social_media", id: item.id })) ? [item.id] : [],
+		),
+	);
+	const editableIds = checks.flat();
+	if (editableIds.length === 0) {
+		return [...items];
+	}
+
+	const rows = await db.query.socialMedia.findMany({
+		where: { id: { in: editableIds } },
+		columns: { id: true, name: true, url: true, duration: true },
+		with: { type: { columns: { type: true } } },
+	});
+	const rowById = new Map(rows.map((row) => [row.id, row] as const));
+
+	return items.map((item) => {
+		const row = rowById.get(item.id);
+		if (row == null) {
+			return item;
+		}
+		return {
+			...item,
+			editableRecord: {
+				name: row.name,
+				url: row.url,
+				type: row.type.type,
+				durationStart: toDateString(row.duration?.start),
+				durationEnd: toDateString(row.duration?.end),
+			},
+		};
 	});
 }

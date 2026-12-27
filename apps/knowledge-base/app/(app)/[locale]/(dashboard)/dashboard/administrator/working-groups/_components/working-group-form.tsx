@@ -24,6 +24,7 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/image-select-field";
 import { RichTextContentBlocksField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/rich-text-content-blocks-field";
 import { SocialMediaRelationsFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields";
+import type { SelectedSocialMediaItem } from "@/lib/data/social-media";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
 interface WorkingGroupFormProps {
@@ -47,7 +48,7 @@ interface WorkingGroupFormProps {
 	initialSocialMediaIds?: Array<string>;
 	initialSocialMediaItems?: Array<{ id: string; name: string; description?: string }>;
 	initialSocialMediaTotal?: number;
-	selectedSocialMediaItems?: Array<{ id: string; name: string; description?: string }>;
+	selectedSocialMediaItems?: Array<SelectedSocialMediaItem>;
 	showSaveAndPublish?: boolean;
 	/** Optional composed sections (e.g. related entities/resources) rendered before the form actions. */
 	children?: ReactNode;

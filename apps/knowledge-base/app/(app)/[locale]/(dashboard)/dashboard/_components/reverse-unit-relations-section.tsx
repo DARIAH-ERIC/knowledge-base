@@ -57,6 +57,7 @@ import { Paginate } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components
 import { useClientTable } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/use-client-table";
 import { InstitutionFormFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-form";
 import type { OrganisationalUnitType } from "@/lib/data/organisational-units";
+import type { SelectedSocialMediaItem } from "@/lib/data/social-media";
 import type { ReverseUnitRelation, UnitRelationStatusOption } from "@/lib/data/unit-relations";
 import { dateToCalendarDate } from "@/lib/date";
 import {
@@ -84,7 +85,7 @@ export type EditableUnit = NonNullable<
 > & {
 	isPublished: boolean;
 	socialMediaIds: Array<string>;
-	selectedSocialMediaItems: Array<{ id: string; name: string; description?: string }>;
+	selectedSocialMediaItems: Array<SelectedSocialMediaItem>;
 };
 
 /**

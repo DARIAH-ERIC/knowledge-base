@@ -55,6 +55,8 @@ interface CreateProject extends Pick<
 	"initialAssets" | "initialSocialMediaItems" | "initialSocialMediaTotal" | "scopes"
 > {
 	action: ServerAction;
+	/** Whether the user may create social media records for the new project. */
+	canCreateSocialMedia: boolean;
 	/** Project roles for the partners chosen with the new project. */
 	roles: ComponentProps<typeof ProjectPartnersFields>["roles"];
 }
@@ -251,6 +253,7 @@ export function CountryReportProjectsForm(
 				title={t("Create new project")}
 			>
 				<ProjectFormFields
+					canCreateSocialMedia={createProject.canCreateSocialMedia}
 					initialAssets={createProject.initialAssets}
 					initialSocialMediaItems={createProject.initialSocialMediaItems}
 					initialSocialMediaTotal={createProject.initialSocialMediaTotal}

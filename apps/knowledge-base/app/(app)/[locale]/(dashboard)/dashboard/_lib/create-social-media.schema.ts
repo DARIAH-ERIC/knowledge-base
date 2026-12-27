@@ -2,6 +2,7 @@ import * as schema from "@dariah-eric/database/schema";
 import * as v from "valibot";
 
 import { OpenDurationInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/_lib/duration-input.schema";
+import { SocialMediaUrlSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/_lib/social-media-url.schema";
 
 /**
  * Input for the inline "Create social media" modal offered by `SocialMediaRelationsFields`, i.e.
@@ -11,7 +12,7 @@ import { OpenDurationInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashbo
  */
 export const CreateSocialMediaSchema = v.object({
 	name: v.pipe(v.string(), v.nonEmpty()),
-	url: v.pipe(v.string(), v.nonEmpty(), v.url()),
+	url: SocialMediaUrlSchema,
 	type: v.picklist(schema.socialMediaTypesEnum),
 	duration: v.optional(OpenDurationInputSchema),
 });

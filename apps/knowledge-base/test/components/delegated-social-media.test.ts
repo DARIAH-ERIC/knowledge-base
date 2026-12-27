@@ -32,6 +32,14 @@ vi.mock("@/app/(app)/[locale]/(dashboard)/dashboard/_lib/create-social-media.act
 	return { createSocialMediaAction: vi.fn() };
 });
 
+vi.mock("@/app/(app)/[locale]/(dashboard)/dashboard/_lib/update-linked-social-media.action", () => {
+	return { updateLinkedSocialMediaAction: vi.fn() };
+});
+
+vi.mock("@/app/(app)/[locale]/(dashboard)/dashboard/_lib/delete-linked-social-media.action", () => {
+	return { deleteLinkedSocialMediaAction: vi.fn() };
+});
+
 vi.mock("@/app/(app)/[locale]/(dashboard)/dashboard/_components/image-select-field", () => {
 	return {
 		ImageSelectField() {
@@ -75,10 +83,23 @@ const { WorkingGroupForm } =
 const props = {
 	formAction: vi.fn(),
 	initialAssets: [],
-	initialSocialMediaIds: ["one"],
+	initialSocialMediaIds: ["one", "two"],
 	initialSocialMediaItems: [],
 	initialSocialMediaTotal: 0,
-	selectedSocialMediaItems: [{ id: "one", name: "Account" }],
+	selectedSocialMediaItems: [
+		{ id: "one", name: "Account" },
+		{
+			id: "two",
+			name: "Own account",
+			editableRecord: {
+				name: "Own account",
+				url: "https://example.com",
+				type: "website" as const,
+				durationStart: null,
+				durationEnd: null,
+			},
+		},
+	],
 };
 
 const forms = [
@@ -110,11 +131,22 @@ describe.each(forms)("social media in the $name form", ({ render }) => {
 		expect(html).toContain("/dashboard/administrator/social-media/one/edit");
 	});
 
-	it("does not offer other users what only administrators can do", () => {
+	it("lets other users create records", () => {
+		expect(renderToStaticMarkup(render(false))).toContain("Create social media");
+	});
+
+	it("lets other users edit and delete only the records they may change", () => {
+		const html = renderToStaticMarkup(render(false));
+
+		// One of the two linked accounts has an `editableRecord`.
+		expect(html.match(/aria-label="Edit \{name\}"/g)).toHaveLength(1);
+		expect(html.match(/aria-label="Delete \{name\}"/g)).toHaveLength(1);
+	});
+
+	it("does not link other users to pages which only administrators can open", () => {
 		const html = renderToStaticMarkup(render(false));
 
 		expect(html).toContain("Account");
-		expect(html).not.toContain("Create social media");
 		expect(html).not.toContain("/dashboard/administrator/");
 	});
 });

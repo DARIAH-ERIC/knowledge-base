@@ -5,6 +5,12 @@ import type { Locator, Page } from "@playwright/test";
 import { waitForActionSuccess } from "@/e2e/lib/fixtures/action-success";
 import { openActionsMenu } from "@/e2e/lib/fixtures/actions-menu";
 import { selectTab } from "@/e2e/lib/fixtures/hydration";
+import {
+	createSocialMediaInForm,
+	deleteSocialMediaInForm,
+	editSocialMediaInForm,
+	socialMediaEditButton,
+} from "@/e2e/lib/fixtures/social-media-form";
 import { expect, test } from "@/e2e/lib/test";
 
 /**
@@ -42,6 +48,7 @@ test.describe("country people and institutions (delegated national coordinator)"
 	test.afterAll(async ({ db }, testInfo) => {
 		await db.cleanupWorkerPersons(testInfo.workerIndex);
 		await db.cleanupWorkerInstitutions(testInfo.workerIndex);
+		await db.cleanupWorkerSocialMedia(testInfo.workerIndex);
 	});
 
 	async function gotoEdit(page: Page): Promise<void> {
@@ -325,5 +332,71 @@ test.describe("country people and institutions (delegated national coordinator)"
 		await listbox.waitFor();
 		await page.keyboard.type(name);
 		await expect(listbox.getByRole("option", { name, exact: true })).toBeVisible();
+	});
+
+	test("institution tab: creates, edits and deletes social media of an institution", async ({
+		page,
+		db,
+	}, testInfo) => {
+		const prefix = `[e2e-worker-${String(testInfo.workerIndex)}]`;
+		const institutionName = `${prefix} Social Institution ${randomUUID()}`;
+		const name = `${prefix} Institution Social ${randomUUID()}`;
+		const editedName = `${name} edited`;
+
+		const ericDocumentId = await db.getEntityDocumentIdBySlug("dariah-eu");
+		expect(ericDocumentId, "DARIAH ERIC must exist").not.toBeNull();
+		const institution = await db.createPublishedInstitution({
+			name: institutionName,
+			slug: `e2e-${randomUUID()}`,
+		});
+		const start = new Date("2020-01-01T00:00:00.000Z");
+		await db.addUnitRelation({
+			unitDocumentId: institution.documentId,
+			relatedUnitDocumentId: countryDocumentId,
+			statusType: "is_located_in",
+			start,
+		});
+		await db.addUnitRelation({
+			unitDocumentId: institution.documentId,
+			relatedUnitDocumentId: ericDocumentId!,
+			statusType: "is_partner_institution_of",
+			start,
+		});
+
+		await gotoEdit(page);
+		await selectTab(page.getByRole("tab", { name: "Institutions" }));
+		const table = page.getByRole("grid", { name: "Institutions" });
+		const sheet = page.getByRole("dialog", { name: "Edit institution" });
+
+		/** The sheet loads the institution when it opens, and with it which accounts may be changed. */
+		async function openSheet(): Promise<void> {
+			await openActionsMenu(await findRow(page, table, institutionName));
+			await page.getByRole("menuitem", { name: "Edit institution", exact: true }).click();
+			await expect(sheet.getByLabel("Name", { exact: true })).toHaveValue(institutionName);
+		}
+
+		await openSheet();
+		await createSocialMediaInForm(page, name, "https://example.com/before", sheet);
+		// The account belongs to the institution once the form has linked it.
+		await expect(socialMediaEditButton(sheet, name)).toBeHidden();
+		await waitForActionSuccess({
+			page,
+			trigger: () => sheet.getByRole("button", { name: "Save", exact: true }).click(),
+		});
+		await sheet.waitFor({ state: "hidden" });
+
+		await openSheet();
+		await editSocialMediaInForm(
+			page,
+			{ name, url: "https://example.com/before" },
+			{ name: editedName, url: "https://example.com/after" },
+			sheet,
+		);
+		expect(await db.getSocialMediaByName(editedName)).toMatchObject({
+			url: "https://example.com/after",
+		});
+
+		await deleteSocialMediaInForm(page, editedName, sheet);
+		expect(await db.getSocialMediaByName(editedName)).toBeNull();
 	});
 });
