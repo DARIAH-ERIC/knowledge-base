@@ -67,6 +67,8 @@ export const mergeEntitiesAction = createCommandAction({
 		await syncWebsiteDocumentForEntity(result.targetId);
 		await dispatchWebhookForEntityType(
 			result.entityType as Parameters<typeof dispatchWebhookForEntityType>[0],
+			// The navigation is part of every page, so only refresh it when one of its items changed.
+			result.successData.summary.navigation_items != null ? ["navigation"] : [],
 		);
 	},
 });

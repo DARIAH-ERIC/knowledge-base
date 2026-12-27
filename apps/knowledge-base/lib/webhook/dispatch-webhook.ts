@@ -32,39 +32,6 @@ const cacheTagsByEntityType: Partial<
 	organisational_units: ["governance-bodies", "members-partners", "working-groups"],
 };
 
-/** Tags of the published documents whose richtext embeds placeholder-value nodes. */
-async function getPlaceholderValueEmbeddingTags(): Promise<Set<CacheTag>> {
-	const marker = '%"placeholderValue"%';
-
-	const rows = await db
-		.selectDistinct({ type: schema.entityTypes.type })
-		.from(schema.contentBlocks)
-		.innerJoin(schema.fields, eq(schema.contentBlocks.fieldId, schema.fields.id))
-		.innerJoin(schema.entityVersions, eq(schema.entityVersions.id, schema.fields.entityVersionId))
-		.innerJoin(
-			schema.documentLifecycle,
-			eq(schema.documentLifecycle.publishedId, schema.entityVersions.id),
-		)
-		.innerJoin(schema.entities, eq(schema.entities.id, schema.entityVersions.entityId))
-		.innerJoin(schema.entityTypes, eq(schema.entityTypes.id, schema.entities.typeId))
-		.leftJoin(
-			schema.richTextContentBlocks,
-			eq(schema.richTextContentBlocks.id, schema.contentBlocks.id),
-		)
-		// Every document that can hold a placeholder node is a `rich_text` block now, wherever in the
-		// tree it sits: a callout's body and an accordion panel's body are blocks of that type too.
-		.where(sql`${schema.richTextContentBlocks.content}::text LIKE ${marker}`);
-
-	const tags = new Set<CacheTag>();
-	for (const row of rows) {
-		for (const tag of cacheTagsByEntityType[row.type] ?? []) {
-			tags.add(tag);
-		}
-	}
-
-	return tags;
-}
-
 /** Every column referencing an asset by id, on a table whose primary key is an entity version. */
 const assetReferencingVersionColumns = [
 	{
@@ -129,11 +96,11 @@ const assetReferencingBlockColumns = [
 ];
 
 /**
- * Every rich-text column on a content block, keyed by that block's id. An asset-targeted link
- * stores the asset's key, and the api attaches the asset's filename and size to it wherever it sits
- * in a document's blocks.
+ * Every rich-text column on a content block, keyed by that block's id. The api resolves references
+ * in any of them: a placeholder value to the current data, and an asset-targeted link, which stores
+ * the asset's key, to the asset's filename and size.
  */
-const assetLinkingBlockColumns = [
+const richTextBlockColumns = [
 	{
 		table: schema.embedContentBlocks,
 		blockId: schema.embedContentBlocks.id,
@@ -181,6 +148,40 @@ const assetLinkingBlockColumns = [
 	},
 ];
 
+/** Tags of the published documents whose rich text embeds placeholder-value nodes. */
+async function getPlaceholderValueEmbeddingTags(): Promise<Set<CacheTag>> {
+	const marker = '%"placeholderValue"%';
+
+	const blockIdQueries = richTextBlockColumns.map(({ table, blockId, content }) =>
+		db
+			.select({ id: blockId })
+			.from(table)
+			.where(sql`${content}::text LIKE ${marker}`),
+	);
+
+	const rows = await db
+		.selectDistinct({ type: schema.entityTypes.type })
+		.from(schema.contentBlocks)
+		.innerJoin(schema.fields, eq(schema.contentBlocks.fieldId, schema.fields.id))
+		.innerJoin(schema.entityVersions, eq(schema.entityVersions.id, schema.fields.entityVersionId))
+		.innerJoin(
+			schema.documentLifecycle,
+			eq(schema.documentLifecycle.publishedId, schema.entityVersions.id),
+		)
+		.innerJoin(schema.entities, eq(schema.entities.id, schema.entityVersions.entityId))
+		.innerJoin(schema.entityTypes, eq(schema.entityTypes.id, schema.entities.typeId))
+		.where(or(...blockIdQueries.map((query) => inArray(schema.contentBlocks.id, query))));
+
+	const tags = new Set<CacheTag>();
+	for (const row of rows) {
+		for (const tag of cacheTagsByEntityType[row.type] ?? []) {
+			tags.add(tag);
+		}
+	}
+
+	return tags;
+}
+
 /**
  * Tags of the api data that embeds the given assets, for changes to the assets themselves (their
  * metadata, or a merge re-pointing their references). Wherever the api serves an image it embeds
@@ -207,7 +208,7 @@ export async function getAssetCacheTags(
 		...assetReferencingBlockColumns.map(({ table, blockId, assetId }) =>
 			db.select({ id: blockId }).from(table).where(inArray(assetId, ids)),
 		),
-		...assetLinkingBlockColumns.map(({ table, blockId, content }) =>
+		...richTextBlockColumns.map(({ table, blockId, content }) =>
 			db
 				.select({ id: blockId })
 				.from(table)

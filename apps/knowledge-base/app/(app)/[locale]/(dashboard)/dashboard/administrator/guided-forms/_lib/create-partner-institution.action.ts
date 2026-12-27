@@ -207,11 +207,12 @@ export const createPartnerInstitutionAction = createMutationAction({
 	},
 
 	async postCommit({ result, ctx }) {
-		if (!shouldSaveAndPublish(ctx.formData)) {
-			return;
+		if (shouldSaveAndPublish(ctx.formData)) {
+			await syncWebsiteDocumentForEntity(result.subjectId);
 		}
-
-		await syncWebsiteDocumentForEntity(result.subjectId);
-		await dispatchWebhook({ tags: ["members-partners"] });
+		// Relations have no draft: those of an institution which is already published are public now.
+		if (result.successData != null && result.successData.createdRelations.length > 0) {
+			await dispatchWebhook({ tags: ["members-partners"] });
+		}
 	},
 });

@@ -115,6 +115,6 @@ export const retireUnitAction = createMutationAction({
 	},
 
 	async postCommit() {
-		await dispatchWebhook({ tags: ["persons", "members-partners"] });
+		await dispatchWebhook({ tags: ["persons", "members-partners", "working-groups"] });
 	},
 });

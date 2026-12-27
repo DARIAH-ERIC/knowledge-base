@@ -19,6 +19,7 @@ import type { Transaction } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
 import { eq } from "@/lib/db/sql";
 import { shouldSaveAndPublish } from "@/lib/form-intent";
+import { syncWebsiteDocumentForEntity } from "@/lib/search/website-index";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
@@ -200,7 +201,10 @@ export const createCountryRoleAction = createMutationAction({
 		};
 	},
 
-	async postCommit() {
+	async postCommit({ result, ctx }) {
+		if (shouldSaveAndPublish(ctx.formData)) {
+			await syncWebsiteDocumentForEntity(result.subjectId);
+		}
 		await dispatchWebhook({ tags: ["persons"] });
 	},
 });
