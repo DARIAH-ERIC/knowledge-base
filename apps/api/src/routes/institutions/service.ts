@@ -296,7 +296,7 @@ export async function getInstitutions(db: Database | Transaction, params: GetIns
 	const [items, totals] = await Promise.all([
 		list.query
 			.where(and(baseInstitutionFilter(), statusFilter(list.ericRelation, status)))
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		aggregate.query.where(
@@ -365,7 +365,7 @@ export async function getInstitutionSlugs(
 			)
 			.innerJoin(institutionEntities, eq(schema.entityVersions.entityId, institutionEntities.id))
 			.where(baseInstitutionFilter())
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		db

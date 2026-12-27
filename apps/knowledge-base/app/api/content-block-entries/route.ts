@@ -52,7 +52,7 @@ async function getEntries(
 			.innerJoin(schema.entityVersions, eq(table.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
 			.where(where)
-			.orderBy(table.title)
+			.orderBy(table.title, table.id)
 			.limit(limit)
 			.offset(offset),
 		db

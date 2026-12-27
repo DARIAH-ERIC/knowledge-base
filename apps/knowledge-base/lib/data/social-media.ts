@@ -70,14 +70,20 @@ export async function getSocialMedia(
 	const { limit, offset, q, sort = "name", dir = "asc" } = params;
 	const query = q?.trim();
 	const where = matchesAllTerms(query, schema.socialMedia.name, schema.socialMedia.url);
-	const orderBy =
+	// Ties on the sorted column are broken by name, then id: without a total order postgres is
+	// free to return tied rows differently per query, so a row can appear on two paginated pages
+	// -- or on none.
+	const orderBy = [
 		sort === "type"
 			? dir === "asc"
 				? schema.socialMediaTypes.type
 				: desc(schema.socialMediaTypes.type)
 			: dir === "asc"
 				? schema.socialMedia.name
-				: desc(schema.socialMedia.name);
+				: desc(schema.socialMedia.name),
+		schema.socialMedia.name,
+		schema.socialMedia.id,
+	];
 
 	const [rows, aggregate] = await Promise.all([
 		db
@@ -90,7 +96,7 @@ export async function getSocialMedia(
 			.from(schema.socialMedia)
 			.innerJoin(schema.socialMediaTypes, eq(schema.socialMedia.typeId, schema.socialMediaTypes.id))
 			.where(where)
-			.orderBy(orderBy)
+			.orderBy(...orderBy)
 			.limit(limit)
 			.offset(offset),
 		db.select({ total: count() }).from(schema.socialMedia).where(where),
@@ -148,7 +154,7 @@ export async function getSocialMediaOptions(
 			.from(schema.socialMedia)
 			.innerJoin(schema.socialMediaTypes, eq(schema.socialMedia.typeId, schema.socialMediaTypes.id))
 			.where(where)
-			.orderBy(schema.socialMedia.name)
+			.orderBy(schema.socialMedia.name, schema.socialMedia.id)
 			.limit(limit)
 			.offset(offset),
 		db.select({ total: count() }).from(schema.socialMedia).where(where),

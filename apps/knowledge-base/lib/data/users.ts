@@ -135,7 +135,10 @@ async function getUsers(params: Readonly<GetUsersParams>): Promise<UsersResult> 
 	const query = q?.trim();
 	const where = matchesAllTerms(query, schema.users.name, schema.users.email);
 
-	const orderBy =
+	// Ties on the sorted column are broken by name, then id: without a total order postgres is
+	// free to return tied rows differently per query, so a row can appear on two paginated pages
+	// -- or on none.
+	const orderBy = [
 		sort === "email"
 			? dir === "asc"
 				? schema.users.email
@@ -154,7 +157,10 @@ async function getUsers(params: Readonly<GetUsersParams>): Promise<UsersResult> 
 							: desc(schema.users.isEmailVerified)
 						: dir === "asc"
 							? schema.users.name
-							: desc(schema.users.name);
+							: desc(schema.users.name),
+		schema.users.name,
+		schema.users.id,
+	];
 
 	const [items, aggregate] = await Promise.all([
 		db
@@ -171,7 +177,7 @@ async function getUsers(params: Readonly<GetUsersParams>): Promise<UsersResult> 
 			})
 			.from(schema.users)
 			.where(where)
-			.orderBy(orderBy)
+			.orderBy(...orderBy)
 			.limit(limit)
 			.offset(offset),
 		db.select({ total: count() }).from(schema.users).where(where),

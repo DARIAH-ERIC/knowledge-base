@@ -205,7 +205,7 @@ export async function getServiceOptionsForAdmin(
 			.innerJoin(schema.serviceTypes, eq(schema.services.typeId, schema.serviceTypes.id))
 			.innerJoin(schema.serviceStatuses, eq(schema.services.statusId, schema.serviceStatuses.id))
 			.where(where)
-			.orderBy(schema.services.name)
+			.orderBy(schema.services.name, schema.services.id)
 			.limit(limit)
 			.offset(offset),
 		db

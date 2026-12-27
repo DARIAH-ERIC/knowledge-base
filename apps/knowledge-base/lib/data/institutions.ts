@@ -229,8 +229,10 @@ export async function getInstitutions(
 ): Promise<InstitutionsResult> {
 	const { limit, offset, q, sort = "name", dir = "asc" } = params;
 	const query = q?.trim();
-	const nameOrderBy =
-		dir === "desc" ? desc(schema.organisationalUnits.name) : schema.organisationalUnits.name;
+	const nameOrderBy = [
+		dir === "desc" ? desc(schema.organisationalUnits.name) : schema.organisationalUnits.name,
+		schema.organisationalUnits.id,
+	];
 	const needsDerivedSort = sort === "country" || sort === "status";
 
 	if ((query == null || query === "") && !needsDerivedSort) {
@@ -253,7 +255,7 @@ export async function getInstitutions(
 					eq(schema.documentLifecycle.documentId, schema.entities.id),
 				)
 				.where(and(versionPick, where))
-				.orderBy(nameOrderBy)
+				.orderBy(...nameOrderBy)
 				.limit(limit)
 				.offset(offset),
 			db
@@ -330,7 +332,7 @@ export async function getInstitutions(
 				eq(schema.documentLifecycle.documentId, schema.entities.id),
 			)
 			.where(and(versionPick, where))
-			.orderBy(nameOrderBy);
+			.orderBy(...nameOrderBy);
 	} else {
 		const matchingStatuses = institutionStatuses.filter((status) =>
 			institutionStatusLabels[status].toLowerCase().includes(query.toLowerCase()),
@@ -457,7 +459,7 @@ export async function getInstitutions(
 					inArray(schema.organisationalUnits.id, matchedIds),
 				),
 			)
-			.orderBy(nameOrderBy);
+			.orderBy(...nameOrderBy);
 	}
 	total = items.length;
 

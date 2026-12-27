@@ -34,7 +34,7 @@ export async function getPersonOptions(
 			.innerJoin(schema.entityVersions, eq(schema.persons.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
 			.where(where)
-			.orderBy(schema.persons.sortName)
+			.orderBy(schema.persons.sortName, schema.persons.id)
 			.limit(limit)
 			.offset(offset),
 		db

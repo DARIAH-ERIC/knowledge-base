@@ -80,6 +80,7 @@ export async function getSocialMediaList(
 			},
 			orderBy: {
 				name: "asc",
+				id: "asc",
 			},
 			limit,
 			offset,

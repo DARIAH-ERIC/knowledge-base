@@ -154,7 +154,7 @@ export async function getMaintenanceEntityOptionsForAdmin(
 			.leftJoin(schema.persons, eq(schema.persons.id, currentVersionId))
 			.leftJoin(schema.projects, eq(schema.projects.id, currentVersionId))
 			.where(where)
-			.orderBy(schema.entities.slug)
+			.orderBy(schema.entities.slug, schema.entities.id)
 			.limit(limit)
 			.offset(offset),
 		executor
