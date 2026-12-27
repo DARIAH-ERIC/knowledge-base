@@ -537,6 +537,76 @@ export const WithQuote: Story = {
  * read paths, so a screen reader announces it as the table's name. It takes the same formatting the
  * image captions do: bold, italic, links and, where the field offers them, footnotes.
  */
+const handleSubmit = fn((event: React.SubmitEvent<HTMLFormElement>) => {
+	event.preventDefault();
+});
+
+/** A block's fields are not fields of the form around the editor, so Enter must not submit it. */
+const renderInForm: Story["render"] = function render(args) {
+	return (
+		<form onSubmit={handleSubmit}>
+			<RichTextEditor {...args} />
+			<button type="submit">{"Save"}</button>
+		</form>
+	);
+};
+
+export const EnterInEmbedFields: Story = {
+	args: {
+		content: {
+			type: "doc",
+			content: [
+				{
+					type: "embedBlock",
+					attrs: { url: "https://example.com", title: "Example", caption: null },
+				},
+			],
+		},
+	},
+	render: renderInForm,
+	async play({ canvas, userEvent }) {
+		handleSubmit.mockClear();
+
+		await userEvent.dblClick(await canvas.findByLabelText("Embed block"));
+		await userEvent.type(await canvas.findByRole("textbox", { name: "URL" }), "/one{Enter}");
+		await userEvent.type(canvas.getByRole("textbox", { name: "Title" }), " title{Enter}");
+		await expect(handleSubmit).not.toHaveBeenCalled();
+
+		await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+		await expect(handleSubmit).toHaveBeenCalledOnce();
+	},
+};
+
+export const EnterInAccordionTitle: Story = {
+	args: {
+		content: {
+			type: "doc",
+			content: [
+				{
+					type: "accordionBlock",
+					content: [
+						{
+							type: "accordionItem",
+							attrs: { title: "Panel" },
+							content: [{ type: "paragraph" }],
+						},
+					],
+				},
+			],
+		},
+	},
+	render: renderInForm,
+	async play({ canvas, userEvent }) {
+		handleSubmit.mockClear();
+
+		await userEvent.type(await canvas.findByRole("textbox", { name: "Panel title" }), "s{Enter}");
+		await expect(handleSubmit).not.toHaveBeenCalled();
+
+		await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+		await expect(handleSubmit).toHaveBeenCalledOnce();
+	},
+};
+
 export const WithTableCaption: Story = {
 	args: {
 		content: tableContent,
