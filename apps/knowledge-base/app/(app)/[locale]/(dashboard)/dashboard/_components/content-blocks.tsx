@@ -71,6 +71,7 @@ import {
 import { documentMimeTypes } from "@/config/assets.config";
 import {
 	type MergeableBlock,
+	isMergeableBlock,
 	mergeBlocksToDocument,
 	splitDocumentToBlocks,
 } from "@/lib/content-blocks-document";
@@ -235,23 +236,6 @@ type PanelContentBlockItem = Extract<
 	{ type: "data" | "hero" | "unified_content" }
 >;
 
-/**
- * The block types the unified editor owns. Everything here is edited as a node inside one document
- * rather than as a panel of its own, which is also what makes it splittable: on save each node
- * becomes the block it stands for, so an image is an `image` block wherever an author put it.
- *
- * Nested types (`accordion_item`, and anything inside a container) are not listed: they never reach
- * the list as items of their own, because their container carries them.
- */
-const UNIFIED_BLOCK_TYPES = new Set<ContentBlock["type"]>([
-	"accordion",
-	"rich_text",
-	"image",
-	"embed",
-	"callout",
-	"media_text",
-	"gallery",
-]);
 const DATA_CONTENT_BLOCK_TYPES = [
 	"events",
 	"news",
@@ -268,11 +252,13 @@ function mergeInitialItems(items: Array<ContentBlock>): Array<ContentBlockListIt
 	let i = 0;
 	while (i < items.length) {
 		const item = items[i]!;
-		if (UNIFIED_BLOCK_TYPES.has(item.type)) {
+		if (isMergeableBlock(item)) {
 			const run: Array<MergeableBlock> = [];
-			while (i < items.length && UNIFIED_BLOCK_TYPES.has(items[i]!.type)) {
-				run.push(items[i] as MergeableBlock);
+			let next: ContentBlock | undefined = item;
+			while (next != null && isMergeableBlock(next)) {
+				run.push(next);
 				i++;
+				next = items[i];
 			}
 			result.push({
 				id: crypto.randomUUID(),

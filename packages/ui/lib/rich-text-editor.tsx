@@ -35,6 +35,7 @@ import {
 import { useExtracted } from "next-intl";
 import {
 	Fragment,
+	type KeyboardEvent,
 	type ReactNode,
 	type RefObject,
 	useCallback,
@@ -3057,6 +3058,21 @@ export function createRichTextExtensions(
 	];
 }
 
+/**
+ * The fields of a block sit inside the form around the editor, where Enter would submit that form
+ * before the block's changes are applied. Fields in a popover or dialog are rendered outside of the
+ * editor, and keep their own behavior.
+ */
+function preventImplicitSubmission(event: KeyboardEvent<HTMLDivElement>): void {
+	if (
+		event.key === "Enter" &&
+		event.target instanceof HTMLInputElement &&
+		event.currentTarget.contains(event.target)
+	) {
+		event.preventDefault();
+	}
+}
+
 export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode {
 	const {
 		"aria-label": ariaLabel,
@@ -3498,6 +3514,7 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 		<div
 			ref={fieldRef}
 			className={twMerge("relative overflow-clip rounded-lg border border-input bg-bg", className)}
+			onKeyDown={preventImplicitSubmission}
 		>
 			{isEditable ? (
 				<div className="sticky inset-bs-0 z-10 flex flex-wrap items-center gap-0.5 border-be border-border bg-muted px-2 py-1.5">
