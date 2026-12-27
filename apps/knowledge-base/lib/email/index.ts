@@ -4,8 +4,13 @@ import { env } from "@/config/env.config";
 
 export const email = createEmailService({
 	config: {
+		auth:
+			env.EMAIL_SMTP_USERNAME != null && env.EMAIL_SMTP_PASSWORD != null
+				? { user: env.EMAIL_SMTP_USERNAME, pass: env.EMAIL_SMTP_PASSWORD }
+				: undefined,
 		host: env.EMAIL_SMTP_SERVER,
 		port: env.EMAIL_SMTP_PORT,
+		secure: env.EMAIL_SSL_CONNECTION === "enabled",
 	},
 });
 
