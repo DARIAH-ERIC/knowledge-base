@@ -64,6 +64,8 @@ async function fetchSocialMediaOptionsPage(
 }
 
 interface SocialMediaRelationsFieldsProps {
+	/** Creating and opening records is limited to administrators. */
+	canManageRecords?: boolean;
 	description: string;
 	initialSocialMediaIds?: Array<string>;
 	initialSocialMediaItems: Array<SocialMediaOption>;
@@ -75,6 +77,7 @@ export function SocialMediaRelationsFields(
 	props: Readonly<SocialMediaRelationsFieldsProps>,
 ): ReactNode {
 	const {
+		canManageRecords = true,
 		description,
 		initialSocialMediaIds,
 		initialSocialMediaItems,
@@ -147,30 +150,34 @@ export function SocialMediaRelationsFields(
 						{item.description != null && item.description !== "" ? (
 							<GridListDescription className="truncate">{item.description}</GridListDescription>
 						) : null}
-						<LocaleLink
-							className="mbs-1 inline-flex items-center gap-x-1 text-xs text-muted-fg inline-fit hover:text-fg hover:underline"
-							href={`/dashboard/administrator/social-media/${item.id}/edit`}
-							rel="noreferrer"
-							target="_blank"
-						>
-							<ArrowTopRightOnSquareIcon className="block-3.5 inline-3.5" />
-							{t("Open record")}
-						</LocaleLink>
+						{canManageRecords ? (
+							<LocaleLink
+								className="mbs-1 inline-flex items-center gap-x-1 text-xs text-muted-fg inline-fit hover:text-fg hover:underline"
+								href={`/dashboard/administrator/social-media/${item.id}/edit`}
+								rel="noreferrer"
+								target="_blank"
+							>
+								<ArrowTopRightOnSquareIcon className="block-3.5 inline-3.5" />
+								{t("Open record")}
+							</LocaleLink>
+						) : null}
 					</Fragment>
 				)}
 				selectedItems={localSocialMediaItems}
 				value={selectedSocialMediaIds}
 			/>
-			<Button
-				className="self-start"
-				intent="outline"
-				onPress={() => {
-					setIsCreateSocialMediaOpen(true);
-				}}
-			>
-				<PlusIcon />
-				{t("Create social media")}
-			</Button>
+			{canManageRecords ? (
+				<Button
+					className="self-start"
+					intent="outline"
+					onPress={() => {
+						setIsCreateSocialMediaOpen(true);
+					}}
+				>
+					<PlusIcon />
+					{t("Create social media")}
+				</Button>
+			) : null}
 			{hasUnsavedChanges ? (
 				<Note intent="info" role="status">
 					{hasUnlinkedCreatedSocialMedia

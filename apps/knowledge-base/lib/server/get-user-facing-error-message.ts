@@ -16,6 +16,7 @@ interface ErrorMessages {
 	entitySlugConflict: string;
 	frozenReportRoleConflict: string;
 	imageBlockWithoutAsset: string;
+	campaignAmountRequired: string;
 	invitationEmailNotSent: string;
 	invitationNotPending: string;
 	invalidData: string;
@@ -91,6 +92,9 @@ export async function getUserFacingErrorMessage(
 			}
 			case "image-block-without-asset": {
 				return messages.imageBlockWithoutAsset;
+			}
+			case "campaign-amount-required": {
+				return messages.campaignAmountRequired;
 			}
 			case "invitation-email-not-sent": {
 				return messages.invitationEmailNotSent;
@@ -203,6 +207,9 @@ async function getErrorMessages(options: GetUserFacingErrorMessageOptions): Prom
 		),
 		imageBlockWithoutAsset: t(
 			"An image block has no image from the media library. Pick an image for it, or remove the block.",
+		),
+		campaignAmountRequired: t(
+			"This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted.",
 		),
 		invitationEmailNotSent: t("The invitation email could not be sent. Please try again."),
 		invitationNotPending: t("This user has already accepted their invitation."),

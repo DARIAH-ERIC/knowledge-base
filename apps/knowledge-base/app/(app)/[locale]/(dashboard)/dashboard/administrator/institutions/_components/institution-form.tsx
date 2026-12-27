@@ -38,7 +38,10 @@ interface InstitutionFormFieldsProps {
 	} & { image: SelectedImage | null };
 	/** Whether the edited entity is published, which freezes its slug. Unused when creating. */
 	isPublished?: boolean;
-	/** `false` on delegated (non-admin) forms: choosing the public URL is an administrator task. */
+	/**
+	 * `false` on delegated (non-admin) forms: choosing the public URL is an administrator task, and
+	 * so is creating or opening social media records.
+	 */
 	showSlug?: boolean;
 	initialSocialMediaIds?: Array<string>;
 	initialSocialMediaItems?: Array<{ id: string; name: string; description?: string }>;
@@ -147,6 +150,7 @@ export function InstitutionFormFields(props: Readonly<InstitutionFormFieldsProps
 					<Separator className="my-6" />
 
 					<SocialMediaRelationsFields
+						canManageRecords={showSlug}
 						description={t("Link social media accounts to this institution.")}
 						initialSocialMediaIds={initialSocialMediaIds}
 						initialSocialMediaItems={initialSocialMediaItems}

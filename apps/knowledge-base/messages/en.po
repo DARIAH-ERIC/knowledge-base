@@ -10477,6 +10477,11 @@ msgid "An image block has no image from the media library. Pick an image for it,
 msgstr ""
 
 #: lib/server/get-user-facing-error-message.ts
+msgctxt "gUlafC"
+msgid "This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted."
+msgstr "This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted."
+
+#: lib/server/get-user-facing-error-message.ts
 msgctxt "bK-L0p"
 msgid "The invitation email could not be sent. Please try again."
 msgstr "The invitation email could not be sent. Please try again."

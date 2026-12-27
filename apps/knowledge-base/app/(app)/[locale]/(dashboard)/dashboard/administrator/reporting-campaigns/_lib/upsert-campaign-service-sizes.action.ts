@@ -4,7 +4,9 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { checkCampaignEditable } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness";
+import { removeClearedCampaignAmounts } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/remove-cleared-campaign-amounts";
 import { UpsertCampaignServiceSizesActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/upsert-campaign-service-sizes.schema";
+import { inArray } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const upsertCampaignServiceSizesAction = createMutationAction({
@@ -20,7 +22,7 @@ export const upsertCampaignServiceSizesAction = createMutationAction({
 	async mutate(tx, input) {
 		const t = await getExtracted();
 
-		const tiered = [
+		const sizes = [
 			{
 				serviceSize: "small" as const,
 				threshold: input.small_threshold,
@@ -42,9 +44,14 @@ export const upsertCampaignServiceSizesAction = createMutationAction({
 				threshold: undefined,
 				amount: input.important_amount,
 			},
+			{
+				serviceSize: "core" as const,
+				threshold: undefined,
+				amount: input.core_amount,
+			},
 		];
 
-		for (const { serviceSize, threshold, amount } of tiered) {
+		for (const { serviceSize, threshold, amount } of sizes) {
 			if (amount == null) {
 				continue;
 			}
@@ -66,23 +73,15 @@ export const upsertCampaignServiceSizesAction = createMutationAction({
 				});
 		}
 
-		if (input.core_amount != null) {
-			await tx
-				.insert(schema.reportingCampaignServiceSizes)
-				.values({
-					campaignId: input.id,
-					serviceSize: "core",
-					visitsThreshold: null,
-					amount: input.core_amount,
-				})
-				.onConflictDoUpdate({
-					target: [
-						schema.reportingCampaignServiceSizes.campaignId,
-						schema.reportingCampaignServiceSizes.serviceSize,
-					],
-					set: { amount: input.core_amount },
-				});
-		}
+		await removeClearedCampaignAmounts(tx, {
+			campaignId: input.id,
+			cleared: inArray(
+				schema.reportingCampaignServiceSizes.serviceSize,
+				sizes.filter(({ amount }) => amount == null).map(({ serviceSize }) => serviceSize),
+			),
+			isRequired: true,
+			table: schema.reportingCampaignServiceSizes,
+		});
 
 		return { subjectId: input.id, successMessage: t("Saved.") };
 	},

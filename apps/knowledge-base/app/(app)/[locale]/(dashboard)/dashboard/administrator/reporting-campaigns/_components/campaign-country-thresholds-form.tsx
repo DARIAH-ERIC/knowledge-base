@@ -72,6 +72,14 @@ export function CampaignCountryThresholdsForm(
 		<FormLayout variant="stacked">
 			<Form action={action} className="flex flex-col gap-y-6" state={state}>
 				<input name="id" type="hidden" value={campaignId} />
+				{countries.map((country, index) => (
+					<input
+						key={country.id}
+						name={`countryDocumentIds.${String(index)}`}
+						type="hidden"
+						value={country.id}
+					/>
+				))}
 
 				{!isLocked && (
 					<CopyFromPreviousCampaignButton
