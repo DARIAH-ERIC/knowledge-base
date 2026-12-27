@@ -38,7 +38,10 @@ interface WorkingGroupFormProps {
 	formId?: string;
 	/** Whether the edited entity is published, which freezes its slug. Unused when creating. */
 	isPublished?: boolean;
-	/** `false` on delegated (non-admin) forms: choosing the public URL is an administrator task. */
+	/**
+	 * `false` on delegated (non-admin) forms: choosing the public URL is an administrator task, and
+	 * so is creating or opening social media records.
+	 */
 	showSlug?: boolean;
 	formAction: ServerAction;
 	initialSocialMediaIds?: Array<string>;
@@ -170,6 +173,7 @@ export function WorkingGroupForm(props: Readonly<WorkingGroupFormProps>): ReactN
 				{initialSocialMediaItems != null && initialSocialMediaTotal != null ? (
 					<Fragment>
 						<SocialMediaRelationsFields
+							canManageRecords={showSlug}
 							description={t("Link social media accounts to this working group.")}
 							initialSocialMediaIds={initialSocialMediaIds}
 							initialSocialMediaItems={initialSocialMediaItems}

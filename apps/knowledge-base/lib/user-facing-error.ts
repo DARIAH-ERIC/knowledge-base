@@ -2,6 +2,7 @@
 export type UserFacingErrorKind =
 	| "admin-account-change-not-allowed"
 	| "admin-account-deletion-not-allowed"
+	| "campaign-amount-required"
 	| "document-linked-to-user"
 	| "embed-block-incomplete"
 	| "frozen-report-role-conflict"

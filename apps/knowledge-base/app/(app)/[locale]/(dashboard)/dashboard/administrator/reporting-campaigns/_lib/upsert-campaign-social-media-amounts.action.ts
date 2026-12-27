@@ -5,7 +5,9 @@ import { reportingCampaignSocialMediaCategoryEnum } from "@dariah-eric/database/
 import { getExtracted } from "next-intl/server";
 
 import { checkCampaignEditable } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness";
+import { removeClearedCampaignAmounts } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/remove-cleared-campaign-amounts";
 import { UpsertCampaignSocialMediaAmountsActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/upsert-campaign-social-media-amounts.schema";
+import { inArray } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const upsertCampaignSocialMediaAmountsAction = createMutationAction({
@@ -39,6 +41,16 @@ export const upsertCampaignSocialMediaAmountsAction = createMutationAction({
 					set: { amount },
 				});
 		}
+
+		await removeClearedCampaignAmounts(tx, {
+			campaignId: input.id,
+			cleared: inArray(
+				schema.reportingCampaignSocialMediaAmounts.category,
+				reportingCampaignSocialMediaCategoryEnum.filter((key) => amounts[key] == null),
+			),
+			isRequired: true,
+			table: schema.reportingCampaignSocialMediaAmounts,
+		});
 
 		return { subjectId: id, successMessage: t("Saved.") };
 	},
