@@ -11,6 +11,7 @@ import {
 } from "@dariah-eric/ui/command-menu";
 import { useExtracted } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
+import { type AutocompleteProps, useFilter } from "react-aria-components";
 
 import { useSidebarMenu } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar";
 import type { DashboardCapabilities } from "@/lib/auth/permissions";
@@ -33,6 +34,9 @@ interface DashboardSearchResult {
 	href: string;
 }
 
+/** Marks the items found by the server, as opposed to the pages in the sidebar. */
+const searchResultKeyPrefix = "search-result:";
+
 export function CommandPalette(props: Readonly<CommandPaletteProps>): ReactNode {
 	const { capabilities, isAdmin, isOpen, organisationalUnitScopes, setIsOpen } = props;
 
@@ -46,6 +50,14 @@ export function CommandPalette(props: Readonly<CommandPaletteProps>): ReactNode 
 
 	const router = useRouter();
 	const query = searchInput.trim();
+
+	const { contains } = useFilter({ sensitivity: "base" });
+	/**
+	 * The server matches in ways which cannot be repeated here, for example by acronym or with terms
+	 * in another order, so everything it found is shown.
+	 */
+	const filter: AutocompleteProps["filter"] = (textValue, inputValue, node) =>
+		String(node.key).startsWith(searchResultKeyPrefix) || contains(textValue, inputValue);
 
 	useEffect(() => {
 		if (!isOpen || query.length < 2) {
@@ -114,6 +126,7 @@ export function CommandPalette(props: Readonly<CommandPaletteProps>): ReactNode 
 	return (
 		<CommandMenu
 			aria-label={t("Quick search")}
+			filter={filter}
 			inputValue={searchInput}
 			isOpen={isOpen}
 			isPending={isSearching}
@@ -128,6 +141,7 @@ export function CommandPalette(props: Readonly<CommandPaletteProps>): ReactNode 
 						{searchResults.map((item) => (
 							<CommandMenuItem
 								key={`${item.type}:${item.id}`}
+								id={`${searchResultKeyPrefix}${item.type}:${item.id}`}
 								onAction={() => {
 									navigate(item.href);
 								}}

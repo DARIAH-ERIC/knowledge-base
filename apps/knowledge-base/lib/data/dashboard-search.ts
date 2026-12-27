@@ -4,7 +4,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { getUserAllCountryReports, getUserAllWorkingGroupReports } from "@/lib/data/reporting";
 import { db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
-import { alias, and, desc, eq, or, sql } from "@/lib/db/sql";
+import { alias, and, desc, eq, inArray, sql } from "@/lib/db/sql";
 
 export interface DashboardSearchResult {
 	id: string;
@@ -24,10 +24,6 @@ const organisationalUnitTypeHrefs: Record<string, string> = {
 
 function formatOrganisationalUnitType(type: string): string {
 	return type.replaceAll("_", " ");
-}
-
-function normalizeSearchValue(value: string): string {
-	return value.normalize("NFD").replaceAll(/\p{M}/gu, "").toLocaleLowerCase();
 }
 
 /** Admins search everything; other users only find their own reports. */
@@ -88,62 +84,52 @@ async function searchReports(
 ): Promise<Array<DashboardSearchResult>> {
 	if (user.role === "admin") {
 		const [countryReports, workingGroupReports] = await Promise.all([
-			searchCountryReportsForAdmin(query, limit),
-			searchWorkingGroupReportsForAdmin(query, limit),
+			searchCountryReports(query, limit),
+			searchWorkingGroupReports(query, limit),
 		]);
 
 		return [...countryReports, ...workingGroupReports].slice(0, limit);
 	}
 
-	const [countryReports, workingGroupReports] = await Promise.all([
+	const [ownCountryReports, ownWorkingGroupReports] = await Promise.all([
 		getUserAllCountryReports(user),
 		getUserAllWorkingGroupReports(user),
 	]);
-	const normalizedQuery = normalizeSearchValue(query);
+	const [countryReports, workingGroupReports] = await Promise.all([
+		searchCountryReports(query, limit, getHrefsByReportId(ownCountryReports)),
+		searchWorkingGroupReports(query, limit, getHrefsByReportId(ownWorkingGroupReports)),
+	]);
 
-	return [
-		...countryReports.flatMap((report) => {
-			const label = `${report.countryName} ${report.campaignYear}`;
-
-			if (!normalizeSearchValue(label).includes(normalizedQuery)) {
-				return [];
-			}
-
-			return {
-				id: report.reportId,
-				type: "report" as const,
-				label,
-				description: "Country report",
-				href: report.reportHref,
-			};
-		}),
-		...workingGroupReports.flatMap((report) => {
-			const label = `${report.workingGroupName} ${report.campaignYear}`;
-
-			if (!normalizeSearchValue(label).includes(normalizedQuery)) {
-				return [];
-			}
-
-			return {
-				id: report.reportId,
-				type: "report" as const,
-				label,
-				description: "Working group report",
-				href: report.reportHref,
-			};
-		}),
-	].slice(0, limit);
+	return [...countryReports, ...workingGroupReports].slice(0, limit);
 }
 
-async function searchCountryReportsForAdmin(
+function getHrefsByReportId(
+	reports: Array<{ reportHref: string; reportId: string }>,
+): Map<string, string> {
+	return new Map(reports.map((report) => [report.reportId, report.reportHref]));
+}
+
+/**
+ * Admins search all reports, listed with the latest name of their country. For others, pass the
+ * reports they may read as `hrefsByReportId`: only those are searched, by the published name.
+ */
+async function searchCountryReports(
 	query: string,
 	limit: number,
+	hrefsByReportId?: Map<string, string>,
 ): Promise<Array<DashboardSearchResult>> {
+	if (hrefsByReportId?.size === 0) {
+		return [];
+	}
+
 	const countryReportLifecycle = alias(
 		schema.documentLifecycle,
 		"dashboard_search_country_report_lifecycle",
 	);
-	const pickedVersion = sql`COALESCE(${countryReportLifecycle.draftId}, ${countryReportLifecycle.publishedId})`;
+	const pickedVersion =
+		hrefsByReportId == null
+			? sql`COALESCE(${countryReportLifecycle.draftId}, ${countryReportLifecycle.publishedId})`
+			: sql`COALESCE(${countryReportLifecycle.publishedId}, ${countryReportLifecycle.draftId})`;
 
 	const rows = await db
 		.select({
@@ -162,9 +148,16 @@ async function searchCountryReportsForAdmin(
 		)
 		.innerJoin(schema.organisationalUnits, sql`${schema.organisationalUnits.id} = ${pickedVersion}`)
 		.where(
-			or(
-				matchesAllTerms(query, schema.organisationalUnits.name, schema.organisationalUnits.acronym),
-				sql<boolean>`${schema.reportingCampaigns.year}::text ilike ${`%${query}%`}`,
+			and(
+				hrefsByReportId != null
+					? inArray(schema.countryReports.id, [...hrefsByReportId.keys()])
+					: undefined,
+				matchesAllTerms(
+					query,
+					schema.organisationalUnits.name,
+					schema.organisationalUnits.acronym,
+					sql`${schema.reportingCampaigns.year}::text`,
+				),
 			),
 		)
 		.orderBy(desc(schema.reportingCampaigns.year), schema.organisationalUnits.name)
@@ -176,20 +169,30 @@ async function searchCountryReportsForAdmin(
 			type: "report",
 			label: `${report.countryName} ${report.year}`,
 			description: "Country report",
-			href: `/dashboard/administrator/country-reports/${report.id}`,
+			href:
+				hrefsByReportId?.get(report.id) ?? `/dashboard/administrator/country-reports/${report.id}`,
 		};
 	});
 }
 
-async function searchWorkingGroupReportsForAdmin(
+/** See {@link searchCountryReports}. */
+async function searchWorkingGroupReports(
 	query: string,
 	limit: number,
+	hrefsByReportId?: Map<string, string>,
 ): Promise<Array<DashboardSearchResult>> {
+	if (hrefsByReportId?.size === 0) {
+		return [];
+	}
+
 	const workingGroupReportLifecycle = alias(
 		schema.documentLifecycle,
 		"dashboard_search_working_group_report_lifecycle",
 	);
-	const pickedVersion = sql`COALESCE(${workingGroupReportLifecycle.draftId}, ${workingGroupReportLifecycle.publishedId})`;
+	const pickedVersion =
+		hrefsByReportId == null
+			? sql`COALESCE(${workingGroupReportLifecycle.draftId}, ${workingGroupReportLifecycle.publishedId})`
+			: sql`COALESCE(${workingGroupReportLifecycle.publishedId}, ${workingGroupReportLifecycle.draftId})`;
 
 	const rows = await db
 		.select({
@@ -208,9 +211,16 @@ async function searchWorkingGroupReportsForAdmin(
 		)
 		.innerJoin(schema.organisationalUnits, sql`${schema.organisationalUnits.id} = ${pickedVersion}`)
 		.where(
-			or(
-				matchesAllTerms(query, schema.organisationalUnits.name, schema.organisationalUnits.acronym),
-				sql<boolean>`${schema.reportingCampaigns.year}::text ilike ${`%${query}%`}`,
+			and(
+				hrefsByReportId != null
+					? inArray(schema.workingGroupReports.id, [...hrefsByReportId.keys()])
+					: undefined,
+				matchesAllTerms(
+					query,
+					schema.organisationalUnits.name,
+					schema.organisationalUnits.acronym,
+					sql`${schema.reportingCampaigns.year}::text`,
+				),
 			),
 		)
 		.orderBy(desc(schema.reportingCampaigns.year), schema.organisationalUnits.name)
@@ -222,7 +232,9 @@ async function searchWorkingGroupReportsForAdmin(
 			type: "report",
 			label: `${report.workingGroupName} ${report.year}`,
 			description: "Working group report",
-			href: `/dashboard/administrator/working-group-reports/${report.id}`,
+			href:
+				hrefsByReportId?.get(report.id) ??
+				`/dashboard/administrator/working-group-reports/${report.id}`,
 		};
 	});
 }
