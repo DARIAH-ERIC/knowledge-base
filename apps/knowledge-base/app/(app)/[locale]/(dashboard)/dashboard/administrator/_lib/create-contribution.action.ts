@@ -9,7 +9,11 @@ import { after } from "next/server";
 import * as v from "valibot";
 
 import { CreateContributionActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/create-contribution.schema";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { assertCan } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
@@ -22,7 +26,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 /** Uses createServerAction because the success response carries typed data. */
 export const createContributionAction = createServerAction(
 	{ access: "signed-in" },
-	async function createContributionAction(state, formData, { user, realUser }) {
+	async function createContributionAction(state, formData, { user, realUser, isImpersonating }) {
 		const locale = await getLocale();
 		const t = await getExtracted();
 
@@ -115,7 +119,7 @@ export const createContributionAction = createServerAction(
 					.then((rows) => rows[0]!);
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "create",
 					subjectType: "contributions",
 					subjectId: row.id,

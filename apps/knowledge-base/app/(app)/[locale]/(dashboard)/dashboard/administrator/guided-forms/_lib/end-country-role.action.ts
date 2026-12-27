@@ -8,7 +8,7 @@ import {
 	type CountryRoleType,
 	countryRoleRuleByRoleType,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/wizard-registry";
-import { recordAuditEvent } from "@/lib/audit/audit-log";
+import { getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
 import {
 	getExistingPersonRelations,
 	resolveOpenCounterpartToEnd,
@@ -39,7 +39,7 @@ export const endCountryRoleAction = createMutationAction({
 		"/[locale]/dashboard/administrator/guided-forms",
 	],
 
-	async mutate(tx, input, { user }) {
+	async mutate(tx, input, { user, realUser, isImpersonating }) {
 		const t = await getExtracted();
 
 		const appointment = await tx.query.personsToOrganisationalUnits.findFirst({
@@ -70,7 +70,7 @@ export const endCountryRoleAction = createMutationAction({
 			.where(eq(schema.personsToOrganisationalUnits.id, appointment.id));
 
 		await recordAuditEvent(tx, {
-			actorUserId: user.id,
+			...getAuditActor({ user, realUser, isImpersonating }),
 			action: "relation_end",
 			subjectType: "contributions",
 			subjectId: appointment.id,
@@ -93,7 +93,7 @@ export const endCountryRoleAction = createMutationAction({
 				.where(eq(schema.personsToOrganisationalUnits.id, counterpart.relationId));
 
 			await recordAuditEvent(tx, {
-				actorUserId: user.id,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: "relation_end",
 				subjectType: "contributions",
 				subjectId: counterpart.relationId,

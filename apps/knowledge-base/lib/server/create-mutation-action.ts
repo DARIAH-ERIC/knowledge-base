@@ -12,6 +12,7 @@ import * as v from "valibot";
 
 import {
 	type AuditLogAction,
+	getAuditActor,
 	getAuditSummaryFromFormData,
 	recordAuditEvent,
 } from "@/lib/audit/audit-log";
@@ -210,8 +211,7 @@ export function createMutationAction<TSchema extends v.GenericSchema, TSuccessDa
 						? mutationResult.subjectLabel
 						: await resolveAuditSubjectLabel(opts.audit.subjectType, mutationResult.subjectId, tx);
 				await recordAuditEvent(tx, {
-					actorUserId: user?.id,
-					impersonatedByUserId: isImpersonating ? realUser?.id : null,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: opts.audit.action,
 					subjectType: opts.audit.subjectType,
 					subjectId: mutationResult.subjectId,
