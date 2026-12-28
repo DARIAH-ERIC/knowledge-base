@@ -207,6 +207,26 @@ describe("newsletters", () => {
 	});
 
 	describe("POST /api/newsletters/subscribe", () => {
+		it("should limit requests of a client on all routes through proxies", async () => {
+			const client = createTestClient(undefined as never);
+
+			async function request(address: string, index: number) {
+				const response = await client.newsletters.subscribe.$post(
+					{ json: { email: "test@example.com" } },
+					{ headers: { "x-forwarded-for": `${address}, 198.51.100.${String(index)}` } },
+				);
+
+				return response.status as number;
+			}
+
+			for (let index = 0; index < 10; index += 1) {
+				expect(await request("192.0.2.1", index)).toBe(401);
+			}
+
+			expect(await request("192.0.2.1", 10)).toBe(429);
+			expect(await request("192.0.2.2", 10)).toBe(401);
+		});
+
 		it("should require the api access token header", async () => {
 			const client = createTestClient(undefined as never);
 
