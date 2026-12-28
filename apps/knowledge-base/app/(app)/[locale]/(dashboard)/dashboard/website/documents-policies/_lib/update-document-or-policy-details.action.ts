@@ -30,7 +30,7 @@ export const updateDocumentOrPolicyDetailsAction = createMutationAction<
 		});
 
 		return {
-			subjectId: input.id,
+			subjectId: documentId,
 			successData: { entityDocumentId: documentId, isPublishedChange },
 		};
 	},
