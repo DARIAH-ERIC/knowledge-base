@@ -77,7 +77,8 @@ const { endCountryRoleAction } =
 const { retireUnitAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/retire-unit.action");
 const { nationalCoordinatorCommitteeSlug } = await import("@/lib/data/governance-body-slugs");
-const { getEndCountryRolePreflightForAdmin } = await import("@/lib/data/wizard-preflight");
+const { getCountryRolePreflightForAdmin, getEndCountryRolePreflightForAdmin } =
+	await import("@/lib/data/wizard-preflight");
 
 const START = new Date("2020-01-01T00:00:00.000Z");
 const END = "2024-12-31";
@@ -131,19 +132,61 @@ async function getPersonRelation(
 	return relation;
 }
 
+async function getOrSeedCommittee(tx: Transaction): Promise<string> {
+	const existing = await tx.query.entities.findFirst({
+		where: {
+			slug: nationalCoordinatorCommitteeSlug,
+			typeId: await entityTypeId(tx, "organisational_units"),
+		},
+		columns: { id: true },
+	});
+	return existing?.id ?? seedUnit(tx, "governance_body", nationalCoordinatorCommitteeSlug);
+}
+
+describe("starting a country role", () => {
+	/** The person chairs the committee already, but not for the whole time of the new role. */
+	it("names the committee role which will be extended in the review", async () => {
+		await withAdmin(async (tx, admin) => {
+			const person = await seedPersonDocument(tx);
+			await seedPersonRelation(tx, {
+				personDocumentId: person,
+				organisationalUnitDocumentId: await getOrSeedCommittee(tx),
+				role: "is_chair_of",
+				duration: { start: START, end: new Date("2022-12-31T00:00:00.000Z") },
+			});
+
+			const preflight = await getCountryRolePreflightForAdmin(admin, {
+				personDocumentId: person,
+				personName: "Test Person",
+				countryDocumentId: await seedUnit(tx, "country"),
+				roleType: "national_coordinator",
+				counterpartRoleType: null,
+				start: "2021-01-01",
+				end: END,
+				lifecycle: "draft",
+			});
+
+			expect(preflight.items.find((item) => item.id === "counterpart")).toMatchObject({
+				status: "update",
+				roleType: "is_chair_of",
+				start: START.toISOString(),
+				end: ended.end.toISOString(),
+			});
+			expect(preflight.warnings).toEqual([
+				expect.objectContaining({
+					code: "counterpart_duration_mismatch",
+					// oxlint-disable-next-line typescript/no-unsafe-assignment
+					values: expect.objectContaining({ relation: "is chair of" }),
+				}),
+			]);
+		});
+	});
+});
+
 describe("ending a country role", () => {
 	/** Seeds a deputy coordinator with a committee seat, who is also the national coordinator. */
 	async function seedDeputy(tx: Transaction, coordinator: { start: Date; end?: Date }) {
-		const committee =
-			(
-				await tx.query.entities.findFirst({
-					where: {
-						slug: nationalCoordinatorCommitteeSlug,
-						typeId: await entityTypeId(tx, "organisational_units"),
-					},
-					columns: { id: true },
-				})
-			)?.id ?? (await seedUnit(tx, "governance_body", nationalCoordinatorCommitteeSlug));
+		const committee = await getOrSeedCommittee(tx);
 		const country = await seedUnit(tx, "country");
 		const person = await seedPersonDocument(tx);
 

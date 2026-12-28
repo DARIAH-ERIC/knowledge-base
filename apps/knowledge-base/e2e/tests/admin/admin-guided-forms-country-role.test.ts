@@ -314,4 +314,55 @@ test.describe("guided forms - country role", () => {
 			expect(relation.end).toStrictEqual(expectedEnd);
 		}
 	});
+
+	/**
+	 * Without the open appointments of the person chosen last there is nothing to end: the form must
+	 * not continue with the appointment of the person chosen before.
+	 */
+	test("does not keep the appointment of the person chosen before", async ({ db, page }) => {
+		const first = await createPerson(db, "First");
+		const second = await createPerson(db, "Second");
+		await db.addPersonRelation({
+			personDocumentId: first.documentId,
+			organisationalUnitDocumentId: countryDocumentId,
+			roleType: "national_coordinator",
+			start: new Date("2026-01-01T00:00:00.000Z"),
+		});
+		const reviewButton = page.getByRole("button", { name: "Review", exact: true });
+
+		await page.goto(BASE_PATH);
+		await page.getByRole("radio", { name: "End an appointment" }).click();
+		await selectAsyncOption(page, "No person selected", first.name);
+		await page.getByRole("button", { name: "Continue" }).click();
+		await fillDatePicker(page, "End date", 2026, 6, 30);
+		// The only open appointment is selected already.
+		await expect(reviewButton).toBeEnabled();
+
+		await page.getByRole("button", { name: "Back", exact: true }).click();
+		// The appointments are loaded with a server action, i.e. a POST request to the page itself.
+		await page.route(`**${BASE_PATH}`, async (route) => {
+			await (route.request().method() === "POST" ? route.abort() : route.fallback());
+		});
+		await selectAsyncOption(page, first.name, second.name);
+		await page.getByRole("button", { name: "Continue" }).click();
+
+		await expect(page.getByText("Could not load the open appointments.")).toBeVisible();
+		await expect(reviewButton).toBeDisabled();
+	});
+
+	/** The sort name follows the name while typing, until it is edited itself. */
+	test("suggests the whole name as the sort name of a new person", async ({ page }) => {
+		await page.goto(BASE_PATH);
+		await page.getByRole("radio", { name: "Create a new person" }).click();
+		const name = page.getByRole("textbox", { name: /^name/i });
+		const sortName = page.getByRole("textbox", { name: /^sort name/i });
+
+		await name.pressSequentially("Jane Doe");
+		await expect(sortName).toHaveValue("Jane Doe");
+
+		await sortName.fill("Doe, Jane");
+		await name.pressSequentially("-Smith");
+		await expect(name).toHaveValue("Jane Doe-Smith");
+		await expect(sortName).toHaveValue("Doe, Jane");
+	});
 });
