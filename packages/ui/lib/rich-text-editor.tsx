@@ -51,9 +51,11 @@ import { twMerge } from "tailwind-merge";
 import { Button } from "@/lib/button";
 import { ButtonLink } from "@/lib/button-link";
 import { buttonStyles } from "@/lib/button-styles";
+import { getEmbedUrl } from "@/lib/embed-url";
 import { InlineRichTextEditor } from "@/lib/inline-rich-text-editor";
 import { InlineRichTextRenderer } from "@/lib/inline-rich-text-renderer";
 import { Input } from "@/lib/input";
+import { normalizeLinkHref } from "@/lib/link-href";
 import {
 	Menu,
 	MenuContent,
@@ -72,6 +74,7 @@ import {
 	toPlainText,
 } from "@/lib/rich-text";
 import {
+	type RichTextAction,
 	type RichTextInsertableBlock,
 	selectRichTextActiveState,
 	useRichTextActions,
@@ -316,18 +319,6 @@ function BlockNodeSurface({
 			</div>
 		</NodeViewWrapper>
 	);
-}
-
-function getEmbedUrl(url: string): string {
-	const watchMatch = /youtube\.com\/watch\?.*?v=([\w-]+)/.exec(url);
-	if (watchMatch != null) {
-		return `https://www.youtube-nocookie.com/embed/${watchMatch[1]!}`;
-	}
-	const shortMatch = /youtu\.be\/([\w-]+)/.exec(url);
-	if (shortMatch != null) {
-		return `https://www.youtube-nocookie.com/embed/${shortMatch[1]!}`;
-	}
-	return url;
 }
 
 /** The `<iframe title>` for an embed: its stored title, or a fallback when it has none. */
@@ -1190,7 +1181,7 @@ function ButtonLinkNodeView({
 	}
 
 	function handleApply() {
-		const nextHref = hrefInput.trim();
+		const nextHref = normalizeLinkHref(hrefInput);
 		const nextLabel = labelInput.trim();
 		if (!nextHref || !nextLabel) {
 			return;
@@ -1484,6 +1475,56 @@ interface AssetImageNodeViewProps extends NodeViewProps {
 	renderAssetMetadata?: AssetMetadataRenderer;
 }
 
+/**
+ * Picking an image, or a side for it, is written to the block at once, so that the author sees it,
+ * and so that it is saved even if they never press "Apply". This remembers what the block had when
+ * its settings were opened, for "Cancel" to restore.
+ */
+function useRestorableAttributes(
+	{ node, updateAttributes }: Pick<NodeViewProps, "node" | "updateAttributes">,
+	names: ReadonlyArray<string>,
+) {
+	function read(): Record<string, unknown> {
+		return Object.fromEntries(names.map((name) => [name, node.attrs[name] as unknown]));
+	}
+
+	const [remembered, setRemembered] = useState(read);
+
+	return {
+		remember() {
+			setRemembered(read());
+		},
+		/** The metadata of an image is changed in the media library, which "Cancel" does not undo. */
+		updateMetadata(
+			imageKey: string,
+			metadata: { alt: string | null; caption: JSONContent | null },
+		) {
+			const attributes = { alt: metadata.alt, assetCaption: metadata.caption };
+			updateAttributes(attributes);
+			setRemembered((previous) =>
+				previous.imageKey === imageKey ? { ...previous, ...attributes } : previous,
+			);
+		},
+		restore() {
+			if (names.some((name) => node.attrs[name] !== remembered[name])) {
+				updateAttributes(remembered);
+			}
+			return remembered;
+		},
+	};
+}
+
+const restorableImageAttributes = [
+	"imageKey",
+	"imageUrl",
+	"alt",
+	"assetCaption",
+	"caption",
+	"captionMode",
+	"sourceUrl",
+];
+const restorableMediaTextAttributes = ["imageKey", "imageUrl", "alt", "assetCaption", "side"];
+
 function AssetImageNodeView({
 	editor,
 	getPos,
@@ -1516,6 +1557,8 @@ function AssetImageNodeView({
 
 	const imageKeyInputId = useId();
 	const imageUrlInputId = useId();
+
+	const restorable = useRestorableAttributes({ node, updateAttributes }, restorableImageAttributes);
 
 	function resetInputs() {
 		setImageKeyInput(imageKey ?? "");
@@ -1550,6 +1593,14 @@ function AssetImageNodeView({
 		setIsEditing(false);
 	}
 
+	function handleCancel() {
+		const previous = restorable.restore();
+		setImageKeyInput((previous.imageKey as string | null) ?? "");
+		setImageUrlInput((previous.imageUrl as string | null) ?? "");
+		// A block which had no image yet has nothing else to show than its settings.
+		setIsEditing(previous.imageKey == null && previous.imageUrl == null);
+	}
+
 	return (
 		<BlockNodeSurface
 			isEditable={editor.isEditable}
@@ -1558,6 +1609,7 @@ function AssetImageNodeView({
 			label="Image block"
 			onDoubleClick={() => {
 				selectNode();
+				restorable.remember();
 				resetInputs();
 				setIsEditing(true);
 			}}
@@ -1586,7 +1638,7 @@ function AssetImageNodeView({
 								   rendering and for the `inherit` caption. Editing the asset from here would
 								   otherwise leave those copies describing the old metadata. */
 								onMetadataChange: (metadata) => {
-									updateAttributes({ alt: metadata.alt, assetCaption: metadata.caption });
+									restorable.updateMetadata(imageKey, metadata);
 								},
 							})
 						: null}
@@ -1707,15 +1759,7 @@ function AssetImageNodeView({
 							{"Apply"}
 						</Button>
 						{imageKey != null || imageUrl != null ? (
-							<Button
-								intent="outline"
-								onPress={() => {
-									resetInputs();
-									setIsEditing(false);
-								}}
-								size="sm"
-								type="button"
-							>
+							<Button intent="outline" onPress={handleCancel} size="sm" type="button">
 								{"Cancel"}
 							</Button>
 						) : null}
@@ -1747,6 +1791,7 @@ function AssetImageNodeView({
 								className="rounded-sm bg-bg/90 p-1 text-muted-fg shadow-sm hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => {
 									selectNode();
+									restorable.remember();
 									resetInputs();
 									setIsEditing(true);
 								}}
@@ -1907,6 +1952,11 @@ function MediaTextNodeView({
 
 	const resolvedCaption = resolveImageCaption(captionMode, caption, assetCaption);
 
+	const restorable = useRestorableAttributes(
+		{ node, updateAttributes },
+		restorableMediaTextAttributes,
+	);
+
 	function resetInputs() {
 		setCaptionModeInput(captionMode);
 		setCaptionInput(caption);
@@ -1930,7 +1980,7 @@ function MediaTextNodeView({
 						? renderAssetMetadata({
 								imageKey,
 								onMetadataChange: (metadata) => {
-									updateAttributes({ alt: metadata.alt, assetCaption: metadata.caption });
+									restorable.updateMetadata(imageKey, metadata);
 								},
 							})
 						: null}
@@ -2020,8 +2070,9 @@ function MediaTextNodeView({
 							<Button
 								intent="outline"
 								onPress={() => {
-									resetInputs();
-									setIsEditing(false);
+									const previous = restorable.restore();
+									// A block which had no image yet still needs one.
+									setIsEditing(previous.imageKey == null);
 								}}
 								size="sm"
 								type="button"
@@ -2073,6 +2124,7 @@ function MediaTextNodeView({
 								aria-label="Edit media settings"
 								className="rounded-sm bg-bg/90 p-1 text-muted-fg shadow-sm hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => {
+									restorable.remember();
 									resetInputs();
 									setIsEditing(true);
 								}}
@@ -3073,6 +3125,28 @@ function preventImplicitSubmission(event: KeyboardEvent<HTMLDivElement>): void {
 	}
 }
 
+/**
+ * Whether a block is allowed depends on where the cursor is: a table cannot be in a table, or an
+ * image beside another one. Rendered by the open menu only, and not by the editor, which does not
+ * render again for every move of the cursor.
+ */
+function InsertMenuItems(props: Readonly<{ actions: ReadonlyArray<RichTextAction> }>): ReactNode {
+	const { actions } = props;
+
+	return (
+		<Fragment>
+			{actions
+				.filter((action) => action.isAvailable?.() !== false)
+				.map((action) => (
+					<MenuItem key={action.id} onAction={action.run}>
+						<action.icon data-slot="icon" />
+						<MenuLabel>{action.label}</MenuLabel>
+					</MenuItem>
+				))}
+		</Fragment>
+	);
+}
+
 export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode {
 	const {
 		"aria-label": ariaLabel,
@@ -3236,11 +3310,6 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 		actionsByGroup.blockStyle.find((action) => action.isActive === true) ??
 		actionsByGroup.blockStyle[0];
 
-	const insertActions = useMemo(
-		() => actionsByGroup.insert.filter((action) => action.isAvailable?.() !== false),
-		[actionsByGroup],
-	);
-
 	const hasLinkTargetPickers =
 		renderDocumentPicker != null ||
 		renderEntityPicker != null ||
@@ -3327,7 +3396,7 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 		if (!editor) {
 			return;
 		}
-		const href = linkHrefInput.trim();
+		const href = normalizeLinkHref(linkHrefInput);
 		if (!href) {
 			return;
 		}
@@ -3749,14 +3818,7 @@ export function RichTextEditor(props: Readonly<RichTextEditorProps>): ReactNode 
 						{/* Aligned to the trigger's start rather than its end: the menu is wider than the
 						    trigger, and an end-aligned one hangs off to the left over unrelated toolbar. */}
 						<MenuContent placement="bottom start">
-							{/* `isAvailable` keeps the menu from offering a block the schema would refuse
-							    where the cursor is — a table inside a table, an image inside a media body. */}
-							{insertActions.map((action) => (
-								<MenuItem key={action.id} onAction={action.run}>
-									<action.icon data-slot="icon" />
-									<MenuLabel>{action.label}</MenuLabel>
-								</MenuItem>
-							))}
+							<InsertMenuItems actions={actionsByGroup.insert} />
 							{hasLinkTargetPickers ? <MenuSeparator /> : null}
 							{renderDocumentPicker != null ? (
 								<MenuItem
