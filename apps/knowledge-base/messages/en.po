@@ -2805,6 +2805,18 @@ msgid "Search..."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
+msgctxt "-3p2hR"
+msgid "Could not load assets."
+msgstr "Could not load assets."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
+#: app/(app)/[locale]/error-page.tsx
+msgctxt "FazwRl"
+msgid "Try again"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
 msgctxt "rEooS9"
 msgid "No assets found for your search."
 msgstr ""
@@ -2860,6 +2872,12 @@ msgstr ""
 msgctxt "KWv6Ra"
 msgid "No license"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/assets/_components/edit-asset-metadata-dialog.tsx
+msgctxt "9MzyeR"
+msgid "Could not load licenses."
+msgstr "Could not load licenses."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/selected-image-card.tsx
@@ -4579,12 +4597,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/governance-bodies/page.tsx
 msgctxt "ZNy-Ii"
 msgid "Administrator dashboard - Governance bodies"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
-#: app/(app)/[locale]/error-page.tsx
-msgctxt "FazwRl"
-msgid "Try again"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx

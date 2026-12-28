@@ -96,6 +96,7 @@ export function EditAssetMetadataDialog(props: Readonly<EditAssetMetadataDialogP
 	const t = useExtracted();
 	const [isOpen, setIsOpen] = useState(false);
 	const [fetchedLicenses, setFetchedLicenses] = useState<Array<LicenseOption> | null>(null);
+	const [hasLicensesError, setHasLicensesError] = useState(false);
 
 	const licenseOptions = licenses ?? fetchedLicenses;
 	const dimensions = formatDimensions(asset.width, asset.height);
@@ -135,10 +136,18 @@ export function EditAssetMetadataDialog(props: Readonly<EditAssetMetadataDialogP
 		setIsOpen(true);
 
 		if (licenses == null && fetchedLicenses == null) {
+			setHasLicensesError(false);
 			void (async () => {
-				const response = await fetch("/api/licenses");
-				const data = (await response.json()) as { items: Array<LicenseOption> };
-				setFetchedLicenses(data.items);
+				try {
+					const response = await fetch("/api/licenses");
+					if (!response.ok) {
+						throw new Error("Failed to load licenses.");
+					}
+					const data = (await response.json()) as { items: Array<LicenseOption> };
+					setFetchedLicenses(data.items);
+				} catch {
+					setHasLicensesError(true);
+				}
 			})();
 		}
 	}
@@ -252,14 +261,20 @@ export function EditAssetMetadataDialog(props: Readonly<EditAssetMetadataDialogP
 								</SelectContent>
 							</Select>
 						) : (
-							/* The options are still loading. The current license travels in a hidden input so
+							/* The options are still loading, or could not be loaded. The current license travels in a hidden input so
 							   submitting early keeps it instead of clearing it. */
 							<div className="flex flex-col gap-y-1">
 								<span className={labelStyles()}>{t("License")}</span>
-								<div className="flex items-center gap-x-2 text-sm text-muted-fg">
-									<ProgressCircle aria-label={t("Loading...")} isIndeterminate={true} />
-									<span>{t("Loading...")}</span>
-								</div>
+								{hasLicensesError ? (
+									<p className="text-sm text-danger" role="alert">
+										{t("Could not load licenses.")}
+									</p>
+								) : (
+									<div className="flex items-center gap-x-2 text-sm text-muted-fg">
+										<ProgressCircle aria-label={t("Loading...")} isIndeterminate={true} />
+										<span>{t("Loading...")}</span>
+									</div>
+								)}
 								<input name="licenseId" type="hidden" value={asset.licenseId ?? "none"} />
 							</div>
 						)}
