@@ -17,6 +17,9 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  * members, coordinators, or contacts are still recorded as current. Ending those one by one across
  * several screens is what produces that state; ending them together is the whole point here.
  *
+ * The relations have to belong to the unit: the ids come from the form, and the audit log names the
+ * unit as the one which was closed.
+ *
  * Only relations that are still open are touched — an already-ended row keeps the end date it has,
  * which may well be the correct earlier one.
  */
@@ -38,10 +41,14 @@ export const retireUnitAction = createMutationAction({
 		if (input.unitRelationIds.length > 0) {
 			const rows = await tx.query.organisationalUnitsRelations.findMany({
 				where: { id: { in: input.unitRelationIds } },
-				columns: { id: true, duration: true },
+				columns: { id: true, duration: true, unitDocumentId: true },
 			});
 
 			for (const row of rows) {
+				if (row.unitDocumentId !== input.unitDocumentId) {
+					throw new UserFacingError("relation-not-endable");
+				}
+
 				if (row.duration.end != null) {
 					continue;
 				}
@@ -70,10 +77,14 @@ export const retireUnitAction = createMutationAction({
 		if (input.personRelationIds.length > 0) {
 			const rows = await tx.query.personsToOrganisationalUnits.findMany({
 				where: { id: { in: input.personRelationIds } },
-				columns: { id: true, duration: true },
+				columns: { id: true, duration: true, organisationalUnitDocumentId: true },
 			});
 
 			for (const row of rows) {
+				if (row.organisationalUnitDocumentId !== input.unitDocumentId) {
+					throw new UserFacingError("relation-not-endable");
+				}
+
 				if (row.duration.end != null) {
 					continue;
 				}

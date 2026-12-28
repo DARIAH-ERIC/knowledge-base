@@ -731,6 +731,7 @@
   "_jpuMT": "{unit} already holds {other}, which {relation} excludes.",
   "V6PDAX": "{person} is already {relation} {unit}, but over a different period. Submitting will extend it to match the dates entered here.",
   "Gn_6Ls": "{person} holds no open membership of the governance body that {relation} pairs with, so there is nothing to end there.",
+  "gQrWnq": "{person} also holds the role {other} beyond this end date, so the relation {relation} {unit} is left unchanged.",
   "v_QSJt": "{person} only became {relation} {unit} after this end date, so that relation is left unchanged. Check whether it should be ended on a later date, or removed.",
   "YoUUsA": "This end date falls before {person} became {relation}, so it cannot be saved.",
   "iKbFEG": "{person} is already {relation} {unit} for this period, so it will be left as is.",

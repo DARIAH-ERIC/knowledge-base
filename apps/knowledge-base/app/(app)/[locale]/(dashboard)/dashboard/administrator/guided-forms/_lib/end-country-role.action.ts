@@ -10,6 +10,7 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/wizard-registry";
 import { getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
 import {
+	findRoleNeedingCounterpart,
 	getExistingPersonRelations,
 	resolveOpenCounterpartToEnd,
 } from "@/lib/data/wizard-preflight";
@@ -26,6 +27,9 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  * Coordinator Committee or the General Assembly indefinitely, which `pairedRelationRules` reports
  * as a duration mismatch. It is the easier half to forget: the appointment is the one people go
  * looking for.
+ *
+ * The seat stays open while the person holds another role which needs it, e.g. a deputy who became
+ * coordinator.
  *
  * The counterpart is resolved here rather than taken from the request, so the row that gets closed
  * is always the one the rule points at.
@@ -81,12 +85,17 @@ export const endCountryRoleAction = createMutationAction({
 		// counterpart may have been closed in the meantime.
 		const existing = await getExistingPersonRelations(tx, appointment.personDocumentId);
 		const counterpart = await resolveOpenCounterpartToEnd(tx, roleType, existing);
+		const otherRole = findRoleNeedingCounterpart(roleType, existing, {
+			appointmentId: appointment.id,
+			end: input.end,
+		});
 
 		let didEndCounterpart = false;
 
-		// An open counterpart that began after the end date would be inverted by it; the preflight
-		// warns about that case and it is left for the admin to sort out by hand.
-		if (counterpart != null && counterpart.start <= input.end) {
+		// The counterpart stays open while another role of the person needs it. One that began after the
+		// end date would be inverted by it; the preflight warns about that case and it is left for the
+		// admin to sort out by hand.
+		if (counterpart != null && otherRole == null && counterpart.start <= input.end) {
 			await tx
 				.update(schema.personsToOrganisationalUnits)
 				.set({ duration: { start: counterpart.start, end: input.end } })

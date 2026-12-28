@@ -4992,6 +4992,11 @@ msgid "{person} holds no open membership of the governance body that {relation} 
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/wizard-warnings.tsx
+msgctxt "gQrWnq"
+msgid "{person} also holds the role {other} beyond this end date, so the relation {relation} {unit} is left unchanged."
+msgstr "{person} also holds the role {other} beyond this end date, so the relation {relation} {unit} is left unchanged."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/wizard-warnings.tsx
 msgctxt "v_QSJt"
 msgid "{person} only became {relation} {unit} after this end date, so that relation is left unchanged. Check whether it should be ended on a later date, or removed."
 msgstr ""
