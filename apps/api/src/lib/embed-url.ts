@@ -1,5 +1,5 @@
-// NOTE: Duplicated from `apps/knowledge-base/lib/embed-url.ts`. Keep the two copies in sync; if a
-// third consumer appears, promote this into a shared package instead.
+// NOTE: Duplicated from `packages/ui/lib/embed-url.ts`, because the api does not depend on that
+// package. Keep the two copies in sync.
 
 /**
  * Normalises a YouTube URL to a privacy-friendly `youtube-nocookie.com` embed URL for use as an

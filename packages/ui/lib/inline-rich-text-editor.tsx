@@ -12,6 +12,7 @@ import { twMerge } from "tailwind-merge";
 
 import { Button } from "@/lib/button";
 import { Input } from "@/lib/input";
+import { normalizeLinkHref } from "@/lib/link-href";
 import { Popover, PopoverContent, PopoverTrigger } from "@/lib/popover";
 import { FootnotePasteGuard } from "@/lib/rich-text-footnote";
 import { PastedContentNormalizer } from "@/lib/rich-text-paste-normalize";
@@ -295,7 +296,7 @@ export function InlineRichTextEditor(props: Readonly<InlineRichTextEditorProps>)
 		if (!editor) {
 			return;
 		}
-		const href = linkHrefInput.trim();
+		const href = normalizeLinkHref(linkHrefInput);
 		if (!href) {
 			return;
 		}

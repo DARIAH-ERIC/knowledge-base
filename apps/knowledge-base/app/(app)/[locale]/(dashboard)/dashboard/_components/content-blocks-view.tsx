@@ -4,6 +4,7 @@ import { normalizeDiagramSyntax } from "@dariah-eric/database/diagram-syntaxes";
 import { type ImageCaptionMode, resolveImageCaption } from "@dariah-eric/database/image-captions";
 import { ButtonLink } from "@dariah-eric/ui/button-link";
 import { Carousel } from "@dariah-eric/ui/carousel";
+import { getEmbedUrl } from "@dariah-eric/ui/embed-url";
 import { InlineRichTextRenderer } from "@dariah-eric/ui/inline-rich-text-renderer";
 import { Note } from "@dariah-eric/ui/note";
 import {
@@ -26,7 +27,6 @@ import { type ReactNode, useId } from "react";
 import { twMerge } from "tailwind-merge";
 
 import type { ContentBlock } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/content-blocks";
-import { getEmbedUrl } from "@/lib/embed-url";
 
 const richTextExtensions = createRichTextExtensions();
 
