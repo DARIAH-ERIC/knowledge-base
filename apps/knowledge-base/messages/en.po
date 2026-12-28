@@ -6167,6 +6167,13 @@ msgid "Country report social media KPIs"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/merge-summary-list.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
+msgctxt "nwYGQF"
+msgid "Stable links"
+msgstr "Stable links"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/merge-summary-list.tsx
 msgctxt "rs-xDg"
 msgid "Impact case study contributors"
 msgstr ""
@@ -9433,12 +9440,6 @@ msgstr "Current internal rules of procedure"
 msgctxt "ye8WcR"
 msgid "Choose the published document or policy the website serves at each of these stable urls. Links to them keep working when a new version replaces the current one."
 msgstr "Choose the published document or policy the website serves at each of these stable urls. Links to them keep working when a new version replaces the current one."
-
-#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
-msgctxt "nwYGQF"
-msgid "Stable links"
-msgstr "Stable links"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
 msgctxt "6M75Yq"

@@ -22,6 +22,7 @@ export function MergeSummaryList(props: Readonly<{ summary: MergeSummary }>): Re
 		country_report_social_media: t("Country report social media"),
 		country_report_social_media_kpis: t("Country report social media KPIs"),
 		country_reports: t("Country reports"),
+		document_policy_aliases: t("Stable links"),
 		entities_to_entities: t("Related entities"),
 		entities_to_resources: t("Related resources"),
 		impact_case_studies_to_persons: t("Impact case study contributors"),

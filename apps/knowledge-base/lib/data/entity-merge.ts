@@ -528,6 +528,40 @@ async function assertNoFrozenReportRoleConflicts(
 }
 
 /**
+ * Move the links between services and an organisational unit. A service both units were linked to
+ * in the same role keeps one link: the table has no unique key, so the unit would be listed twice.
+ */
+async function repointServicesToOrganisationalUnits(
+	tx: Transaction,
+	source: string,
+	target: string,
+	summary: MergeSummary,
+): Promise<void> {
+	addToMergeSummary(
+		summary,
+		"services_to_organisational_units",
+		await tx.execute<never>(sql`
+			delete from services_to_organisational_units src
+			where src.organisational_unit_document_id = ${source} and exists (
+				select 1 from services_to_organisational_units tgt
+				where tgt.organisational_unit_document_id = ${target}
+					and tgt.service_id = src.service_id
+					and tgt.role_id = src.role_id
+			)
+		`),
+	);
+
+	addToMergeSummary(
+		summary,
+		"services_to_organisational_units",
+		await tx
+			.update(schema.servicesToOrganisationalUnits)
+			.set({ organisationalUnitDocumentId: target })
+			.where(eq(schema.servicesToOrganisationalUnits.organisationalUnitDocumentId, source)),
+	);
+}
+
+/**
  * Re-point the remaining document-level references that are updated in place (they own child rows
  * or have no dedup concern). A rare unique collision here — e.g. both source and target already
  * hold a report in the same campaign — aborts the whole merge with a friendly "record conflict"
@@ -540,13 +574,14 @@ async function repointInPlaceReferences(
 	target: string,
 	summary: MergeSummary,
 ): Promise<void> {
+	// Deleting the source would delete its stable links with it, without an error.
 	addToMergeSummary(
 		summary,
-		"services_to_organisational_units",
+		"document_policy_aliases",
 		await tx
-			.update(schema.servicesToOrganisationalUnits)
-			.set({ organisationalUnitDocumentId: target })
-			.where(eq(schema.servicesToOrganisationalUnits.organisationalUnitDocumentId, source)),
+			.update(schema.documentPolicyAliases)
+			.set({ entityId: target })
+			.where(eq(schema.documentPolicyAliases.entityId, source)),
 	);
 
 	addToMergeSummary(
@@ -701,6 +736,7 @@ export async function mergeEntitiesForAdmin(
 	await repointOrganisationalUnitsRelations(tx, sourceId, targetId, summary);
 	await repointArticleContributors(tx, sourceId, targetId, summary);
 	await repointPersonsToOrganisationalUnits(tx, sourceId, targetId, summary);
+	await repointServicesToOrganisationalUnits(tx, sourceId, targetId, summary);
 	await repointInPlaceReferences(tx, sourceId, targetId, summary);
 
 	await deleteSourceDocument(tx, sourceId, source.type);
