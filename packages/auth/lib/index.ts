@@ -569,11 +569,12 @@ export function createAuthService(params: CreateAuthServiceParams) {
 			.where(eq(schema.sessions.id, id));
 	}
 
+	/** Ignores case, like the unique index: an address belongs to one account, however it is spelled. */
 	async function getUserByEmail(email: string): Promise<User | null> {
 		const [user] = await db
 			.select(userColumns())
 			.from(schema.users)
-			.where(eq(schema.users.email, email));
+			.where(eq(sql`LOWER(${schema.users.email})`, email.toLowerCase()));
 
 		if (user == null) {
 			return null;
@@ -881,9 +882,9 @@ export function createAuthService(params: CreateAuthServiceParams) {
 
 		const request = await getEmailVerificationRequest(realUser.id, token);
 
+		// A page calls this while rendering, where cookies cannot be deleted. A stale cookie is harmless:
+		// it matches no request, and it expires on its own.
 		if (request == null) {
-			await deleteEmailVerificationRequestCookie();
-
 			return null;
 		}
 
