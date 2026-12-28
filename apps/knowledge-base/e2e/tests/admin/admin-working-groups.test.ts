@@ -66,6 +66,44 @@ test.describe("working groups admin", () => {
 		]);
 	});
 
+	/** Answered by the test, because the marketplace is not ours and may be down. */
+	test("should fill in the sshoc actor id by searching for a name", async ({
+		createAdminWorkingGroupsPage,
+		page,
+	}) => {
+		const workingGroupsPage = createAdminWorkingGroupsPage(test.info().workerIndex);
+		await workingGroupsPage.gotoCreate();
+		const field = page.getByLabel("SSHOC actor ID");
+		await field.fill("123456");
+
+		const url = "**/api/sshoc-actors/options?*";
+		await page.route(url, (route) => route.fulfill({ status: 502, body: "" }));
+		await page.getByRole("button", { name: "Search by name" }).click();
+		const dialog = page.getByRole("dialog", { name: "Search the SSHOC marketplace" });
+		await dialog.getByRole("button", { name: "Search for an organisation…" }).click();
+		await expect(page.getByText("Could not load options.")).toBeVisible();
+
+		await page.unroute(url);
+		await page.route(url, (route) =>
+			route.fulfill({
+				json: {
+					items: [{ id: "10860", name: "DARIAH-FR", description: "10860 · http://www.dariah.fr" }],
+					total: 1,
+				},
+			}),
+		);
+		await page.getByRole("searchbox").fill("dariah");
+		await page.getByRole("option", { name: "DARIAH-FR" }).click();
+		await expect(field).toHaveValue("123456");
+		await dialog.getByRole("button", { name: "Use this ID" }).click();
+		await dialog.waitFor({ state: "hidden" });
+		await expect(field).toHaveValue("10860");
+
+		/** It is still an ordinary field. */
+		await field.fill("654321");
+		await expect(field).toHaveValue("654321");
+	});
+
 	test("should edit all working group form fields", async ({
 		page,
 		createAdminWorkingGroupsPage,

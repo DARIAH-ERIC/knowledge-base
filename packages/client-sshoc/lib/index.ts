@@ -272,6 +272,22 @@ export interface ItemSearchResponse {
 	facets: Record<ItemFacet, Record<string, CheckedCount>>;
 }
 
+export interface ActorSearchParams {
+	q?: string;
+	page?: number;
+	perpage?: number;
+}
+
+export interface ActorSearchResponse {
+	hits: number;
+	count: number;
+	page: number;
+	perpage: number;
+	pages: number;
+	q?: string;
+	actors: Array<ActorDto>;
+}
+
 export interface CreateSshocClientParams {
 	config: {
 		baseUrl: string;
@@ -310,6 +326,22 @@ export function createSshocClient(params: CreateSshocClientParams) {
 	}
 
 	return {
+		actors: {
+			/** Meant for a search field: does not retry, so that it fails while someone is still waiting. */
+			search(params: ActorSearchParams = {}): Promise<RequestResult<ActorSearchResponse>> {
+				const { q, page, perpage } = params;
+
+				return request<ActorSearchResponse>(
+					createUrl({
+						baseUrl,
+						pathname: "/api/actor-search",
+						searchParams: createUrlSearchParams({ q, page, perpage }),
+					}),
+					{ responseType: "json", timeout: 10_000 },
+				);
+			},
+		},
+
 		items: {
 			search(params: ItemSearchParams = {}): Promise<RequestResult<ItemSearchResponse>> {
 				return searchItems(params);

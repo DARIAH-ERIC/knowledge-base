@@ -1428,6 +1428,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
@@ -1710,6 +1711,7 @@ msgid "Type"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/contributions-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
 msgctxt "ZA6cIU"
 msgid "Organisation"
@@ -3233,6 +3235,43 @@ msgctxt "VzzYJk"
 msgid "Create"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institutions-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page.tsx
+msgctxt "A44_L1"
+msgid "SSHOC actor ID"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "cr83G4"
+msgid "Search by name"
+msgstr "Search by name"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "o8zCzD"
+msgid "Find an organisation in the SSHOC marketplace to fill in its ID."
+msgstr "Find an organisation in the SSHOC marketplace to fill in its ID."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "KsFy7q"
+msgid "Search the SSHOC marketplace"
+msgstr "Search the SSHOC marketplace"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "ziXE2t"
+msgid "Search for an organisation…"
+msgstr "Search for an organisation…"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "efsV2_"
+msgid "Use this ID"
+msgstr "Use this ID"
+
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_components/project-form.tsx
@@ -4427,21 +4466,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortium-form.tsx
 msgctxt "QioJTH"
 msgid "ROR"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institutions-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortium-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page.tsx
-msgctxt "A44_L1"
-msgid "SSHOC actor ID"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-edit-form.tsx
