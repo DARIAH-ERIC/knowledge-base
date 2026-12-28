@@ -24,6 +24,15 @@ function createClient(params: CreateClientParams) {
 		relations,
 	});
 
+	/**
+	 * `pg` emits `error` on the pool when an idle connection drops, e.g. when pgbouncer restarts.
+	 * Without a listener this crashes the process. The pool discards the dead connection itself.
+	 */
+	db.$client.on("error", (error) => {
+		// eslint-disable-next-line no-console
+		console.error("Idle database client error", error.stack);
+	});
+
 	return db;
 }
 
