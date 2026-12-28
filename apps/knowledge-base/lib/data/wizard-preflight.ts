@@ -532,7 +532,7 @@ export interface CountryRoleCounterpart {
 	/** The role a missing counterpart is created as — the caller's choice, or the default. */
 	createAsRoleType: PersonRoleType;
 	/** The existing row to widen, when one overlaps but does not cover the requested period. */
-	rowToWiden: { id: string; start: Date; end?: Date } | null;
+	rowToWiden: { id: string; roleType: PersonRoleType; start: Date; end?: Date } | null;
 	/** Whether an existing counterpart already covers the requested period. */
 	isCovered: boolean;
 	/**
@@ -644,6 +644,7 @@ export async function resolveCountryRoleCounterpart(
 			!isCovered && overlapping != null
 				? {
 						id: overlapping.id,
+						roleType: overlapping.roleType,
 						start: overlapping.start,
 						...(overlapping.end != null ? { end: overlapping.end } : {}),
 					}
@@ -1052,20 +1053,29 @@ export async function getCountryRolePreflightForAdmin(
 				? "update"
 				: "create";
 
+		// When the person already holds an accepted role, show the one actually on record rather than
+		// the one that was asked for: it is left as it is, or extended, and no other is written.
+		const roleType =
+			counterpart.coveringRoleType ??
+			counterpart.rowToWiden?.roleType ??
+			counterpart.createAsRoleType;
+		const widened =
+			counterpart.rowToWiden != null
+				? widenDuration(counterpart.rowToWiden, {
+						start: new Date(input.start),
+						end: input.end != null ? new Date(input.end) : null,
+					})
+				: null;
+
 		items.push({
 			id: "counterpart",
 			status,
 			kind: "person_relation",
 			personName: input.personName,
-			// When the rule is already satisfied by another role, show the role actually on record
-			// rather than the one that was asked for — nothing will be written for it.
-			roleType:
-				status === "skip"
-					? (counterpart.coveringRoleType ?? counterpart.createAsRoleType)
-					: counterpart.createAsRoleType,
+			roleType,
 			unitName: counterpart.unit.name,
-			start: input.start,
-			end: input.end,
+			start: widened != null ? widened.start.toISOString() : input.start,
+			end: widened != null ? (widened.end?.toISOString() ?? null) : input.end,
 		});
 
 		if (status !== "create") {
@@ -1076,10 +1086,7 @@ export async function getCountryRolePreflightForAdmin(
 				rule: counterpart.rule,
 				values: {
 					person: input.personName,
-					relation: (status === "skip"
-						? (counterpart.coveringRoleType ?? counterpart.createAsRoleType)
-						: counterpart.createAsRoleType
-					).replaceAll("_", " "),
+					relation: roleType.replaceAll("_", " "),
 					unit: counterpart.unit.name,
 				},
 			});
