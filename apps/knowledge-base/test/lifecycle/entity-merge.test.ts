@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { createPublishedDocument } from "@/lib/data/entity-lifecycle";
 import { mergeEntitiesForAdmin } from "@/lib/data/entity-merge";
 import type { Transaction } from "@/lib/db";
-import { eq, sql } from "@/lib/db/sql";
+import { eq, inArray, sql } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
 
 type Tx = Transaction;
@@ -168,6 +168,109 @@ describe("mergeEntitiesForAdmin", () => {
 
 			const sourceEntity = await tx.query.entities.findFirst({ where: { id: sourceId } });
 			expect(sourceEntity).toBeUndefined();
+		});
+	});
+
+	it("keeps the stable links of a documents and policies entry", async () => {
+		await withTransaction(async (tx) => {
+			const type = await tx.query.entityTypes.findFirst({
+				where: { type: "documents_policies" },
+				columns: { id: true },
+			});
+			assert(type, "documents_policies entity type not found in database");
+			const source = await createPublishedDocument(tx, type.id, `merge-src-${randomUUID()}`);
+			const target = await createPublishedDocument(tx, type.id, `merge-tgt-${randomUUID()}`);
+			await tx
+				.delete(schema.documentPolicyAliases)
+				.where(
+					inArray(schema.documentPolicyAliases.key, ["statutes", "internal-rules-of-procedure"]),
+				);
+			await tx.insert(schema.documentPolicyAliases).values([
+				{ key: "statutes", entityId: source.documentId },
+				{ key: "internal-rules-of-procedure", entityId: target.documentId },
+			]);
+
+			const { summary } = await mergeEntitiesForAdmin(
+				{ role: "admin" },
+				tx,
+				source.documentId,
+				target.documentId,
+			);
+
+			const aliases = await tx.query.documentPolicyAliases.findMany({
+				columns: { key: true, entityId: true },
+				orderBy: { key: "asc" },
+			});
+			expect.soft(aliases).toStrictEqual([
+				{ key: "internal-rules-of-procedure", entityId: target.documentId },
+				{ key: "statutes", entityId: target.documentId },
+			]);
+			expect.soft(summary).toStrictEqual({ document_policy_aliases: 1 });
+		});
+	});
+
+	it("lists an organisational unit once per role on a service both units were linked to", async () => {
+		await withTransaction(async (tx) => {
+			const [entityType, serviceType, status, roles] = await Promise.all([
+				tx.query.entityTypes.findFirst({
+					where: { type: "organisational_units" },
+					columns: { id: true },
+				}),
+				tx.query.serviceTypes.findFirst({ columns: { id: true } }),
+				tx.query.serviceStatuses.findFirst({ columns: { id: true } }),
+				tx.query.organisationalUnitServiceRoles.findMany({ columns: { id: true, role: true } }),
+			]);
+			assert(entityType);
+			assert(serviceType);
+			assert(status);
+			const owner = roles.find((role) => role.role === "service_owner")?.id;
+			const provider = roles.find((role) => role.role === "service_provider")?.id;
+			assert(owner);
+			assert(provider);
+
+			const source = await createPublishedDocument(tx, entityType.id, `merge-src-${randomUUID()}`);
+			const target = await createPublishedDocument(tx, entityType.id, `merge-tgt-${randomUUID()}`);
+			const [shared, other] = await tx
+				.insert(schema.services)
+				.values(
+					["shared", "other"].map((name) => {
+						return { name, statusId: status.id, typeId: serviceType.id };
+					}),
+				)
+				.returning({ id: schema.services.id });
+			assert(shared);
+			assert(other);
+
+			const link = (serviceId: string, organisationalUnitDocumentId: string, roleId: string) => {
+				return { serviceId, organisationalUnitDocumentId, roleId };
+			};
+			await tx.insert(schema.servicesToOrganisationalUnits).values([
+				link(shared.id, target.documentId, provider),
+				link(shared.id, source.documentId, provider),
+				// Another role, or another service: not a duplicate.
+				link(shared.id, source.documentId, owner),
+				link(other.id, source.documentId, provider),
+			]);
+
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source.documentId, target.documentId);
+
+			const links = await tx
+				.select({
+					serviceId: schema.servicesToOrganisationalUnits.serviceId,
+					roleId: schema.servicesToOrganisationalUnits.roleId,
+				})
+				.from(schema.servicesToOrganisationalUnits)
+				.where(
+					eq(schema.servicesToOrganisationalUnits.organisationalUnitDocumentId, target.documentId),
+				);
+			expect(links).toHaveLength(3);
+			expect(links).toEqual(
+				expect.arrayContaining([
+					{ serviceId: shared.id, roleId: provider },
+					{ serviceId: shared.id, roleId: owner },
+					{ serviceId: other.id, roleId: provider },
+				]),
+			);
 		});
 	});
 
