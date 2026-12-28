@@ -173,6 +173,17 @@ async function resolveNamedRecordLabel(
 	return rows.at(0)?.label ?? null;
 }
 
+/** Resolves `document_policy_groups.id` to the label of the group. */
+function selectDocumentPolicyGroupLabels(
+	client: AuditLogClient,
+	where: SQL,
+): Promise<Array<SubjectLabelRow>> {
+	return client
+		.select({ id: schema.documentPolicyGroups.id, label: schema.documentPolicyGroups.label })
+		.from(schema.documentPolicyGroups)
+		.where(where);
+}
+
 const reportLabel = sql<
 	string | null
 >`${schema.organisationalUnits.name} || ' ' || ${schema.reportingCampaigns.year}::text`;
@@ -363,6 +374,11 @@ const subjectLabelSources: ReadonlyArray<SubjectLabelSource> = [
 		label: schema.services.name,
 		select: (client, where) => selectNamedRecordLabels(client, schema.services, where),
 	},
+	{
+		id: schema.documentPolicyGroups.id,
+		label: schema.documentPolicyGroups.label,
+		select: selectDocumentPolicyGroupLabels,
+	},
 	{ id: schema.countryReports.id, label: reportLabel, select: selectCountryReportLabels },
 	{ id: schema.workingGroupReports.id, label: reportLabel, select: selectWorkingGroupReportLabels },
 	{ id: schema.reportingCampaigns.id, label: campaignLabel, select: selectCampaignLabels },
@@ -526,9 +542,8 @@ const entityDocumentSubjectTypes = new Set([
  * `subjectLabel`, so the audit log keeps a readable label even though the subject no longer
  * exists.
  *
- * Returns `null` when the subject can't be resolved (unknown type, non-uuid id, or a subtype id
- * that doesn't map cleanly, e.g. a document-policy _group_ under the `documents_policies` type);
- * callers that know a better label for those cases should pass it explicitly instead.
+ * Returns `null` when the subject can't be resolved (unknown type or non-uuid id); callers that
+ * know a better label for those cases should pass it explicitly instead.
  */
 export async function resolveAuditSubjectLabel(
 	subjectType: string,
@@ -540,7 +555,18 @@ export async function resolveAuditSubjectLabel(
 	}
 
 	if (entityDocumentSubjectTypes.has(subjectType)) {
-		return resolveEntityDocumentLabel(client, subjectId);
+		const label = await resolveEntityDocumentLabel(client, subjectId);
+
+		// Changes to a group of documents are recorded with the same type as changes to a document.
+		if (label == null && subjectType === "documents_policies") {
+			const groups = await selectDocumentPolicyGroupLabels(
+				client,
+				eq(schema.documentPolicyGroups.id, subjectId),
+			);
+			return groups.at(0)?.label ?? null;
+		}
+
+		return label;
 	}
 
 	switch (subjectType) {

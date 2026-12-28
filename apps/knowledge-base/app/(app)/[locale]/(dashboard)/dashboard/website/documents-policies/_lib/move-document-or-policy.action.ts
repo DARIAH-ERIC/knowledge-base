@@ -22,11 +22,11 @@ export const moveDocumentOrPolicyAction = createCommandAction({
 			throw new UserFacingError("record-not-found");
 		}
 
-		const entityId = await getDocumentIdForVersion(tx, id);
+		const documentId = await getDocumentIdForVersion(tx, id);
 
-		await moveDocumentPolicy(tx, entityId, item.groupId, direction);
+		await moveDocumentPolicy(tx, documentId, item.groupId, direction);
 
-		return { subjectId: id, auditSummary: { direction } };
+		return { subjectId: documentId, auditSummary: { direction } };
 	},
 
 	async postCommit() {
