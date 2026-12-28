@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeLinkHref } from "@dariah-eric/database/link-href";
 import {
 	placeholderValueKindLabels,
 	placeholderValueKindsEnum,
@@ -55,7 +56,6 @@ import { getEmbedUrl } from "@/lib/embed-url";
 import { InlineRichTextEditor } from "@/lib/inline-rich-text-editor";
 import { InlineRichTextRenderer } from "@/lib/inline-rich-text-renderer";
 import { Input } from "@/lib/input";
-import { normalizeLinkHref } from "@/lib/link-href";
 import {
 	Menu,
 	MenuContent,

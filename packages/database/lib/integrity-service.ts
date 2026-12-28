@@ -2763,8 +2763,8 @@ export async function checkDuplicateEntities(
  * document/policy link, a license URL, a social-media URL, an embed block's URL, and a
  * working-group report event's URL. URLs embedded inside rich-text content (inline link marks, hero
  * call-to-action buttons) are deliberately out of scope: those legitimately include relative,
- * anchor, and `mailto:` links that this absolute-URL rule would mis-flag, and they need a separate
- * check.
+ * anchor, and `mailto:` links that this absolute-URL rule would mis-flag, and they are checked by
+ * `findTextLinksWithoutScheme`.
  *
  * Reporting only — the correct address cannot be guessed automatically. Shared by the
  * `@dariah-eric/audit` cli scripts and the admin dashboard.

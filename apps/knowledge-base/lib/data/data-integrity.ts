@@ -30,6 +30,11 @@ import {
 	checkUnitRelationRequirements,
 	checkWebAddresses,
 } from "@dariah-eric/database/integrity-service";
+import {
+	type TextLinkFinding,
+	type TextLinkLocation,
+	findTextLinksWithoutScheme,
+} from "@dariah-eric/database/text-links-service";
 
 import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
@@ -53,6 +58,8 @@ export type {
 	RelationSide,
 	UnitRelationRequirementCheckResult,
 	UnitRelationRequirementFinding,
+	TextLinkFinding,
+	TextLinkLocation,
 	WebAddressCheckResult,
 	WebAddressFinding,
 	WebAddressFindingKind,
@@ -149,4 +156,16 @@ export async function getWebAddressFindingsForAdmin(
 	assertAdminUser(currentUser);
 
 	return checkWebAddresses(db);
+}
+
+/**
+ * Finds links in texts, captions and buttons whose address was saved without a scheme. Reporting
+ * only: applying the link again in the editor completes the address.
+ */
+export async function getTextLinkFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<Array<TextLinkFinding>> {
+	assertAdminUser(currentUser);
+
+	return findTextLinksWithoutScheme(db);
 }

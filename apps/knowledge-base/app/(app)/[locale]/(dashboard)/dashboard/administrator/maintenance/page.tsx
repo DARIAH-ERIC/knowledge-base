@@ -12,6 +12,7 @@ import { MaintenanceSectionFallback } from "@/app/(app)/[locale]/(dashboard)/das
 import { MutuallyExclusiveRelationsSection } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/mutually-exclusive-relations-section";
 import { PairedRelationsSection } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/paired-relations-section";
 import { RichTextSection } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/richtext-section";
+import { TextLinksSection } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-section";
 import { UnitRelationRequirementsSection } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/unit-relation-requirements-section";
 import { UnusedAssetsSection } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/unused-assets-section";
 import { UnusedSocialMediaSection } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/unused-social-media-section";
@@ -79,6 +80,11 @@ export default async function DashboardAdministratorMaintenancePage(
 			richText={
 				<Suspense fallback={<MaintenanceSectionFallback />}>
 					<RichTextSection user={user} />
+				</Suspense>
+			}
+			textLinks={
+				<Suspense fallback={<MaintenanceSectionFallback />}>
+					<TextLinksSection user={user} />
 				</Suspense>
 			}
 			unitRelationRequirements={
