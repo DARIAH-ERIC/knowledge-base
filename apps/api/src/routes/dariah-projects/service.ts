@@ -12,7 +12,7 @@ import {
 	getPublishedProjectPartnersByDocuments,
 } from "@/lib/project-partners";
 import { getRelatedEntities, getRelatedResources } from "@/lib/relations";
-import { socialMediaByPosition } from "@/lib/social-media";
+import { activeSocialMedia, socialMediaByPosition } from "@/lib/social-media";
 import type { Database, Transaction } from "@/middlewares/db";
 import { EmptyFilter, count, eq, not, sql } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
@@ -65,6 +65,7 @@ export async function getDariahProjects(
 
 	const [items, aggregate] = await Promise.all([
 		db.query.dariahProjects.findMany({
+			strategy: "basic",
 			where: {
 				entityVersion: {
 					status: {
@@ -108,6 +109,7 @@ export async function getDariahProjects(
 				},
 				socialMedia: {
 					...socialMediaByPosition,
+					...activeSocialMedia,
 					columns: {
 						id: true,
 						url: true,
@@ -180,6 +182,7 @@ export async function getDariahProjectById(
 
 	const [item, fields] = await Promise.all([
 		db.query.dariahProjects.findFirst({
+			strategy: "basic",
 			where: {
 				id,
 				entityVersion: {
@@ -215,6 +218,7 @@ export async function getDariahProjectById(
 				},
 				socialMedia: {
 					...socialMediaByPosition,
+					...activeSocialMedia,
 					columns: {
 						id: true,
 						url: true,
@@ -334,6 +338,7 @@ export async function getDariahProjectBySlug(
 	const { slug } = params;
 
 	const item = await db.query.dariahProjects.findFirst({
+		strategy: "basic",
 		where: {
 			entityVersion: {
 				status: {
@@ -371,6 +376,7 @@ export async function getDariahProjectBySlug(
 			},
 			socialMedia: {
 				...socialMediaByPosition,
+				...activeSocialMedia,
 				columns: {
 					id: true,
 					url: true,

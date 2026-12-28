@@ -124,7 +124,7 @@ export const WorkingGroupQuerySchema = v.object({
 	status: v.pipe(
 		v.optional(v.picklist(["active", "inactive"] as const)),
 		v.description(
-			"Filter by active (membership duration contains current time) or inactive (membership duration has ended)",
+			"Filter by active (membership duration contains current time) or inactive (membership duration has ended, and was not renewed)",
 		),
 	),
 });

@@ -27452,7 +27452,7 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
             },
           },
           {
-            "description": "Filter by active (membership duration contains current time) or inactive (membership duration has ended)",
+            "description": "Filter by active (membership duration contains current time) or inactive (membership duration has ended, and was not renewed)",
             "in": "query",
             "name": "status",
             "schema": {

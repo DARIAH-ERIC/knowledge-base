@@ -8,7 +8,7 @@ import { serializeDateRange } from "@/lib/date-range";
 import { flattenEntityVersion } from "@/lib/entity-version";
 import { generateImageUrl, imageAssetColumns } from "@/lib/images";
 import { getPublishedProjectPartners } from "@/lib/project-partners";
-import { socialMediaByPosition } from "@/lib/social-media";
+import { activeSocialMedia, socialMediaByPosition } from "@/lib/social-media";
 import type { Database, Transaction } from "@/middlewares/db";
 import { EmptyFilter, count, eq, not, sql } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
@@ -26,6 +26,7 @@ export async function getProjects(db: Database | Transaction, params: GetProject
 
 	const [items, aggregate] = await Promise.all([
 		db.query.projects.findMany({
+			strategy: "basic",
 			where: {
 				entityVersion: {
 					status: {
@@ -69,6 +70,7 @@ export async function getProjects(db: Database | Transaction, params: GetProject
 				},
 				socialMedia: {
 					...socialMediaByPosition,
+					...activeSocialMedia,
 					columns: {
 						id: true,
 						url: true,
@@ -139,6 +141,7 @@ export async function getProjectById(db: Database | Transaction, params: GetProj
 
 	const [item, fields] = await Promise.all([
 		db.query.projects.findFirst({
+			strategy: "basic",
 			where: {
 				id,
 				entityVersion: {
@@ -174,6 +177,7 @@ export async function getProjectById(db: Database | Transaction, params: GetProj
 				},
 				socialMedia: {
 					...socialMediaByPosition,
+					...activeSocialMedia,
 					columns: {
 						id: true,
 						url: true,
@@ -298,6 +302,7 @@ export async function getProjectBySlug(db: Database | Transaction, params: GetPr
 	const { slug } = params;
 
 	const item = await db.query.projects.findFirst({
+		strategy: "basic",
 		where: {
 			entityVersion: {
 				status: {
@@ -335,6 +340,7 @@ export async function getProjectBySlug(db: Database | Transaction, params: GetPr
 			},
 			socialMedia: {
 				...socialMediaByPosition,
+				...activeSocialMedia,
 				columns: {
 					id: true,
 					url: true,
