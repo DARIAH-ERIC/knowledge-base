@@ -32,7 +32,8 @@
 		"./rich-text-normalize": "./dist/rich-text-normalize.mjs",
 		"./richtext-cleanup-service": "./dist/richtext-cleanup-service.mjs",
 		"./schema": "./dist/schema.mjs",
-		"./sql": "./dist/sql.mjs"
+		"./sql": "./dist/sql.mjs",
+		"./text-links-service": "./dist/text-links-service.mjs"
 	},
 	"scripts": {
 		"build": "tsdown",

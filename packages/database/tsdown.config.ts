@@ -27,6 +27,7 @@ export default defineConfig({
 		"./lib/richtext-cleanup-service.ts",
 		"./lib/schema.ts",
 		"./lib/sql.ts",
+		"./lib/text-links-service.ts",
 	],
 	format: ["esm"],
 	minify: false,
