@@ -167,4 +167,82 @@ test.describe("media library dialog", () => {
 		await expect(dialog.getByText("or drag and drop a file here")).toBeVisible();
 		await expect(dialog.getByRole("button", { name: "Upload", exact: true })).toBeDisabled();
 	});
+
+	/** The api answers 429 with a message, and 401 without a body once the session has expired. */
+	for (const { title, response } of [
+		{
+			title: "after too many requests",
+			response: { status: 429, json: { message: "Too many requests." } },
+		},
+		{ title: "after the session has expired", response: { status: 401, body: "" } },
+	]) {
+		test(`keeps the form when assets cannot be loaded ${title}`, async ({
+			createAssetsPage,
+			page,
+		}) => {
+			const assetsPage = createAssetsPage();
+			await page.goto(MULTI_PREFIX_HOST_PATH);
+			const eventTitle = page.getByLabel("Title");
+			await eventTitle.fill("Title which must survive a failed request");
+
+			await page.route("**/api/assets?*", (route) => route.fulfill(response));
+			await page.route("**/api/licenses", (route) => route.fulfill(response));
+			const dialog = await assetsPage.reopenMediaLibraryDialog();
+			await expect(dialog.getByText("Could not load assets.")).toBeVisible();
+
+			await page.unroute("**/api/assets?*");
+			await dialog.getByRole("button", { name: "Try again" }).click();
+			await expect(
+				assetsPage.mediaLibraryAssetByLabel(dialog, E2E_TEST_ASSET_LABEL).first(),
+			).toBeVisible();
+			await expect(dialog.getByText("Could not load assets.")).toBeHidden();
+
+			await clickHydrated(dialog.getByRole("tab", { name: "Upload" }));
+			await expect(dialog.getByText("Could not load licenses.")).toBeVisible();
+
+			await assetsPage.closeMediaLibraryDialog(dialog);
+			await expect(eventTitle).toHaveValue("Title which must survive a failed request");
+		});
+	}
+
+	test("shows the results of the latest search when an earlier one takes longer", async ({
+		createAssetsPage,
+		page,
+	}) => {
+		const assetsPage = createAssetsPage();
+		const dialog = await assetsPage.openMediaLibraryDialog(MULTI_PREFIX_HOST_PATH);
+
+		const latestSearchDone = Promise.withResolvers<undefined>();
+		await page.route("**/api/assets?*q=earlier*", async (route) => {
+			await latestSearchDone.promise;
+			/** The dialog may have cancelled the request already. */
+			await route.fulfill({ json: { items: [], total: 0 } }).catch(() => undefined);
+		});
+		const earlierSearch = page.waitForRequest("**/api/assets?*q=earlier*");
+		await dialog.getByRole("searchbox").fill("earlier");
+		await earlierSearch;
+
+		await assetsPage.searchInMediaLibrary(dialog, E2E_TEST_ASSET_LABEL);
+		latestSearchDone.resolve(undefined);
+
+		/** The buttons are disabled for as long as any search is still running. */
+		await expect(dialog.getByRole("button", { name: "logos", exact: true })).toBeEnabled();
+		await expect(
+			assetsPage.mediaLibraryAssetByLabel(dialog, E2E_TEST_ASSET_LABEL).first(),
+		).toBeVisible();
+	});
+
+	test("says so when the licenses for an asset cannot be loaded", async ({
+		createAssetsPage,
+		page,
+	}) => {
+		await page.route("**/api/licenses", (route) =>
+			route.fulfill({ status: 429, json: { message: "Too many requests." } }),
+		);
+
+		const dialog = await createAssetsPage().openEditAssetMetadataDialog(E2E_TEST_ASSET_LABEL);
+
+		await expect(dialog.getByText("Could not load licenses.")).toBeVisible();
+		await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+	});
 });
