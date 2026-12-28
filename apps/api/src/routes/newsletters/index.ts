@@ -9,13 +9,12 @@ import { validate, validator } from "@/lib/openapi/validator";
 import { GetNewsletters, SubscribeNewsletter } from "@/routes/newsletters/schemas";
 import { getNewsletters, subscribeToNewsletter } from "@/routes/newsletters/service";
 import { env } from "~/config/env.config";
+import { getClientKey } from "~/config/rate-limiter.config";
 
 const subscribeRateLimiter = rateLimiter({
 	windowMs: 1000 * 60 * 5,
 	limit: 10,
-	keyGenerator(c) {
-		return c.req.header("x-forwarded-for") ?? "";
-	},
+	keyGenerator: getClientKey,
 });
 
 export const router = createRouter()

@@ -1,3 +1,5 @@
+export { getClientAddress } from "./client-address";
+
 interface RefillBucket {
 	count: number;
 	refilledAt: number;

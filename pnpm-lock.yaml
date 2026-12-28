@@ -669,6 +669,9 @@ importers:
       '@dariah-eric/mailchimp':
         specifier: workspace:^
         version: link:../../packages/mailchimp
+      '@dariah-eric/rate-limiter':
+        specifier: workspace:^
+        version: link:../../packages/rate-limiter
       '@dariah-eric/request':
         specifier: workspace:^
         version: link:../../packages/request
