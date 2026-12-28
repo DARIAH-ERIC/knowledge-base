@@ -17,7 +17,8 @@ export async function getNavigationForAdmin(currentUser: Pick<User, "role">) {
 		db.query.navigationMenus.findMany({
 			orderBy: { name: "asc" },
 			with: {
-				items: true,
+				// Items can share a position: keep the order in which they were created then.
+				items: { orderBy: { position: "asc", id: "asc" } },
 			},
 		}),
 		db
