@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { JSONContent } from "@tiptap/core";
-import { expect, fn, waitFor, within } from "storybook/test";
+import type { ComponentProps } from "react";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { RichTextEditor, RichTextRenderer } from "./rich-text-editor";
 
@@ -724,5 +725,210 @@ export const DraggableBlocks: Story = {
 				<RichTextEditor {...props} />
 			</div>
 		);
+	},
+};
+
+function paragraph(text: string): JSONContent {
+	return { type: "paragraph", content: [{ type: "text", text }] };
+}
+
+const onLinkChange = fn<(content: JSONContent) => void>();
+
+/** Without a scheme, the browser would look for the address below the current page. */
+export const LinkWithoutScheme: Story = {
+	args: {
+		content: { type: "doc", content: [paragraph("Website")] },
+		onChange: onLinkChange,
+	},
+	async play({ canvas, userEvent }) {
+		onLinkChange.mockClear();
+
+		await userEvent.tripleClick(await canvas.findByText("Website"));
+		await userEvent.click(canvas.getByRole("button", { name: "Link" }));
+		await userEvent.type(
+			await screen.findByPlaceholderText("https://example.com"),
+			"www.dariah.eu/about{Enter}",
+		);
+
+		await waitFor(() =>
+			expect(onLinkChange.mock.lastCall?.[0].content?.[0]?.content).toMatchObject([
+				{
+					text: "Website",
+					marks: [{ type: "link", attrs: { href: "https://www.dariah.eu/about" } }],
+				},
+			]),
+		);
+	},
+};
+
+export const EmbedPreviews: Story = {
+	args: {
+		content: {
+			type: "doc",
+			content: [
+				"https://www.youtube.com/shorts/abc123",
+				"youtube.com/embed/abc123",
+				"https://youtu.be/abc123?t=1m30s",
+			].map((url) => {
+				return { type: "embedBlock", attrs: { url, title: null, caption: null } };
+			}),
+		},
+	},
+	async play({ canvas }) {
+		const previews = await canvas.findAllByTitle(/^Embedded video from /);
+
+		await expect(previews.map((preview) => preview.getAttribute("src"))).toEqual([
+			"https://www.youtube-nocookie.com/embed/abc123",
+			"https://www.youtube-nocookie.com/embed/abc123",
+			"https://www.youtube-nocookie.com/embed/abc123?start=90",
+		]);
+	},
+};
+
+const onMediaChange = fn<(content: JSONContent) => void>();
+
+const renderOtherImagePicker: ComponentProps<typeof RichTextEditor>["renderImagePicker"] = (
+	onSelect,
+) => (
+	<button
+		onClick={() => {
+			onSelect("images/other.jpg", `${placeholderImageUrl}#other`, {
+				alt: "Another image",
+				caption: null,
+			});
+		}}
+		type="button"
+	>
+		{"Pick another image"}
+	</button>
+);
+
+export const CancelImageSettings: Story = {
+	args: {
+		content: {
+			type: "doc",
+			content: [
+				{
+					type: "assetImage",
+					attrs: {
+						imageKey: "images/example.jpg",
+						imageUrl: placeholderImageUrl,
+						alt: "An example image",
+						captionMode: "inherit",
+						layout: "default",
+					},
+				},
+			],
+		},
+		onChange: onMediaChange,
+		renderImagePicker: renderOtherImagePicker,
+	},
+	async play({ canvas, userEvent }) {
+		onMediaChange.mockClear();
+
+		await userEvent.click(await canvas.findByRole("button", { name: "Edit image" }));
+		await userEvent.click(canvas.getByRole("radio", { name: "No caption" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Pick another image" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+
+		await expect(await canvas.findByAltText("An example image")).toBeVisible();
+		await expect(onMediaChange.mock.lastCall?.[0].content?.[0]?.attrs).toMatchObject({
+			imageKey: "images/example.jpg",
+			captionMode: "inherit",
+		});
+
+		/** What is applied is kept. */
+		await userEvent.click(canvas.getByRole("button", { name: "Edit image" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Pick another image" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Apply" }));
+
+		await expect(await canvas.findByAltText("Another image")).toBeVisible();
+	},
+};
+
+/** Without an image there is nothing else to show than the settings, so they stay open. */
+export const CancelFirstImage: Story = {
+	args: {
+		content: { type: "doc", content: [{ type: "assetImage" }] },
+		renderImagePicker: renderOtherImagePicker,
+	},
+	async play({ canvas, userEvent }) {
+		await userEvent.click(await canvas.findByRole("button", { name: "Pick another image" }));
+		await userEvent.click(await canvas.findByRole("button", { name: "Cancel" }));
+
+		await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
+		await expect(canvas.getByRole("button", { name: "Pick another image" })).toBeVisible();
+		await expect(canvas.getByRole("button", { name: "Apply" })).toBeDisabled();
+	},
+};
+
+export const CancelMediaTextSettings: Story = {
+	args: {
+		blocks: ["mediaText"],
+		content: {
+			type: "doc",
+			content: [
+				{
+					type: "mediaTextBlock",
+					attrs: {
+						imageKey: "images/ada.jpg",
+						imageUrl: placeholderImageUrl,
+						alt: "Ada Lovelace",
+						captionMode: "inherit",
+						side: "start",
+					},
+					content: [paragraph("A short biography.")],
+				},
+			],
+		},
+		onChange: onMediaChange,
+		renderImagePicker: renderOtherImagePicker,
+	},
+	async play({ canvas, userEvent }) {
+		onMediaChange.mockClear();
+
+		await userEvent.click(await canvas.findByRole("button", { name: "Edit media settings" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Pick another image" }));
+		await userEvent.click(canvas.getByRole("radio", { name: "Right" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+
+		await expect(await canvas.findByAltText("Ada Lovelace")).toBeVisible();
+		await expect(onMediaChange.mock.lastCall?.[0].content?.[0]?.attrs).toMatchObject({
+			imageKey: "images/ada.jpg",
+			side: "start",
+		});
+	},
+};
+
+/** A table is allowed in the document, but not in the text beside an image. */
+export const InsertMenuFollowsCursor: Story = {
+	args: {
+		blocks: ["mediaText"],
+		content: {
+			type: "doc",
+			content: [
+				paragraph("Before the image."),
+				{
+					type: "mediaTextBlock",
+					attrs: { imageKey: "images/ada.jpg", imageUrl: placeholderImageUrl, side: "start" },
+					content: [paragraph("Beside the image.")],
+				},
+			],
+		},
+	},
+	async play({ canvas, userEvent }) {
+		async function getOffered(text: string): Promise<boolean> {
+			await userEvent.click(await canvas.findByText(text));
+			await userEvent.click(canvas.getByRole("button", { name: "Insert" }));
+			const menu = await screen.findByRole("menu");
+			const isOffered = within(menu).queryByRole("menuitem", { name: "Table" }) != null;
+			await userEvent.keyboard("{Escape}");
+			await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+			return isOffered;
+		}
+
+		await expect(await getOffered("Before the image.")).toBe(true);
+		await expect(await getOffered("Beside the image.")).toBe(false);
+		await expect(await getOffered("Before the image.")).toBe(true);
 	},
 };
