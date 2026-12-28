@@ -81,6 +81,10 @@ export const verifyEmailAction = createServerAction(
 			);
 
 			await auth.sendVerificationEmail(verificationRequest.email, verificationRequest.code);
+			await auth.setEmailVerificationRequestCookie(
+				verificationRequest.token,
+				verificationRequest.expiresAt,
+			);
 
 			return createActionStateError({
 				message: t("The verification code was expired. We sent another code to your inbox."),
