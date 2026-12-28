@@ -43,11 +43,11 @@ const { signUpAction } =
 let count = 0;
 let address: string;
 
-/** A client which nothing was counted for yet, with a request which passed through a proxy. */
+/** A client which nothing was counted for yet, with a request which already had forwarded addresses. */
 beforeEach(() => {
 	count += 1;
 	address = `192.0.2.${String(count)}`;
-	requestHeaders.set("x-forwarded-for", `${address}, 198.51.100.1`);
+	requestHeaders.set("x-forwarded-for", `127.0.0.1, 198.51.100.1, ${address}`);
 });
 
 describe("limits per client", () => {
@@ -55,7 +55,7 @@ describe("limits per client", () => {
 		["signing in", signInAction, auth.signInIpBucket],
 		["signing up", signUpAction, auth.signUpIpBucket],
 		["resetting a password", forgotPasswordAction, auth.passwordResetEmailIpBucket],
-	])("apply to %s through a proxy", async (_name, action, bucket) => {
+	])("apply to %s with forwarded addresses chosen by the client", async (_name, action, bucket) => {
 		bucket.consume(address, bucket.max);
 
 		const state = await action(createActionStateInitial(), new FormData());
@@ -63,7 +63,7 @@ describe("limits per client", () => {
 		expect(state).toMatchObject({ status: "error", message: "Too many requests." });
 	});
 
-	it("do not apply to other clients behind the same proxy", async () => {
+	it("do not count requests for an address chosen by the client", async () => {
 		auth.signInIpBucket.consume("198.51.100.1", auth.signInIpBucket.max);
 
 		const state = await signInAction(createActionStateInitial(), new FormData());
@@ -74,9 +74,12 @@ describe("limits per client", () => {
 	it.each([
 		["get", globalGetRequestRateLimit],
 		["post", globalPostRequestRateLimit],
-	])("apply to all %s requests through a proxy", async (_name, isAllowed) => {
-		globalBucket.consume(address, globalBucket.max);
+	])(
+		"apply to all %s requests with forwarded addresses chosen by the client",
+		async (_name, isAllowed) => {
+			globalBucket.consume(address, globalBucket.max);
 
-		expect(await isAllowed()).toBe(false);
-	});
+			expect(await isAllowed()).toBe(false);
+		},
+	);
 });

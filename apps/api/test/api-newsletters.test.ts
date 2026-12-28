@@ -207,13 +207,13 @@ describe("newsletters", () => {
 	});
 
 	describe("POST /api/newsletters/subscribe", () => {
-		it("should limit requests of a client on all routes through proxies", async () => {
+		it("should limit requests of a client which sends different forwarded addresses", async () => {
 			const client = createTestClient(undefined as never);
 
 			async function request(address: string, index: number) {
 				const response = await client.newsletters.subscribe.$post(
 					{ json: { email: "test@example.com" } },
-					{ headers: { "x-forwarded-for": `${address}, 198.51.100.${String(index)}` } },
+					{ headers: { "x-forwarded-for": `198.51.100.${String(index)}, ${address}` } },
 				);
 
 				return response.status as number;

@@ -1529,6 +1529,13 @@ importers:
         version: 1.6.0(typescript@7.0.2)
 
   packages/rate-limiter:
+    dependencies:
+      '@dariah-eric/env':
+        specifier: workspace:^
+        version: link:../env
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.0.2)
     devDependencies:
       '@dariah-eric/configs':
         specifier: workspace:^
