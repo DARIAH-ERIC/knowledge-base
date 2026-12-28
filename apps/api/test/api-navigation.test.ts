@@ -117,6 +117,25 @@ async function seedWithWorkingGroupEntity(db: Database) {
 
 describe("navigation", () => {
 	describe("GET /api/navigation", () => {
+		it("should return items which share a position in the order they were created", async () => {
+			await withTransaction(async (db) => {
+				const client = createTestClient(db);
+				const menuId = uuidv7();
+				const name = `menu-${menuId}`;
+				const items = ["First", "Second", "Third"].map((label) => {
+					return { id: uuidv7(), menuId, label, href: "https://example.com", position: 1 };
+				});
+				await db.insert(schema.navigationMenus).values({ id: menuId, name });
+				await db.insert(schema.navigationItems).values(items.toReversed());
+
+				const response = await client.navigation.$get({ query: { menu: name } });
+				expect(response.status).toBe(200);
+				const data = await response.json();
+
+				expect(data[0]?.items.map((item) => item.label)).toEqual(["First", "Second", "Third"]);
+			});
+		});
+
 		it("should return all navigation menus with items tree", async () => {
 			await withTransaction(async (db) => {
 				const client = createTestClient(db);
