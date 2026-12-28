@@ -361,6 +361,8 @@ test.describe("guided forms - country role", () => {
 		await expect(sortName).toHaveValue("Jane Doe");
 
 		await sortName.fill("Doe, Jane");
+		// Focusing the field again puts the cursor at the start.
+		await name.press("End");
 		await name.pressSequentially("-Smith");
 		await expect(name).toHaveValue("Jane Doe-Smith");
 		await expect(sortName).toHaveValue("Doe, Jane");
