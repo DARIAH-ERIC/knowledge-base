@@ -5563,6 +5563,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/inactive-unit-relations-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/mutually-exclusive-relations-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/paired-relations-check.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/unit-relation-requirements-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
 msgctxt "19AjgC"
@@ -5844,6 +5845,12 @@ msgid "Web addresses"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "j7cjG3"
+msgid "Links in texts"
+msgstr "Links in texts"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
 msgctxt "5UqO6_"
 msgid "Pairs of relations which must always be recorded together, e.g. a national representative must also be a member of the General Assembly, and a national coordinator must also be a member of the National Coordinator Committee, for the same period."
 msgstr ""
@@ -5872,6 +5879,11 @@ msgstr ""
 msgctxt "5RySGP"
 msgid "Records whose stored web address is not a valid https URL: a missing or non-https scheme, or a value that does not parse. Covers event and opportunity websites, document and policy links, license URLs, social-media links, embed blocks, and working-group report events. A social-media entry may also be an email address. Reported only — the correct address needs an editor."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
+msgctxt "Znj79B"
+msgid "Links in texts, captions and buttons whose address was saved without https:// (or without mailto: for an email address), so that they lead to a page which does not exist. To correct one, open the link in the editor, apply it again, and save. The address is then completed as suggested. For a button of a hero, saving is enough. Texts in reports are not checked."
+msgstr "Links in texts, captions and buttons whose address was saved without https:// (or without mailto: for an email address), so that they lead to a page which does not exist. To correct one, open the link in the editor, apply it again, and save. The address is then completed as suggested. For a button of a hero, saving is enough. Texts in reports are not checked."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
 msgctxt "6boAFD"
@@ -6415,6 +6427,85 @@ msgctxt "FX4hV4"
 msgid "Update slug"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "NYyW_n"
+msgid "Caption in the media library"
+msgstr "Caption in the media library"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "0Ie89j"
+msgid "Embed caption"
+msgstr "Embed caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "c7Aevf"
+msgid "Gallery caption"
+msgstr "Gallery caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "Nz5bQX"
+msgid "Hero button"
+msgstr "Hero button"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "uZqsTE"
+msgid "Hero caption"
+msgstr "Hero caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "Dk2PmQ"
+msgid "Image caption"
+msgstr "Image caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "x0MjDW"
+msgid "Main image caption"
+msgstr "Main image caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "Knf4HS"
+msgid "Text beside an image"
+msgstr "Text beside an image"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "boPEl4"
+msgid "Caption of an image with text"
+msgstr "Caption of an image with text"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "aA8bDw"
+msgid "Text"
+msgstr "Text"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
+msgctxt "7Y6Yvq"
+msgid "Record"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page.tsx
+msgctxt "rvirM2"
+msgid "Location"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "CQow6s"
+msgid "Linked text"
+msgstr "Linked text"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "e6Ph5-"
+msgid "Address"
+msgstr "Address"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "7j77pC"
+msgid "Suggestion"
+msgstr "Suggestion"
+
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/unit-relation-requirements-check.tsx
 msgctxt "WmR5-O"
 msgid "Unit relation requirements"
@@ -6534,11 +6625,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
 msgctxt "7B9GNU"
 msgid "invalid"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
-msgctxt "7Y6Yvq"
-msgid "Record"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
@@ -9631,13 +9717,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-create-form.tsx
 msgctxt "C-Npdp"
 msgid "New event"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page.tsx
-msgctxt "rvirM2"
-msgid "Location"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-edit.tsx

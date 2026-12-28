@@ -1,6 +1,6 @@
 import { assert, describe, test } from "vitest";
 
-import { normalizeLinkHref } from "@/lib/link-href";
+import { normalizeLinkHref } from "./link-href";
 
 describe("normalizeLinkHref", () => {
 	test.each([

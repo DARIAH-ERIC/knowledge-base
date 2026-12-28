@@ -74,6 +74,7 @@ const adminOnly = [
 	"getUnitRelationRequirementFindingsForAdmin",
 	"getUnusedAssetsForAdmin",
 	"getUnusedSocialMediaForAdmin",
+	"getTextLinkFindingsForAdmin",
 	"getWebAddressFindingsForAdmin",
 	"mergeDuplicateAssetsForAdmin",
 	"mergeEntitiesForAdmin",

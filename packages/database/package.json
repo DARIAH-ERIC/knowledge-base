@@ -24,6 +24,7 @@
 		"./errors": "./dist/errors.mjs",
 		"./image-captions": "./dist/image-captions.mjs",
 		"./integrity-service": "./dist/integrity-service.mjs",
+		"./link-href": "./dist/link-href.mjs",
 		"./link-targets": "./dist/link-targets.mjs",
 		"./link-targets-service": "./dist/link-targets-service.mjs",
 		"./quote-authors": "./dist/quote-authors.mjs",
@@ -32,7 +33,8 @@
 		"./rich-text-normalize": "./dist/rich-text-normalize.mjs",
 		"./richtext-cleanup-service": "./dist/richtext-cleanup-service.mjs",
 		"./schema": "./dist/schema.mjs",
-		"./sql": "./dist/sql.mjs"
+		"./sql": "./dist/sql.mjs",
+		"./text-links-service": "./dist/text-links-service.mjs"
 	},
 	"scripts": {
 		"build": "tsdown",

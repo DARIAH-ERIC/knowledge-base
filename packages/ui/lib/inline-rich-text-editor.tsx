@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeLinkHref } from "@dariah-eric/database/link-href";
 import { Extension, type Extensions, type JSONContent } from "@tiptap/core";
 import { Fragment, type Node as ProseMirrorNode, type Schema, Slice } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -12,7 +13,6 @@ import { twMerge } from "tailwind-merge";
 
 import { Button } from "@/lib/button";
 import { Input } from "@/lib/input";
-import { normalizeLinkHref } from "@/lib/link-href";
 import { Popover, PopoverContent, PopoverTrigger } from "@/lib/popover";
 import { FootnotePasteGuard } from "@/lib/rich-text-footnote";
 import { PastedContentNormalizer } from "@/lib/rich-text-paste-normalize";
