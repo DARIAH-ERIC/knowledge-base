@@ -232,17 +232,26 @@ test.describe("media library dialog", () => {
 		).toBeVisible();
 	});
 
-	test("says so when the licenses for an asset cannot be loaded", async ({
+	/** The card of a selected image loads the licenses once its metadata is edited. */
+	test("says so when the licenses for a selected image cannot be loaded", async ({
 		createAssetsPage,
 		page,
 	}) => {
+		const assetsPage = createAssetsPage();
+		const library = await assetsPage.openMediaLibraryDialog(MULTI_PREFIX_HOST_PATH);
+		await assetsPage.searchInMediaLibrary(library, E2E_TEST_ASSET_LABEL);
+		await assetsPage.mediaLibraryAssetByLabel(library, E2E_TEST_ASSET_LABEL).first().click();
+		await library.getByRole("button", { name: "Select", exact: true }).click();
+		await library.waitFor({ state: "hidden" });
+
 		await page.route("**/api/licenses", (route) =>
 			route.fulfill({ status: 429, json: { message: "Too many requests." } }),
 		);
+		await page.getByRole("button", { name: "Edit metadata" }).click();
 
-		const dialog = await createAssetsPage().openEditAssetMetadataDialog(E2E_TEST_ASSET_LABEL);
-
+		const dialog = page.getByRole("dialog", { name: "Edit asset metadata" });
 		await expect(dialog.getByText("Could not load licenses.")).toBeVisible();
+		await expect(dialog.getByRole("progressbar", { name: "Loading..." })).toBeHidden();
 		await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 	});
 });
