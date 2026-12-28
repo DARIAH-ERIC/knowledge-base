@@ -25,6 +25,7 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/image-select-field";
 import { RichTextContentBlocksField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/rich-text-content-blocks-field";
 import { SocialMediaRelationsFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields";
+import { SshocActorIdField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field";
 import type { SelectedSocialMediaItem } from "@/lib/data/social-media";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
@@ -94,19 +95,7 @@ export function InstitutionFormFields(props: Readonly<InstitutionFormFieldsProps
 					<FieldError />
 				</TextField>
 
-				<TextField
-					defaultValue={
-						institution?.sshocMarketplaceActorId != null
-							? String(institution.sshocMarketplaceActorId)
-							: undefined
-					}
-					name="sshocMarketplaceActorId"
-					type="number"
-				>
-					<Label>{t("SSHOC actor ID")}</Label>
-					<Input />
-					<FieldError />
-				</TextField>
+				<SshocActorIdField defaultValue={institution?.sshocMarketplaceActorId} />
 
 				<TextField defaultValue={institution?.summary ?? undefined} name="summary">
 					<Label>{t("Summary")}</Label>
