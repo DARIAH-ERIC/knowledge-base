@@ -1,7 +1,8 @@
 import * as schema from "@dariah-eric/database/schema";
 
+import { isActiveSocialMedia } from "@/lib/social-media";
 import type { Database, Transaction } from "@/middlewares/db";
-import { asc, eq, inArray } from "@/services/db/sql";
+import { and, asc, eq, inArray } from "@/services/db/sql";
 
 export interface ProjectPartner {
 	unit: {
@@ -94,7 +95,10 @@ export async function getPublishedProjectPartnersByDocuments(
 						eq(schema.socialMediaTypes.id, schema.socialMedia.typeId),
 					)
 					.where(
-						inArray(schema.organisationalUnitsToSocialMedia.organisationalUnitId, unitVersionIds),
+						and(
+							inArray(schema.organisationalUnitsToSocialMedia.organisationalUnitId, unitVersionIds),
+							isActiveSocialMedia(schema.socialMedia.duration),
+						),
 					)
 					.orderBy(
 						asc(schema.organisationalUnitsToSocialMedia.organisationalUnitId),

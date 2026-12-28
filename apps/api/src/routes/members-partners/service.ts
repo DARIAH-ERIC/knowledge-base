@@ -376,6 +376,7 @@ async function getInstitutionsByRelation(
 	status: RelationStatus | Array<RelationStatus>,
 ) {
 	const items = (await db.query.organisationalUnits.findMany({
+		strategy: "basic",
 		where: {
 			entityVersion: {
 				status: {
@@ -407,6 +408,7 @@ async function getInstitutionsByRelation(
 			},
 			socialMedia: {
 				...socialMediaByPosition,
+				...activeSocialMedia,
 				columns: {
 					url: true,
 				},
