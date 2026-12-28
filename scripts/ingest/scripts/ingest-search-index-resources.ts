@@ -113,10 +113,17 @@ async function main(): Promise<void> {
 
 	const result = await searchResources.syncSearchResources({ cache });
 
-	log.success(JSON.stringify(result, null, 2));
+	if (result.failedCount > 0) {
+		process.exitCode = 1;
+	}
+
+	log.info(JSON.stringify(result, null, 2));
 }
 
-main().catch((error: unknown) => {
-	log.error(error);
-	process.exitCode = 1;
-});
+main()
+	.catch((error: unknown) => {
+		log.error(error);
+		process.exitCode = 1;
+	})
+	// oxlint-disable-next-line typescript/no-misused-promises, typescript/strict-void-return
+	.finally(() => db.$client.end());
