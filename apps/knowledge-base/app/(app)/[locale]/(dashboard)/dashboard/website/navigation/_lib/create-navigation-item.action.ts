@@ -3,7 +3,7 @@
 import * as schema from "@dariah-eric/database/schema";
 
 import { CreateNavigationItemActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/navigation/_lib/create-navigation-item.schema";
-import { and, eq, isNull } from "@/lib/db/sql";
+import { and, eq, isNull, max } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
@@ -39,8 +39,9 @@ export const createNavigationItemAction = createMutationAction({
 			}
 		}
 
-		const siblings = await tx
-			.select({ id: schema.navigationItems.id })
+		// Not the number of siblings: after one was deleted, that position can be in use already.
+		const [last] = await tx
+			.select({ position: max(schema.navigationItems.position) })
 			.from(schema.navigationItems)
 			.where(
 				input.parentId != null
@@ -58,7 +59,7 @@ export const createNavigationItemAction = createMutationAction({
 			href: input.href ?? null,
 			entityId: input.entityId ?? null,
 			isExternal: input.isExternal ?? false,
-			position: siblings.length,
+			position: last?.position != null ? last.position + 1 : 0,
 		});
 
 		return { subjectId: input.menuId };
