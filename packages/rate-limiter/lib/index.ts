@@ -50,7 +50,12 @@ export class RefillingTokenBucket<_Key> {
 		const refill = Math.floor((now - bucket.refilledAt) / (this.refillIntervalSeconds * 1000));
 
 		bucket.count = Math.min(bucket.count + refill, this.max);
-		bucket.refilledAt = now;
+		// Only the time which was turned into tokens is used up. Otherwise a bucket would never refill
+		// while there are attempts more often than the refill interval. A full bucket saves up nothing.
+		bucket.refilledAt =
+			bucket.count === this.max
+				? now
+				: bucket.refilledAt + refill * this.refillIntervalSeconds * 1000;
 
 		if (bucket.count < cost) {
 			return false;
