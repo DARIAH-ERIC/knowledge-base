@@ -5,7 +5,8 @@ set -eu
 pnpm storage:buckets:create
 echo "✓ Created storage buckets."
 
-pnpm db:push && pnpm run db:migrations:apply
+pnpm db:push
+pnpm run db:migrations:apply
 echo "✓ Applied database migrations."
 
 pnpm search:collections:create

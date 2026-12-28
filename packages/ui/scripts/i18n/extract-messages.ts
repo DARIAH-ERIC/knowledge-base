@@ -17,4 +17,5 @@ async function main() {
 
 main().catch((error: unknown) => {
 	log.error("Failed to extract i18n messages.\n", error);
+	process.exitCode = 1;
 });
