@@ -1,3 +1,4 @@
+import { getClientAddress } from "@dariah-eric/rate-limiter";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
 import type { ConfigProps as RateLimiterConfig } from "hono-rate-limiter";
@@ -7,21 +8,15 @@ import { env } from "~/config/env.config";
 /**
  * The caller a limit is counted against.
  *
- * `x-forwarded-for` is a comma-separated chain when more than one proxy is in front of the api, so
- * only its first entry identifies the client — keying on the whole string would give the same
- * client different buckets depending on the path its request took. When the header is absent
- * entirely the connection's own address is used, because falling back to a constant would put every
- * such caller in one shared bucket and let any of them exhaust it for all the others.
+ * When the `x-forwarded-for` header is absent entirely the connection's own address is used,
+ * because falling back to a constant would put every such caller in one shared bucket and let any
+ * of them exhaust it for all the others.
  */
-function getClientKey(c: Context): string {
-	const forwardedFor = c.req.header("x-forwarded-for");
+export function getClientKey(c: Context): string {
+	const address = getClientAddress(c.req.header("x-forwarded-for"));
 
-	if (forwardedFor != null) {
-		const [client] = forwardedFor.split(",");
-
-		if (client != null && client.trim() !== "") {
-			return client.trim();
-		}
+	if (address != null) {
+		return address;
 	}
 
 	/**

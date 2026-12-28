@@ -1,4 +1,4 @@
-import { RefillingTokenBucket } from "@dariah-eric/rate-limiter";
+import { RefillingTokenBucket, getClientAddress } from "@dariah-eric/rate-limiter";
 import { headers } from "next/headers";
 
 export const globalBucket = new RefillingTokenBucket<string>(100, 1);
@@ -14,7 +14,7 @@ function isLoopback(ip: string): boolean {
 
 export async function globalGetRequestRateLimit(): Promise<boolean> {
 	const list = await headers();
-	const ip = list.get("x-forwarded-for");
+	const ip = getClientAddress(list.get("x-forwarded-for"));
 
 	if (ip == null || isLoopback(ip)) {
 		return true;
@@ -25,7 +25,7 @@ export async function globalGetRequestRateLimit(): Promise<boolean> {
 
 export async function globalPostRequestRateLimit(): Promise<boolean> {
 	const list = await headers();
-	const ip = list.get("x-forwarded-for");
+	const ip = getClientAddress(list.get("x-forwarded-for"));
 
 	if (ip == null || isLoopback(ip)) {
 		return true;
