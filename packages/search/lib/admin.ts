@@ -1,9 +1,23 @@
+import {
+	type Collection,
+	type DocumentInputOf,
+	HttpError,
+	type ImportFailure,
+	TypesenseImportError,
+	createTypesenseAdminClient,
+	createTypesenseIndexClient,
+} from "@acdh-oeaw/typesense-lib";
 import { Result } from "better-result";
-import { Client } from "typesense";
 
 import { metadata } from "../config/metadata.config";
-import { type ResourceDocument, resourcesCollection } from "./collections/resources";
-import { type WebsiteDocument, websiteCollection } from "./collections/website";
+import {
+	type SearchConnectionParams,
+	createClientOptions,
+	describeCause,
+	withRetries,
+} from "./client";
+import { resourcesCollection } from "./collections/resources";
+import { websiteCollection } from "./collections/website";
 import {
 	SearchApiKeyError,
 	SearchCollectionError,
@@ -11,42 +25,157 @@ import {
 	SearchDocumentUpsertError,
 	SearchImportError,
 } from "./errors";
-import type { CollectionMetadata } from "./schema";
 
 export type { ResourceDocument } from "./collections/resources";
 export type { WebsiteDocument } from "./collections/website";
 
-export interface CreateSearchAdminServiceParams {
-	apiKey: string;
-	nodes: Array<{ host: string; port: number; protocol: "http" | "https" }>;
-	collections: {
-		resources: string;
-		website: string;
-	};
+export interface CreateSearchAdminServiceParams extends SearchConnectionParams {
 	/** Service id stored in the collection metadata. Only needed to create collections. */
 	serviceId?: number;
 }
 
+const importBatchSize = 1000;
+
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export function createSearchAdminService(params: CreateSearchAdminServiceParams) {
-	const { apiKey, collections, nodes, serviceId } = params;
+	const { collections, serviceId } = params;
 
-	const collectionMetadata: CollectionMetadata =
+	const collectionMetadata =
 		serviceId != null ? { ...metadata, service_ids: [serviceId] } : metadata;
 
-	const client = new Client({
-		apiKey,
-		nodes,
-		connectionTimeoutSeconds: 5,
-	});
+	const options = createClientOptions(params);
+	const adminClient = createTypesenseAdminClient(options);
+	const indexClient = createTypesenseIndexClient(options);
 
-	async function collectionExists(name: string): Promise<boolean> {
-		try {
-			await client.collections(name).retrieve();
-			return true;
-		} catch {
-			return false;
+	function createCollectionService<TCollection extends Collection>(
+		definition: TCollection,
+		name: string,
+	) {
+		type Document = DocumentInputOf<TCollection>;
+
+		const documents = indexClient.collection(definition, { name });
+
+		function createCollection(): Promise<void> {
+			return indexClient.collections.create(
+				{ ...definition, metadata: collectionMetadata },
+				{ name },
+			);
 		}
+
+		/** Returns the documents which could not be imported. */
+		async function importBatch(batch: Array<Document>): Promise<ReadonlyArray<ImportFailure>> {
+			try {
+				await withRetries(() =>
+					documents.import(batch, { action: "upsert", batchSize: importBatchSize }),
+				);
+
+				return [];
+			} catch (error) {
+				if (error instanceof TypesenseImportError) {
+					return error.failures;
+				}
+
+				throw error;
+			}
+		}
+
+		return {
+			create(): Promise<Result<void, SearchCollectionError>> {
+				return Result.tryPromise({
+					async try() {
+						if ((await indexClient.collections.retrieve(name)) == null) {
+							await createCollection();
+						}
+					},
+					catch(cause) {
+						return new SearchCollectionError(describeCause(cause));
+					},
+				});
+			},
+
+			reset(): Promise<Result<void, SearchCollectionError>> {
+				return Result.tryPromise({
+					async try() {
+						if ((await indexClient.collections.retrieve(name)) != null) {
+							await indexClient.collections.delete(name);
+						}
+
+						await createCollection();
+					},
+					catch(cause) {
+						return new SearchCollectionError(describeCause(cause));
+					},
+				});
+			},
+
+			/**
+			 * Imports all valid documents, and returns an error with those which are not. The client
+			 * itself stops at the first batch with an invalid document, and does not send the others in
+			 * it.
+			 *
+			 * @see {@link https://github.com/acdh-oeaw/typesense-lib/issues/40}
+			 */
+			ingest(items: Array<Document>): Promise<Result<void, SearchImportError>> {
+				return Result.tryPromise({
+					async try() {
+						if (items.length === 0) {
+							throw new Error("There are no documents to import.");
+						}
+
+						const failures: Array<ImportFailure> = [];
+
+						for (let start = 0; start < items.length; start += importBatchSize) {
+							const batch = items.slice(start, start + importBatchSize);
+							const batchFailures = await importBatch(batch);
+
+							if (batchFailures.length > 0) {
+								const failedIds = new Set(batchFailures.map(({ id }) => id));
+								const others = batch.filter(({ id }) => !failedIds.has(id));
+
+								failures.push(...batchFailures, ...(await importBatch(others)));
+							}
+						}
+
+						if (failures.length > 0) {
+							throw new TypesenseImportError(name, failures);
+						}
+					},
+					catch(cause) {
+						return new SearchImportError(describeCause(cause));
+					},
+				});
+			},
+
+			upsert(document: Document): Promise<Result<void, SearchDocumentUpsertError>> {
+				return Result.tryPromise({
+					try() {
+						return withRetries(() => documents.upsert(document));
+					},
+					catch(cause) {
+						return new SearchDocumentUpsertError(describeCause(cause));
+					},
+				});
+			},
+
+			/** Also succeeds when the document does not exist. */
+			delete(documentId: string): Promise<Result<void, SearchDocumentDeleteError>> {
+				return Result.tryPromise({
+					async try() {
+						try {
+							await withRetries(() => documents.delete(documentId));
+						} catch (error) {
+							/** A missing collection is a `CollectionNotFoundError`. */
+							if (!(error instanceof HttpError && error.status === 404)) {
+								throw error;
+							}
+						}
+					},
+					catch(cause) {
+						return new SearchDocumentDeleteError(describeCause(cause));
+					},
+				});
+			},
+		};
 	}
 
 	return {
@@ -54,177 +183,24 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 			create(): Promise<Result<string, SearchApiKeyError>> {
 				return Result.tryPromise({
 					async try() {
-						const key = await client.keys().create({
+						const { value } = await adminClient.keys.create({
 							description: "Search API key",
 							actions: ["documents:export", "documents:get", "documents:search"],
 							collections: [collections.resources, collections.website],
 						});
 
-						return key.value!;
+						return value;
 					},
 					catch(cause) {
-						return new SearchApiKeyError({ cause });
+						return new SearchApiKeyError(describeCause(cause));
 					},
 				});
 			},
 		},
 
 		collections: {
-			resources: {
-				create(): Promise<Result<void, SearchCollectionError>> {
-					return Result.tryPromise({
-						async try() {
-							if (await collectionExists(collections.resources)) {
-								return;
-							}
-
-							await client
-								.collections()
-								.create(resourcesCollection.schema(collections.resources, collectionMetadata));
-						},
-						catch(cause) {
-							return new SearchCollectionError({ cause });
-						},
-					});
-				},
-
-				reset(): Promise<Result<void, SearchCollectionError>> {
-					return Result.tryPromise({
-						async try() {
-							if (await collectionExists(collections.resources)) {
-								await client.collections(collections.resources).delete();
-							}
-
-							await client
-								.collections()
-								.create(resourcesCollection.schema(collections.resources, collectionMetadata));
-						},
-						catch(cause) {
-							return new SearchCollectionError({ cause });
-						},
-					});
-				},
-
-				ingest(documents: Array<ResourceDocument>): Promise<Result<void, SearchImportError>> {
-					return Result.tryPromise({
-						async try() {
-							await client
-								.collections<ResourceDocument>(collections.resources)
-								.documents()
-								.import(documents, { action: "upsert" });
-						},
-						catch(cause) {
-							return new SearchImportError({ cause });
-						},
-					});
-				},
-
-				upsert(document: ResourceDocument): Promise<Result<void, SearchDocumentUpsertError>> {
-					return Result.tryPromise({
-						async try() {
-							await client
-								.collections<ResourceDocument>(collections.resources)
-								.documents()
-								.upsert(document);
-						},
-						catch(cause) {
-							return new SearchDocumentUpsertError({ cause });
-						},
-					});
-				},
-
-				delete(documentId: string): Promise<Result<void, SearchDocumentDeleteError>> {
-					return Result.tryPromise({
-						async try() {
-							await client
-								.collections<ResourceDocument>(collections.resources)
-								.documents(documentId)
-								.delete();
-						},
-						catch(cause) {
-							return new SearchDocumentDeleteError({ cause });
-						},
-					});
-				},
-			},
-
-			website: {
-				create(): Promise<Result<void, SearchCollectionError>> {
-					return Result.tryPromise({
-						async try() {
-							if (await collectionExists(collections.website)) {
-								return;
-							}
-
-							await client
-								.collections()
-								.create(websiteCollection.schema(collections.website, collectionMetadata));
-						},
-						catch(cause) {
-							return new SearchCollectionError({ cause });
-						},
-					});
-				},
-
-				reset(): Promise<Result<void, SearchCollectionError>> {
-					return Result.tryPromise({
-						async try() {
-							if (await collectionExists(collections.website)) {
-								await client.collections(collections.website).delete();
-							}
-
-							await client
-								.collections()
-								.create(websiteCollection.schema(collections.website, collectionMetadata));
-						},
-						catch(cause) {
-							return new SearchCollectionError({ cause });
-						},
-					});
-				},
-
-				ingest(documents: Array<WebsiteDocument>): Promise<Result<void, SearchImportError>> {
-					return Result.tryPromise({
-						async try() {
-							await client
-								.collections<WebsiteDocument>(collections.website)
-								.documents()
-								.import(documents, { action: "upsert" });
-						},
-						catch(cause) {
-							return new SearchImportError({ cause });
-						},
-					});
-				},
-
-				upsert(document: WebsiteDocument): Promise<Result<void, SearchDocumentUpsertError>> {
-					return Result.tryPromise({
-						async try() {
-							await client
-								.collections<WebsiteDocument>(collections.website)
-								.documents()
-								.upsert(document);
-						},
-						catch(cause) {
-							return new SearchDocumentUpsertError({ cause });
-						},
-					});
-				},
-
-				delete(documentId: string): Promise<Result<void, SearchDocumentDeleteError>> {
-					return Result.tryPromise({
-						async try() {
-							await client
-								.collections<WebsiteDocument>(collections.website)
-								.documents(documentId)
-								.delete();
-						},
-						catch(cause) {
-							return new SearchDocumentDeleteError({ cause });
-						},
-					});
-				},
-			},
+			resources: createCollectionService(resourcesCollection, collections.resources),
+			website: createCollectionService(websiteCollection, collections.website),
 		},
 	};
 }

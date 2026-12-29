@@ -6,13 +6,14 @@ import {
 	createTestServer,
 } from "../test/lib/create-test-server";
 import { createResource } from "../test/lib/documents";
-import { createSearchService } from "./index";
+import { type SearchServiceConfig, createSearchService } from "./index";
 
-function createService({ node }: TestServer) {
+function createService({ node }: TestServer, config?: SearchServiceConfig) {
 	return createSearchService({
 		apiKey: "key",
 		nodes: [node],
 		collections: { resources: "test-resources", website: "test-website" },
+		config,
 	});
 }
 
@@ -123,4 +124,63 @@ describe("search", () => {
 
 		expect(result.isErr() && result.error._tag).toBe("SearchError");
 	});
+
+	it("returns null for fields which typesense leaves out", async () => {
+		const { authors, upstream_sources, year, ...document } = createResource("a");
+		await using server = await createTestServer(() => createSearchResponse([document]));
+
+		const result = await createService(server).collections.resources.search({ query: "*" });
+
+		expect(result.unwrap().items[0]?.document).toEqual({
+			...document,
+			authors,
+			upstream_sources,
+			year,
+		});
+	});
+
+	it("leaves out documents with an unexpected shape", async () => {
+		await using server = await createTestServer(() =>
+			createSearchResponse([createResource("a"), { ...createResource("b"), type: "dataset" }]),
+		);
+
+		const result = await createService(server).collections.resources.search({ query: "*" });
+
+		expect(result.unwrap().items.map((item) => item.document.id)).toEqual(["a"]);
+	});
+
+	it("lets the server cache results only when configured", async () => {
+		await using server = await createTestServer(() => createSearchResponse([]));
+
+		await createService(server).collections.resources.search({ query: "*" });
+		await createService(server, {
+			cacheSearchResultsForSeconds: 60,
+		}).collections.resources.search({ query: "*" });
+
+		expect(server.requests.map(({ searchParams }) => searchParams.get("use_cache"))).toEqual([
+			null,
+			"true",
+		]);
+		expect(server.requests[1]?.searchParams.get("cache_ttl")).toBe("60");
+	});
+});
+
+describe("getIds", () => {
+	it.each(["resources", "website"] as const)(
+		"returns the ids of all %s which match, whatever their shape",
+		async (collection) => {
+			await using server = await createTestServer((_request, index) =>
+				index === 0
+					? { status: 503, body: { message: "Not Ready or Lagging" } }
+					: { body: '{"id":"a"}\n{"id":"b"}' },
+			);
+
+			const result = await createService(server).collections[collection].getIds("source:=zenodo");
+
+			expect(result.unwrap()).toEqual(new Set(["a", "b"]));
+			expect(server.requests[1]?.path).toBe(`/collections/test-${collection}/documents/export`);
+			expect(server.requests[1]?.searchParams.get("filter_by")).toContain("source:=zenodo");
+			expect(server.requests[1]?.searchParams.get("include_fields")).toBe("id");
+		},
+	);
 });

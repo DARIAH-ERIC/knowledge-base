@@ -42,7 +42,13 @@ function importDocuments(
 ): TestResponse {
 	const lines = parseLines(request.body).map(({ id }) => {
 		if (id === rejected) {
-			return { success: false, error: "Field `label` must be a string.", code: 400, document: "" };
+			return {
+				success: false,
+				id,
+				error: "Field `label` must be a string.",
+				code: 400,
+				document: "",
+			};
 		}
 		imported.add(id);
 		return { success: true, id };
@@ -170,6 +176,33 @@ describe("documents", () => {
 		expect(imported.size).toBe(2499);
 	});
 
+	it("imports the other documents when one does not have the expected shape", async () => {
+		const documents = Array.from({ length: 2500 }, (_, index) =>
+			createWebsiteEntity(String(index)),
+		);
+		documents[5] = { ...documents[5]!, label: undefined as unknown as string };
+		const imported = new Set<string>();
+		await using server = await createTestServer((request) =>
+			importDocuments(request, imported, ""),
+		);
+
+		const result = await createService(server).collections.website.ingest(documents);
+
+		expect(result.isErr() && result.error.message).toContain("1 documents failed to import");
+		expect(imported.size).toBe(2499);
+		expect(imported.has("5")).toBe(false);
+	});
+
+	it("returns an error when there are no documents to import", async () => {
+		await using server = await createTestServer(() => {
+			return { body: "" };
+		});
+
+		const result = await createService(server).collections.website.ingest([]);
+
+		expect(result.isErr() && result.error._tag).toBe("SearchImportError");
+	});
+
 	it("repeats an import when the server is not available", async () => {
 		const imported = new Set<string>();
 		await using server = await createTestServer((request, index) =>
@@ -209,6 +242,26 @@ describe("documents", () => {
 		expect(getSteps(server)).toEqual(["DELETE /collections/test-website/documents/a%3Ab"]);
 	});
 
+	it("succeeds when a document to delete does not exist", async () => {
+		await using server = await createTestServer(() => {
+			return { status: 404, body: { message: "Could not find a document with id: a" } };
+		});
+
+		const result = await createService(server).collections.website.delete("a");
+
+		expect(result.isOk()).toBe(true);
+	});
+
+	it("returns an error when the collection of a document to delete does not exist", async () => {
+		await using server = await createTestServer(() => {
+			return { status: 404, body: { message: "Collection not found" } };
+		});
+
+		const result = await createService(server).collections.website.delete("a");
+
+		expect(result.isErr() && result.error._tag).toBe("SearchDocumentDeleteError");
+	});
+
 	it("returns an error when a document cannot be deleted", async () => {
 		await using server = await createTestServer(() => {
 			return { status: 401, body: { message: "Forbidden" } };
@@ -217,6 +270,7 @@ describe("documents", () => {
 		const result = await createService(server).collections.website.delete("a");
 
 		expect(result.isErr() && result.error._tag).toBe("SearchDocumentDeleteError");
+		expect(result.isErr() && result.error.message).toBe("401 Forbidden");
 	});
 });
 

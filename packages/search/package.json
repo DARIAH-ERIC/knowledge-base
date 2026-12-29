@@ -25,8 +25,12 @@
 		"test": "vitest run",
 		"types:check": "tsc --noEmit"
 	},
-	"devDependencies": {
+	"dependencies": {
 		"@acdh-oeaw/lib": "catalog:",
+		"@acdh-oeaw/typesense-lib": "catalog:",
+		"valibot": "catalog:"
+	},
+	"devDependencies": {
 		"@dariah-eric/configs": "workspace:^",
 		"@dariah-eric/env": "workspace:^",
 		"@types/node": "catalog:",
@@ -34,12 +38,9 @@
 		"tsdown": "catalog:",
 		"tsx": "catalog:",
 		"typescript": "catalog:",
-		"typesense": "catalog:",
-		"valibot": "catalog:",
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"better-result": "catalog:",
-		"typesense": "catalog:"
+		"better-result": "catalog:"
 	}
 }
