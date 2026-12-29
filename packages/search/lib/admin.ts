@@ -1,21 +1,16 @@
 import {
 	type Collection,
 	type DocumentInputOf,
-	HttpError,
 	type ImportFailure,
 	TypesenseImportError,
 	createTypesenseAdminClient,
 	createTypesenseIndexClient,
 } from "@acdh-oeaw/typesense-lib";
 import { Result } from "better-result";
+import * as v from "valibot";
 
 import { metadata } from "../config/metadata.config";
-import {
-	type SearchConnectionParams,
-	createClientOptions,
-	describeCause,
-	withRetries,
-} from "./client";
+import { type SearchConnectionParams, createClientOptions } from "./client";
 import { resourcesCollection } from "./collections/resources";
 import { websiteCollection } from "./collections/website";
 import {
@@ -34,8 +29,6 @@ export interface CreateSearchAdminServiceParams extends SearchConnectionParams {
 	serviceId?: number;
 }
 
-const importBatchSize = 1000;
-
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export function createSearchAdminService(params: CreateSearchAdminServiceParams) {
 	const { collections, serviceId } = params;
@@ -53,67 +46,38 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 	) {
 		type Document = DocumentInputOf<TCollection>;
 
+		const definitionWithMetadata = { ...definition, metadata: collectionMetadata };
 		const documents = indexClient.collection(definition, { name });
-
-		function createCollection(): Promise<void> {
-			return indexClient.collections.create(
-				{ ...definition, metadata: collectionMetadata },
-				{ name },
-			);
-		}
-
-		/** Returns the documents which could not be imported. */
-		async function importBatch(batch: Array<Document>): Promise<ReadonlyArray<ImportFailure>> {
-			try {
-				await withRetries(() =>
-					documents.import(batch, { action: "upsert", batchSize: importBatchSize }),
-				);
-
-				return [];
-			} catch (error) {
-				if (error instanceof TypesenseImportError) {
-					return error.failures;
-				}
-
-				throw error;
-			}
-		}
 
 		return {
 			create(): Promise<Result<void, SearchCollectionError>> {
 				return Result.tryPromise({
-					async try() {
-						if ((await indexClient.collections.retrieve(name)) == null) {
-							await createCollection();
-						}
+					try() {
+						return indexClient.collections.create(definitionWithMetadata, {
+							ifNotExists: true,
+							name,
+						});
 					},
 					catch(cause) {
-						return new SearchCollectionError(describeCause(cause));
+						return new SearchCollectionError({ cause });
 					},
 				});
 			},
 
 			reset(): Promise<Result<void, SearchCollectionError>> {
 				return Result.tryPromise({
-					async try() {
-						if ((await indexClient.collections.retrieve(name)) != null) {
-							await indexClient.collections.delete(name);
-						}
-
-						await createCollection();
+					try() {
+						return indexClient.collections.reset(definitionWithMetadata, { name });
 					},
 					catch(cause) {
-						return new SearchCollectionError(describeCause(cause));
+						return new SearchCollectionError({ cause });
 					},
 				});
 			},
 
 			/**
-			 * Imports all valid documents, and returns an error with those which are not. The client
-			 * itself stops at the first batch with an invalid document, and does not send the others in
-			 * it.
-			 *
-			 * @see {@link https://github.com/acdh-oeaw/typesense-lib/issues/40}
+			 * Imports all valid documents, and returns an error with those which are not. Also returns an
+			 * error without any documents, because callers delete all other documents afterwards.
 			 */
 			ingest(items: Array<Document>): Promise<Result<void, SearchImportError>> {
 				return Result.tryPromise({
@@ -124,24 +88,24 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 
 						const failures: Array<ImportFailure> = [];
 
-						for (let start = 0; start < items.length; start += importBatchSize) {
-							const batch = items.slice(start, start + importBatchSize);
-							const batchFailures = await importBatch(batch);
-
-							if (batchFailures.length > 0) {
-								const failedIds = new Set(batchFailures.map(({ id }) => id));
-								const others = batch.filter(({ id }) => !failedIds.has(id));
-
-								failures.push(...batchFailures, ...(await importBatch(others)));
-							}
-						}
+						await documents.import(items, {
+							action: "upsert",
+							/**
+							 * In one request, because the client stops after a batch with a document which
+							 * typesense rejects.
+							 */
+							batchSize: items.length,
+							onInvalidDocument({ error, id }) {
+								failures.push({ id, error: v.summarize(error.issues) });
+							},
+						});
 
 						if (failures.length > 0) {
 							throw new TypesenseImportError(name, failures);
 						}
 					},
 					catch(cause) {
-						return new SearchImportError(describeCause(cause));
+						return new SearchImportError({ cause });
 					},
 				});
 			},
@@ -149,10 +113,10 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 			upsert(document: Document): Promise<Result<void, SearchDocumentUpsertError>> {
 				return Result.tryPromise({
 					try() {
-						return withRetries(() => documents.upsert(document));
+						return documents.upsert(document);
 					},
 					catch(cause) {
-						return new SearchDocumentUpsertError(describeCause(cause));
+						return new SearchDocumentUpsertError({ cause });
 					},
 				});
 			},
@@ -161,17 +125,10 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 			delete(documentId: string): Promise<Result<void, SearchDocumentDeleteError>> {
 				return Result.tryPromise({
 					async try() {
-						try {
-							await withRetries(() => documents.delete(documentId));
-						} catch (error) {
-							/** A missing collection is a `CollectionNotFoundError`. */
-							if (!(error instanceof HttpError && error.status === 404)) {
-								throw error;
-							}
-						}
+						await documents.delete(documentId);
 					},
 					catch(cause) {
-						return new SearchDocumentDeleteError(describeCause(cause));
+						return new SearchDocumentDeleteError({ cause });
 					},
 				});
 			},
@@ -192,7 +149,7 @@ export function createSearchAdminService(params: CreateSearchAdminServiceParams)
 						return value;
 					},
 					catch(cause) {
-						return new SearchApiKeyError(describeCause(cause));
+						return new SearchApiKeyError({ cause });
 					},
 				});
 			},

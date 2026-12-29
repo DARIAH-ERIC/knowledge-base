@@ -12,7 +12,12 @@ import { createSearchAdminService } from "./admin";
 const notFound: TestResponse = { status: 404, body: { message: "Not Found" } };
 const unavailable: TestResponse = { status: 503, body: { message: "Not Ready or Lagging" } };
 
-const collectionInfo = { name: "test", num_documents: 1, created_at: 1_700_000_000, fields: [] };
+const collectionInfo = {
+	name: "test-website",
+	num_documents: 1,
+	created_at: 1_700_000_000,
+	fields: [],
+};
 
 function createService({ node }: TestServer) {
 	return createSearchAdminService({
@@ -188,7 +193,8 @@ describe("documents", () => {
 
 		const result = await createService(server).collections.website.ingest(documents);
 
-		expect(result.isErr() && result.error.message).toContain("1 documents failed to import");
+		expect(result.isErr() && String(result.error.cause)).toContain("1 documents failed to import");
+		expect(result.isErr() && String(result.error.cause)).toContain("label");
 		expect(imported.size).toBe(2499);
 		expect(imported.has("5")).toBe(false);
 	});
@@ -270,7 +276,7 @@ describe("documents", () => {
 		const result = await createService(server).collections.website.delete("a");
 
 		expect(result.isErr() && result.error._tag).toBe("SearchDocumentDeleteError");
-		expect(result.isErr() && result.error.message).toBe("401 Forbidden");
+		expect(result.isErr() && String(result.error.cause)).toContain("Forbidden");
 	});
 });
 

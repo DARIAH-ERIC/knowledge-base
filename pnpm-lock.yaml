@@ -200,8 +200,8 @@ catalogs:
       specifier: ^1.5.1
       version: 1.5.1
     '@acdh-oeaw/typesense-lib':
-      specifier: ^0.2.0
-      version: 0.2.0
+      specifier: ^0.3.0
+      version: 0.3.0
     '@chromatic-com/storybook':
       specifier: ^5.6.1
       version: 5.6.1
@@ -1581,7 +1581,7 @@ importers:
         version: 1.0.7
       '@acdh-oeaw/typesense-lib':
         specifier: 'catalog:'
-        version: 0.2.0(valibot@1.6.0(typescript@7.0.2))
+        version: 0.3.0(valibot@1.6.0(typescript@7.0.2))
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -2163,8 +2163,8 @@ packages:
     peerDependencies:
       typescript: '>=5.8'
 
-  '@acdh-oeaw/typesense-lib@0.2.0':
-    resolution: {integrity: sha512-Sv+17Bw+0+VQSqyU8lQZz2oma2FIVgVKzss9NUYt9J2CMrFkEVNmwDaOqlzSntiv47HNzNPqskCwOErpgCrbSA==}
+  '@acdh-oeaw/typesense-lib@0.3.0':
+    resolution: {integrity: sha512-qM46U16NTC6qyaXP6Ka7RUhH1Ayybk3M4BTkzNrmNNVsOby6kF6KC4A4MdBFrUpbxanInrtH22Lf6vw6ATJNKg==}
     peerDependencies:
       valibot: ^1.6.0
 
@@ -7886,7 +7886,7 @@ snapshots:
     dependencies:
       typescript: 7.0.2
 
-  '@acdh-oeaw/typesense-lib@0.2.0(valibot@1.6.0(typescript@7.0.2))':
+  '@acdh-oeaw/typesense-lib@0.3.0(valibot@1.6.0(typescript@7.0.2))':
     dependencies:
       valibot: 1.6.0(typescript@7.0.2)
 

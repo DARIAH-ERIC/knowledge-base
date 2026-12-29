@@ -31,7 +31,10 @@ export type ResourceType = (typeof resourceTypes)[number];
 export const resourceServiceKinds = ["community", "core"] as const;
 export type ResourceServiceKind = (typeof resourceServiceKinds)[number];
 
-/** Typesense leaves out indexed fields which are `null`, so search results get the `null` from here. */
+/**
+ * Typesense leaves out fields which are `null`, so search results get the `null` from here. The
+ * client only adds it for indexed fields.
+ */
 function nullable<const Schema extends v.GenericSchema>(schema: Schema) {
 	return v.nullish(schema, null);
 }
