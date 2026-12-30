@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import { parseArgs } from "node:util";
 
 import { assert, log } from "@acdh-oeaw/lib";
 import { createDariahCampusClient } from "@dariah-eric/client-campus";
@@ -14,8 +15,18 @@ import { createSearchAdminService } from "@dariah-eric/search/admin";
 import { env } from "../config/env.config.ts";
 import { createCacheService } from "../lib/cache/index.ts";
 
+/** `--use-cache` uses the responses of an earlier run, for local development. */
+const { values } = parseArgs({
+	/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+	args: process.argv.slice(2).filter((arg) => arg !== "--"),
+	options: {
+		"use-cache": { type: "boolean", default: false },
+	},
+});
+
 const cache = createCacheService({
 	cacheDir: path.join(process.cwd(), ".cache"),
+	shouldRead: values["use-cache"],
 });
 
 assert(env.CAMPUS_API_BASE_URL, "Missing environment variable: `CAMPUS_API_BASE_URL`.");
