@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import { parseArgs } from "node:util";
 
 import { log } from "@acdh-oeaw/lib";
 import { createDatabaseService } from "@dariah-eric/database";
@@ -69,15 +70,34 @@ interface DuplicatePlan {
 	jsonReferences: number;
 }
 
-function readFlagValue(name: string): string | undefined {
-	const index = process.argv.indexOf(name);
-	const value = process.argv[index + 1];
+/**
+ * Fails for unknown options and missing values, because without a filter all duplicates are
+ * included.
+ */
+function getOptions() {
+	const { values } = parseArgs({
+		/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+		args: process.argv.slice(2).filter((arg) => arg !== "--"),
+		options: {
+			apply: { type: "boolean", default: false },
+			"canonical-key": { type: "string" },
+			key: { type: "string" },
+			label: { type: "string" },
+		},
+	});
 
-	if (index === -1 || value == null || value.startsWith("--")) {
-		return undefined;
+	for (const name of ["canonical-key", "key", "label"] as const) {
+		if (values[name] === "") {
+			throw new Error(`Missing value for --${name}.`);
+		}
 	}
 
-	return value;
+	return {
+		apply: values.apply,
+		canonicalKey: values["canonical-key"],
+		key: values.key,
+		label: values.label,
+	};
 }
 
 function groupBy<T>(items: Array<T>, getKey: (item: T) => string): Map<string, Array<T>> {
@@ -489,16 +509,19 @@ async function writeReport(plans: Array<DuplicatePlan>): Promise<void> {
 }
 
 async function main(): Promise<void> {
-	const apply = process.argv.includes("--apply");
-	const label = readFlagValue("--label");
-	const key = readFlagValue("--key");
-	const canonicalKey = readFlagValue("--canonical-key");
+	const { apply, canonicalKey, key, label } = getOptions();
 
 	log.info(
 		apply
 			? "Finding duplicate assets and rewriting references..."
 			: "Finding duplicate assets (dry run; pass `--apply` to rewrite references)...",
 	);
+
+	for (const [name, value] of Object.entries({ label, key, "canonical key": canonicalKey })) {
+		if (value != null) {
+			log.info(`Only includes duplicates with ${name} "${value}".`);
+		}
+	}
 
 	const plans = await createDuplicatePlans({ canonicalKey, key, label });
 	await writeReport(plans);
