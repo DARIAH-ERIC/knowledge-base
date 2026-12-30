@@ -23,10 +23,11 @@ interface ReportingCampaignFormProps {
 	/** Pre-filled year for a new campaign; ignored when editing an existing one. */
 	defaultYear?: number;
 	formAction: ServerAction;
+	isReadOnly?: boolean;
 }
 
 export function ReportingCampaignForm(props: Readonly<ReportingCampaignFormProps>): ReactNode {
-	const { campaign, defaultYear, formAction } = props;
+	const { campaign, defaultYear, formAction, isReadOnly = false } = props;
 
 	const year = campaign?.year ?? defaultYear;
 
@@ -37,9 +38,17 @@ export function ReportingCampaignForm(props: Readonly<ReportingCampaignFormProps
 	return (
 		<FormLayout>
 			<Form action={action} className="flex flex-col gap-y-6" state={state}>
-				<FormSection description={t("Enter the campaign details.")} title={t("Details")}>
+				<FormSection
+					description={
+						isReadOnly
+							? t("The year can only be changed before the campaign is launched.")
+							: t("Enter the campaign details.")
+					}
+					title={t("Details")}
+				>
 					<TextField
 						defaultValue={year != null ? String(year) : undefined}
+						isDisabled={isReadOnly}
 						isRequired={true}
 						name="year"
 						type="number"
@@ -52,16 +61,18 @@ export function ReportingCampaignForm(props: Readonly<ReportingCampaignFormProps
 
 				{campaign != null && <input name="id" type="hidden" value={campaign.id} />}
 
-				<Button className="self-start" isPending={isPending} type="submit">
-					{isPending ? (
-						<Fragment>
-							<ProgressCircle aria-label={t("Saving...")} isIndeterminate={true} />
-							<span aria-hidden={true}>{t("Saving...")}</span>
-						</Fragment>
-					) : (
-						t("Save")
-					)}
-				</Button>
+				{!isReadOnly && (
+					<Button className="self-start" isPending={isPending} type="submit">
+						{isPending ? (
+							<Fragment>
+								<ProgressCircle aria-label={t("Saving...")} isIndeterminate={true} />
+								<span aria-hidden={true}>{t("Saving...")}</span>
+							</Fragment>
+						) : (
+							t("Save")
+						)}
+					</Button>
+				)}
 
 				<FormStatus className="self-start" state={state} />
 			</Form>

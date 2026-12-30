@@ -4,6 +4,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { createActionStateError } from "@dariah-eric/next-lib/actions";
 import { getExtracted } from "next-intl/server";
 
+import { checkCampaignYearEditable } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness";
 import { UpdateReportingCampaignActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/update-reporting-campaign.schema";
 import { db } from "@/lib/db";
 import { eq } from "@/lib/db/sql";
@@ -17,6 +18,11 @@ export const updateReportingCampaignAction = createMutationAction({
 	redirect: "/dashboard/administrator/reporting-campaigns",
 
 	async preCheck({ input }) {
+		const notEditable = await checkCampaignYearEditable(input.id);
+		if (notEditable != null) {
+			return notEditable;
+		}
+
 		const t = await getExtracted();
 		const existing = await db.query.reportingCampaigns.findFirst({
 			where: { year: input.year },
