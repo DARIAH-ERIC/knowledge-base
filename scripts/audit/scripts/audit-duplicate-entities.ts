@@ -36,7 +36,11 @@ const reportFilePath = path.join(cacheFolderPath, "duplicate-entities-findings.t
 
 /** The score a pair must reach to be reported; `--min-score` trades recall against noise. */
 function getMinimumScore(): number {
-	const { values } = parseArgs({ options: { "min-score": { type: "string" } } });
+	const { values } = parseArgs({
+		/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+		args: process.argv.slice(2).filter((arg) => arg !== "--"),
+		options: { "min-score": { type: "string" } },
+	});
 	const value = values["min-score"];
 
 	if (value == null) {

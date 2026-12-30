@@ -57,7 +57,8 @@ const searchService = createSearchService({
 const websiteSearchIndex = createWebsiteSearchIndexService({ db, search, searchService });
 
 const { values } = parseArgs({
-	args: process.argv.slice(2),
+	/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+	args: process.argv.slice(2).filter((arg) => arg !== "--"),
 	options: {
 		all: {
 			type: "boolean",

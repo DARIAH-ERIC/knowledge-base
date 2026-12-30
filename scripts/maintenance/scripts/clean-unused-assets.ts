@@ -2,6 +2,7 @@ import { createWriteStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { parseArgs } from "node:util";
 
 import { log } from "@acdh-oeaw/lib";
 import { createDatabaseService } from "@dariah-eric/database";
@@ -99,8 +100,17 @@ async function backupAsset(asset: UnusedAsset): Promise<void> {
 }
 
 async function main(): Promise<void> {
-	const apply = process.argv.includes("--apply");
-	const backup = process.argv.includes("--backup");
+	/** Fails for unknown options, because without `--backup` the assets cannot be restored. */
+	const {
+		values: { apply, backup },
+	} = parseArgs({
+		/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+		args: process.argv.slice(2).filter((arg) => arg !== "--"),
+		options: {
+			apply: { type: "boolean", default: false },
+			backup: { type: "boolean", default: false },
+		},
+	});
 
 	if (backup && !apply) {
 		throw new Error("`--backup` requires `--apply`.");
