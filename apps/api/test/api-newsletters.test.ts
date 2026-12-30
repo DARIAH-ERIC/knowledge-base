@@ -325,7 +325,7 @@ describe("newsletters", () => {
 			expect(mailchimp.subscribe).not.toHaveBeenCalled();
 		});
 
-		it("should return a specific message when the email is already subscribed", async () => {
+		it("should return a conflict when the email is already subscribed", async () => {
 			mailchimp.subscribe.mockResolvedValue(
 				Result.err(
 					new HttpError({
@@ -352,7 +352,7 @@ describe("newsletters", () => {
 				{ headers },
 			);
 
-			expect(response.status).toBe(400);
+			expect(response.status).toBe(409);
 			await expect(response.json()).resolves.toEqual({
 				message: "Already subscribed",
 			});
