@@ -117,7 +117,7 @@ describe("search index scripts", () => {
 			server.listen(0, "127.0.0.1", resolve);
 		});
 
-		/** Nothing listens there: the resources are read from the cache. */
+		/** Nothing listens there: the resources can only be read from the cache. */
 		const unavailable = "http://127.0.0.1:1";
 
 		env = {
@@ -216,12 +216,27 @@ describe("search index scripts", () => {
 		timeout,
 	);
 
+	/** The cache can be old, and documents which are not in it would be deleted. */
+	it.each(["ingest-search-index", "ingest-search-index-resources"])(
+		"%s only reads the cache when asked to",
+		async (name) => {
+			await writeCache();
+
+			const { exitCode, output } = await runIngest(name);
+
+			expect(output).not.toContain("Cache hit");
+			expect(output).not.toContain("failedCount");
+			expect(exitCode).toBe(1);
+		},
+		timeout,
+	);
+
 	it(
 		"fails when an outdated resource cannot be deleted",
 		async () => {
 			await writeCache();
 
-			const { exitCode, output } = await runIngest("ingest-search-index-resources");
+			const { exitCode, output } = await runIngest("ingest-search-index-resources", "--use-cache");
 
 			expect(output).toContain('"failedCount": 2');
 			expect(exitCode).toBe(1);
@@ -234,7 +249,7 @@ describe("search index scripts", () => {
 		async () => {
 			await writeCache();
 
-			const { exitCode, output } = await runIngest("ingest-search-index");
+			const { exitCode, output } = await runIngest("ingest-search-index", "--use-cache");
 
 			expect(output).toContain("Synced 1 external resources");
 			expect(output).not.toContain("Successfully ingested data.");
