@@ -1,3 +1,11 @@
+import type {
+	Condition,
+	Fields,
+	FilterBuilder,
+	QueryField,
+	SortField,
+} from "@acdh-oeaw/typesense-lib";
+
 export interface SearchSort<Field extends string> {
 	field: Field;
 	direction: "asc" | "desc";
@@ -19,13 +27,13 @@ export interface SearchResult<Document> {
 	pagination: SearchPagination;
 }
 
-export interface SearchCollectionParams<QueryField extends string, SortField extends string> {
+export interface SearchCollectionParams<TFields extends Fields> {
 	query: string;
 	page?: number;
 	perPage?: number;
 	/** All text fields by default. */
-	queryBy?: Array<QueryField>;
-	sortBy?: Array<SearchSort<SortField>>;
-	/** Sent as it is, so values must be escaped with backticks. */
-	filterBy?: string;
+	queryBy?: Array<QueryField<TFields>>;
+	sortBy?: Array<SearchSort<SortField<TFields>>>;
+	/** Values which cannot be escaped, because they contain a backtick, result in an error. */
+	filterBy?: (f: FilterBuilder<TFields>) => Condition;
 }

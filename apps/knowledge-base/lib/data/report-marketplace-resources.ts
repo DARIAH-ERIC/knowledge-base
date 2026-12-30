@@ -1,6 +1,12 @@
 import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
-import type { ResourceDocument, ResourceItem, SearchResourcesParams } from "@dariah-eric/search";
+import {
+	type ResourceDocument,
+	type ResourceItem,
+	type SearchResourcesParams,
+	createFilter,
+	resourcesCollection,
+} from "@dariah-eric/search";
 
 import { type Transaction, db } from "@/lib/db";
 import { and, eq, sql } from "@/lib/db/sql";
@@ -260,17 +266,22 @@ export async function searchAllResourcePagesStrict(
 	];
 }
 
-/** Builds the `national_consortia:=[...]` filter fragment from consortium slugs. */
-export function nationalConsortiaFilter(slugs: ReadonlyArray<string>): string {
-	return `national_consortia:=[${slugs.map((slug) => `\`${slug}\``).join(",")}]`;
+type ResourceFilterBuilder = Parameters<NonNullable<SearchResourcesParams["filterBy"]>>[0];
+
+/** Outside of the search, because the snapshots also store the filter. */
+function createResourcesFilter(filterBy: NonNullable<SearchResourcesParams["filterBy"]>) {
+	const filter = createFilter(resourcesCollection, filterBy);
+	assert(filter, "Missing search filter.");
+	return filter;
 }
 
-function quoteFilterValue(value: string): string {
-	return `\`${value.replaceAll("`", "\\`")}\``;
-}
-
-function listFilterValues(values: ReadonlyArray<string>): string {
-	return `[${values.map((value) => quoteFilterValue(value)).join(",")}]`;
+/** There is no search without slugs, but the stored filter shows that there were none. */
+function filterBySlugs(
+	f: ResourceFilterBuilder,
+	field: "national_consortia" | "working_groups",
+	slugs: ReadonlyArray<string>,
+) {
+	return slugs.length > 0 ? f.in(field, slugs) : f.raw(`${field}:=[]`);
 }
 
 function deriveSshocCategory(document: ResourceDocument): string | null {
@@ -314,25 +325,40 @@ async function getCountryExternalResourceSnapshotCapture(
 			 * Services are excluded: country reports record service KPIs on the services ingested from
 			 * SSHOC into the knowledge base, so they are not listed again in this snapshot.
 			 */
-			const filterBy = `source:=ssh-open-marketplace && type:=${listFilterValues([
-				"software",
-				"training-material",
-				"workflow",
-			])} && ${nationalConsortiaFilter(consortiumSlugs)}`;
+			const filterBy = createResourcesFilter((f) =>
+				f.and(
+					f.eq("source", "ssh-open-marketplace"),
+					f.in("type", ["software", "training-material", "workflow"]),
+					filterBySlugs(f, "national_consortia", consortiumSlugs),
+				),
+			);
 			const items =
 				consortiumSlugs.length === 0
 					? []
-					: await searchAllResourcePagesStrict({ ...getSearchBaseParams(), filterBy });
+					: await searchAllResourcePagesStrict({
+							...getSearchBaseParams(),
+							filterBy: () => filterBy,
+						});
 
 			return { actorSlugs: consortiumSlugs, filterBy, items };
 		}
 
 		case "country_zotero_publications": {
-			const filterBy = `type:=publication && source:=zotero && year:=${year} && ${nationalConsortiaFilter(consortiumSlugs)}`;
+			const filterBy = createResourcesFilter((f) =>
+				f.and(
+					f.eq("type", "publication"),
+					f.eq("source", "zotero"),
+					f.eq("year", year),
+					filterBySlugs(f, "national_consortia", consortiumSlugs),
+				),
+			);
 			const items =
 				consortiumSlugs.length === 0
 					? []
-					: await searchAllResourcePagesStrict({ ...getSearchBaseParams(), filterBy });
+					: await searchAllResourcePagesStrict({
+							...getSearchBaseParams(),
+							filterBy: () => filterBy,
+						});
 
 			return { actorSlugs: consortiumSlugs, filterBy, items };
 		}
@@ -346,7 +372,6 @@ async function getWorkingGroupExternalResourceSnapshotCapture(
 ): Promise<ResourceSnapshotCapture> {
 	const slug = await getWorkingGroupSlug(workingGroupDocumentId);
 	const workingGroupSlugs = slug == null ? [] : [slug];
-	const workingGroupFilter = listFilterValues(workingGroupSlugs);
 
 	switch (section) {
 		case "working_group_sshoc_resources": {
@@ -354,26 +379,40 @@ async function getWorkingGroupExternalResourceSnapshotCapture(
 			 * Unlike country reports, services are included: working groups record no service KPIs, so
 			 * their services come straight from the SSHOC snapshot.
 			 */
-			const filterBy = `source:=ssh-open-marketplace && type:=${listFilterValues([
-				"software",
-				"service",
-				"training-material",
-				"workflow",
-			])} && working_groups:=${workingGroupFilter}`;
+			const filterBy = createResourcesFilter((f) =>
+				f.and(
+					f.eq("source", "ssh-open-marketplace"),
+					f.in("type", ["software", "service", "training-material", "workflow"]),
+					filterBySlugs(f, "working_groups", workingGroupSlugs),
+				),
+			);
 			const items =
 				slug == null
 					? []
-					: await searchAllResourcePagesStrict({ ...getSearchBaseParams(), filterBy });
+					: await searchAllResourcePagesStrict({
+							...getSearchBaseParams(),
+							filterBy: () => filterBy,
+						});
 
 			return { actorSlugs: workingGroupSlugs, filterBy, items };
 		}
 
 		case "working_group_zotero_publications": {
-			const filterBy = `type:=publication && source:=zotero && year:=${year} && working_groups:=${workingGroupFilter}`;
+			const filterBy = createResourcesFilter((f) =>
+				f.and(
+					f.eq("type", "publication"),
+					f.eq("source", "zotero"),
+					f.eq("year", year),
+					filterBySlugs(f, "working_groups", workingGroupSlugs),
+				),
+			);
 			const items =
 				slug == null
 					? []
-					: await searchAllResourcePagesStrict({ ...getSearchBaseParams(), filterBy });
+					: await searchAllResourcePagesStrict({
+							...getSearchBaseParams(),
+							filterBy: () => filterBy,
+						});
 
 			return { actorSlugs: workingGroupSlugs, filterBy, items };
 		}

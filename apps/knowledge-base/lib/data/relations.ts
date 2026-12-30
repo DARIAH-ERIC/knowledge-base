@@ -245,7 +245,7 @@ export async function getResourceRelationOptionsByIds(ids: ReadonlyArray<string>
 
 	try {
 		const result = await search.collections.resources.search({
-			filterBy: `id:[${ids.join(",")}]`,
+			filterBy: (f) => f.in("id", ids),
 			perPage: ids.length,
 			query: "*",
 			queryBy: ["label"],

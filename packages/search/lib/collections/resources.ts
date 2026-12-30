@@ -1,9 +1,4 @@
-import {
-	type DocumentOf,
-	type QueryField,
-	type SortField,
-	defineCollection,
-} from "@acdh-oeaw/typesense-lib";
+import { type DocumentOf, defineCollection } from "@acdh-oeaw/typesense-lib";
 import * as v from "valibot";
 
 import type { SearchCollectionParams, SearchItem, SearchResult } from "../search";
@@ -132,11 +127,6 @@ export const resourcesCollection = defineCollection({
 
 export type ResourceDocument = DocumentOf<typeof resourcesCollection>;
 
-type ResourceFields = (typeof resourcesCollection)["fields"];
-
-export type SearchResourcesParams = SearchCollectionParams<
-	QueryField<ResourceFields>,
-	SortField<ResourceFields>
->;
+export type SearchResourcesParams = SearchCollectionParams<(typeof resourcesCollection)["fields"]>;
 export type ResourceItem = SearchItem<ResourceDocument>;
 export type ResourceSearchResult = SearchResult<ResourceDocument>;
