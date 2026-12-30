@@ -13,6 +13,7 @@ import { redirect } from "@/lib/navigation/navigation";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const acceptInvitationAction = createServerAction(
+	{ access: "public" },
 	async function acceptInvitationAction(state, formData) {
 		const locale = await getLocale();
 		const t = await getExtracted();

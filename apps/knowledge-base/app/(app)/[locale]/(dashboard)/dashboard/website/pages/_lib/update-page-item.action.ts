@@ -7,7 +7,7 @@ import { UpdatePageItemActionInputSchema } from "@/app/(app)/[locale]/(dashboard
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -27,12 +27,12 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updatePageItemAction = createMutationAction({
 	schema: UpdatePageItemActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "pages" },
 	revalidate: "/[locale]/dashboard/website/pages",
 	redirect: ({ result }) => `/dashboard/website/pages/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(tx, input.documentId, pagesLifecycleAdapter);
 
 		// The form only offers the slug while the document is draft-only; `updateDraftDocumentSlug`
@@ -79,7 +79,7 @@ export const updatePageItemAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, pagesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, pagesLifecycleAdapter);
 		}
 
 		return {

@@ -47,7 +47,48 @@ for (const load of Object.values(modules)) {
 	}
 }
 
+/** Read or write data for admins only, so they have to be gated, and named accordingly. */
+const adminOnly = [
+	"cleanRichTextForAdmin",
+	"deleteEmptyContentBlocksForAdmin",
+	"deleteUnusedAssetsForAdmin",
+	"deleteUnusedSocialMediaForAdmin",
+	"discardDraftVersionForAdmin",
+	"duplicateEntityForAdmin",
+	"getAssetDownloadForAdmin",
+	"getCountryMembershipFindingsForAdmin",
+	"getCountryRolePreflightForAdmin",
+	"getDataIntegrityFindingsForAdmin",
+	"getDuplicateAssetGroupsForAdmin",
+	"getEmptyContentBlocksForAdmin",
+	"getEndCountryRolePreflightForAdmin",
+	"getHeadingHierarchyFindingsForAdmin",
+	"getInactiveUnitRelationFindingsForAdmin",
+	"getMaintenanceEntityOptionsForAdmin",
+	"getMutuallyExclusiveUnitRelationFindingsForAdmin",
+	"getOpenCountryRoleAppointmentsForAdmin",
+	"getPartnerInstitutionPreflightForAdmin",
+	"getRetireUnitPreflightForAdmin",
+	"getRichTextNeedingCleanupForAdmin",
+	"getServiceOptionsForAdmin",
+	"getUnitRelationRequirementFindingsForAdmin",
+	"getUnusedAssetsForAdmin",
+	"getUnusedSocialMediaForAdmin",
+	"getTextLinkFindingsForAdmin",
+	"getWebAddressFindingsForAdmin",
+	"mergeDuplicateAssetsForAdmin",
+	"mergeEntitiesForAdmin",
+	"mergeServicesForAdmin",
+	"mergeSocialMediaForAdmin",
+	"publishVersionForAdmin",
+	"updateEntitySlugForAdmin",
+];
+
 describe("admin data loaders", () => {
+	it.each(adminOnly)("include %s", (name) => {
+		expect(loaders.map(([loader]) => loader)).toContain(name);
+	});
+
 	it("are found by this test", () => {
 		const names = loaders.map(([name]) => name);
 

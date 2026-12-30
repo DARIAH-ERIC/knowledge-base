@@ -32,6 +32,7 @@ import {
 	type ReactNode,
 	useEffect,
 	useEffectEvent,
+	useRef,
 	useState,
 	useTransition,
 } from "react";
@@ -93,6 +94,12 @@ function EditMetadataTrigger(props: Readonly<{ open: () => void }>): ReactNode {
 	);
 }
 
+interface AssetsRequest<T extends AssetPrefix> {
+	offset: number;
+	prefix: T;
+	q: string;
+}
+
 interface LicenseOption {
 	id: string;
 	code: string;
@@ -139,6 +146,9 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 	const [appliedQ, setAppliedQ] = useState("");
 	const [layout, setLayout] = useState<AssetsLayout>("grid");
 	const [isFetching, startFetching] = useTransition();
+	/** The request which failed, so it can be repeated. */
+	const [failedRequest, setFailedRequest] = useState<AssetsRequest<T> | null>(null);
+	const assetsRequestRef = useRef<AbortController | null>(null);
 
 	// Upload tab state
 	const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -147,34 +157,69 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 	const [uploadState, setUploadState] = useState<Awaited<ReturnType<typeof uploadImageAction>>>(
 		createActionStateInitial(),
 	);
-	const [licenseOptions, setLicenseOptions] = useState<Array<LicenseOption>>([]);
+	/** `null` until loaded. */
+	const [licenseOptions, setLicenseOptions] = useState<Array<LicenseOption> | null>(null);
+	const [hasLicensesError, setHasLicensesError] = useState(false);
 	const [isUploading, startUploading] = useTransition();
 
 	const hasPrev = offset > 0;
 	const hasNext = displayedAssets.length === mediaLibraryPageSize;
 
-	async function fetchPage(
-		newOffset: number,
-		q: string,
-		fetchPrefix: T,
-	): Promise<Array<MediaLibraryAsset>> {
-		const params = new URLSearchParams({ prefix: fetchPrefix });
-		if (q) {
-			params.set("q", q);
-		}
-		if (newOffset > 0) {
-			params.set("offset", String(newOffset));
-		}
-		const response = await fetch(`/api/assets?${params.toString()}`);
-		const data = (await response.json()) as { items: Array<MediaLibraryAsset> };
-		return data.items;
+	/**
+	 * Loads and shows a page of assets. Errors are shown in the dialog: thrown in a transition, they
+	 * would replace the whole page, including the unsaved form below the dialog.
+	 */
+	function loadAssets(
+		request: AssetsRequest<T>,
+		onLoaded?: (items: Array<MediaLibraryAsset>) => void,
+	) {
+		assetsRequestRef.current?.abort();
+		const controller = new AbortController();
+		assetsRequestRef.current = controller;
+
+		startFetching(async () => {
+			try {
+				const params = new URLSearchParams({ prefix: request.prefix });
+				if (request.q) {
+					params.set("q", request.q);
+				}
+				if (request.offset > 0) {
+					params.set("offset", String(request.offset));
+				}
+				const response = await fetch(`/api/assets?${params.toString()}`, {
+					signal: controller.signal,
+				});
+				if (!response.ok) {
+					throw new Error("Failed to load assets.");
+				}
+				const { items } = (await response.json()) as { items: Array<MediaLibraryAsset> };
+				if (controller.signal.aborted) {
+					return;
+				}
+				setFailedRequest(null);
+				setDisplayedAssets(items);
+				setOffset(request.offset);
+				onLoaded?.(items);
+			} catch {
+				if (!controller.signal.aborted) {
+					setFailedRequest(request);
+				}
+			}
+		});
 	}
 
-	async function fetchLicenseOptions(): Promise<Array<LicenseOption>> {
-		const response = await fetch("/api/licenses");
-		const data = (await response.json()) as { items: Array<LicenseOption> };
-
-		return data.items;
+	async function loadLicenseOptions(): Promise<void> {
+		try {
+			const response = await fetch("/api/licenses");
+			if (!response.ok) {
+				throw new Error("Failed to load licenses.");
+			}
+			const data = (await response.json()) as { items: Array<LicenseOption> };
+			setLicenseOptions(data.items);
+			setHasLicensesError(false);
+		} catch {
+			setHasLicensesError(true);
+		}
 	}
 
 	function resetUploadTab() {
@@ -213,18 +258,14 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 			setAppliedQ("");
 			setSelectedKeys(new Set());
 			setSelectedAsset(null);
+			setFailedRequest(null);
+			setHasLicensesError(false);
 		}
 	}
 
 	const onOpen = useEffectEvent(() => {
-		startFetching(async () => {
-			const [items, licenses] = await Promise.all([
-				fetchPage(0, "", defaultPrefix),
-				fetchLicenseOptions(),
-			]);
-			setDisplayedAssets(items);
-			setLicenseOptions(licenses);
-
+		startFetching(loadLicenseOptions);
+		loadAssets({ offset: 0, prefix: defaultPrefix, q: "" }, (items) => {
 			const preselected =
 				selectedKey != null ? items.find((item) => item.key === selectedKey) : undefined;
 			if (preselected != null) {
@@ -258,10 +299,7 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 		setAppliedQ("");
 		setSelectedKeys(new Set());
 		setSelectedAsset(null);
-		startFetching(async () => {
-			const items = await fetchPage(0, "", newPrefix);
-			setDisplayedAssets(items);
-		});
+		loadAssets({ offset: 0, prefix: newPrefix, q: "" });
 	}
 
 	function handleSelectionChange(keys: Selection) {
@@ -283,11 +321,7 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 		setAppliedQ(q);
 		setSelectedKeys(new Set());
 		setSelectedAsset(null);
-		startFetching(async () => {
-			const items = await fetchPage(0, q, selectedPrefix);
-			setDisplayedAssets(items);
-			setOffset(0);
-		});
+		loadAssets({ offset: 0, prefix: selectedPrefix, q });
 	});
 
 	useEffect(() => {
@@ -312,22 +346,14 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 		const newOffset: number = offset - mediaLibraryPageSize;
 		setSelectedKeys(new Set());
 		setSelectedAsset(null);
-		startFetching(async () => {
-			const items = await fetchPage(newOffset, appliedQ, selectedPrefix);
-			setDisplayedAssets(items);
-			setOffset(newOffset);
-		});
+		loadAssets({ offset: newOffset, prefix: selectedPrefix, q: appliedQ });
 	}
 
 	function handleNext() {
 		const newOffset: number = offset + mediaLibraryPageSize;
 		setSelectedKeys(new Set());
 		setSelectedAsset(null);
-		startFetching(async () => {
-			const items = await fetchPage(newOffset, appliedQ, selectedPrefix);
-			setDisplayedAssets(items);
-			setOffset(newOffset);
-		});
+		loadAssets({ offset: newOffset, prefix: selectedPrefix, q: appliedQ });
 	}
 
 	function handleFileChoose(files: FileList | null) {
@@ -378,7 +404,7 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 			return null;
 		}
 
-		const license = licenseOptions.find((option) => option.id === licenseId);
+		const license = licenseOptions?.find((option) => option.id === licenseId);
 
 		return license != null ? { code: license.code, name: license.name } : null;
 	}
@@ -436,7 +462,7 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 
 	const isPending = isUploading || isFetching;
 	const Trigger = trigger;
-	const licensesById = new Map(licenseOptions.map((license) => [license.id, license]));
+	const licensesById = new Map(licenseOptions?.map((license) => [license.id, license]));
 
 	return (
 		<Fragment>
@@ -520,7 +546,23 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 								<SearchInput placeholder={t("Search...")} />
 							</SearchField>
 
-							{displayedAssets.length === 0 && !isPending ? (
+							{failedRequest != null ? (
+								<div
+									className="flex flex-1 flex-col items-center justify-center gap-y-3"
+									role="alert"
+								>
+									<p className="text-center text-sm text-danger">{t("Could not load assets.")}</p>
+									<Button
+										intent="outline"
+										isPending={isFetching}
+										onPress={() => {
+											loadAssets(failedRequest);
+										}}
+									>
+										{t("Try again")}
+									</Button>
+								</div>
+							) : displayedAssets.length === 0 && !isPending ? (
 								<div className="flex flex-1 items-center justify-center">
 									<p className="text-center text-sm text-muted-fg">
 										{appliedQ
@@ -671,10 +713,18 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 							)}
 
 							<div className="flex items-center justify-between">
-								<Button intent="outline" isDisabled={!hasPrev || isPending} onPress={handlePrev}>
+								<Button
+									intent="outline"
+									isDisabled={!hasPrev || isPending || failedRequest != null}
+									onPress={handlePrev}
+								>
 									{t("Previous")}
 								</Button>
-								<Button intent="outline" isDisabled={!hasNext || isPending} onPress={handleNext}>
+								<Button
+									intent="outline"
+									isDisabled={!hasNext || isPending || failedRequest != null}
+									onPress={handleNext}
+								>
 									{t("Next")}
 								</Button>
 							</div>
@@ -760,12 +810,17 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 											<SelectTrigger />
 											<SelectContent>
 												<SelectItem id="none">{t("No license")}</SelectItem>
-												{licenseOptions.map((license) => (
+												{licenseOptions?.map((license) => (
 													<SelectItem key={license.id} id={license.id}>
 														{license.code} - {license.name}
 													</SelectItem>
 												))}
 											</SelectContent>
+											{hasLicensesError ? (
+												<p className="text-sm text-danger" role="alert">
+													{t("Could not load licenses.")}
+												</p>
+											) : null}
 										</Select>
 									</div>
 								</Form>
@@ -805,7 +860,7 @@ export function MediaLibraryDialog<T extends AssetPrefix>(
 										focalPoint: selectedAsset.focalPoint,
 										url: selectedAsset.url,
 									}}
-									licenses={licenseOptions}
+									licenses={licenseOptions ?? undefined}
 									onSuccess={handleMetadataSaved}
 									trigger={EditMetadataTrigger}
 								/>

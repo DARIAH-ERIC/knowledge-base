@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeLinkHref } from "@dariah-eric/database/link-href";
 import { Extension, type Extensions, type JSONContent } from "@tiptap/core";
 import { Fragment, type Node as ProseMirrorNode, type Schema, Slice } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -295,7 +296,7 @@ export function InlineRichTextEditor(props: Readonly<InlineRichTextEditorProps>)
 		if (!editor) {
 			return;
 		}
-		const href = linkHrefInput.trim();
+		const href = normalizeLinkHref(linkHrefInput);
 		if (!href) {
 			return;
 		}

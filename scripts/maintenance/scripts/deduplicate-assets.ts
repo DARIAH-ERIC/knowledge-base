@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import { parseArgs } from "node:util";
 
 import { log } from "@acdh-oeaw/lib";
 import { createDatabaseService } from "@dariah-eric/database";
@@ -14,9 +15,8 @@ import { writeTsvReport } from "../lib/tsv-report";
  * duplicates.
  *
  * Duplicates are matched by the SHA-256 digest recorded in `assets.content_hash`, so no stored
- * object is downloaded; images without a recorded hash are skipped until
- * `data:backfill:asset-content-hashes` has hashed them. References are rewritten both by id
- * (foreign keys to `assets.id`) and by key (exact string values embedded in JSON/rich-text
+ * object is downloaded; images without a recorded hash are skipped. References are rewritten both
+ * by id (foreign keys to `assets.id`) and by key (exact string values embedded in JSON/rich-text
  * columns).
  *
  * @example
@@ -70,15 +70,34 @@ interface DuplicatePlan {
 	jsonReferences: number;
 }
 
-function readFlagValue(name: string): string | undefined {
-	const index = process.argv.indexOf(name);
-	const value = process.argv[index + 1];
+/**
+ * Fails for unknown options and missing values, because without a filter all duplicates are
+ * included.
+ */
+function getOptions() {
+	const { values } = parseArgs({
+		/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+		args: process.argv.slice(2).filter((arg) => arg !== "--"),
+		options: {
+			apply: { type: "boolean", default: false },
+			"canonical-key": { type: "string" },
+			key: { type: "string" },
+			label: { type: "string" },
+		},
+	});
 
-	if (index === -1 || value == null || value.startsWith("--")) {
-		return undefined;
+	for (const name of ["canonical-key", "key", "label"] as const) {
+		if (values[name] === "") {
+			throw new Error(`Missing value for --${name}.`);
+		}
 	}
 
-	return value;
+	return {
+		apply: values.apply,
+		canonicalKey: values["canonical-key"],
+		key: values.key,
+		label: values.label,
+	};
 }
 
 function groupBy<T>(items: Array<T>, getKey: (item: T) => string): Map<string, Array<T>> {
@@ -413,9 +432,7 @@ async function createDuplicatePlans(options: {
 	const { assets, unhashed } = await findDuplicateCandidates({ label: options.label });
 
 	if (unhashed > 0) {
-		log.warn(
-			`Skipping ${String(unhashed)} image(s) without a content hash. Run \`data:backfill:asset-content-hashes\` to include them.`,
-		);
+		log.warn(`Skipping ${String(unhashed)} image(s) without a content hash.`);
 	}
 
 	const duplicateGroups = Array.from(groupBy(assets, (asset) => asset.sha256).values());
@@ -492,16 +509,19 @@ async function writeReport(plans: Array<DuplicatePlan>): Promise<void> {
 }
 
 async function main(): Promise<void> {
-	const apply = process.argv.includes("--apply");
-	const label = readFlagValue("--label");
-	const key = readFlagValue("--key");
-	const canonicalKey = readFlagValue("--canonical-key");
+	const { apply, canonicalKey, key, label } = getOptions();
 
 	log.info(
 		apply
 			? "Finding duplicate assets and rewriting references..."
 			: "Finding duplicate assets (dry run; pass `--apply` to rewrite references)...",
 	);
+
+	for (const [name, value] of Object.entries({ label, key, "canonical key": canonicalKey })) {
+		if (value != null) {
+			log.info(`Only includes duplicates with ${name} "${value}".`);
+		}
+	}
 
 	const plans = await createDuplicatePlans({ canonicalKey, key, label });
 	await writeReport(plans);

@@ -27,9 +27,7 @@ export const assets = p.snakeCase.table(
 		 * advertises candidates the source cannot deliver makes the browser pick the largest one, get
 		 * fewer pixels than promised, and render it soft.
 		 *
-		 * Null for vector images, which have no raster resolution and no useful upper bound, and for
-		 * assets uploaded before dimensions were tracked until `data:backfill:image-dimensions` has
-		 * measured them.
+		 * Null for vector images, which have no raster resolution and no useful upper bound.
 		 */
 		width: p.integer("width"),
 		height: p.integer("height"),
@@ -37,8 +35,7 @@ export const assets = p.snakeCase.table(
 		aspectRatio: p.doublePrecision("aspect_ratio"),
 		/**
 		 * Hex-encoded SHA-256 digest of the stored object's bytes, so binary-identical uploads can be
-		 * found with a grouped query instead of downloading every object. Null for assets uploaded
-		 * before hashes were tracked until `data:backfill:asset-content-hashes` has hashed them.
+		 * found with a grouped query instead of downloading every object.
 		 */
 		contentHash: p.text("content_hash"),
 		/**

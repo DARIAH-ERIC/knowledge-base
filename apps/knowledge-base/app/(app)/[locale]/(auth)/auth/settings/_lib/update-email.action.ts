@@ -14,6 +14,7 @@ import { redirect } from "@/lib/navigation/navigation";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const updateEmailAction = createServerAction(
+	{ access: "public" },
 	async function updateEmailAction(state, formData) {
 		const locale = await getLocale();
 		const t = await getExtracted();

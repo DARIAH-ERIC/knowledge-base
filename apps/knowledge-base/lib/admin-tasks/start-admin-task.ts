@@ -30,6 +30,7 @@ export async function startAdminTask(
 
 					await recordAuditEvent(db, {
 						actorUserId: triggeredByUserId,
+						impersonatedByUserId: null,
 						action: "ingest",
 						subjectType: "sshoc_services",
 						subjectId: "all",
@@ -58,6 +59,7 @@ export async function startAdminTask(
 
 					await recordAuditEvent(db, {
 						actorUserId: triggeredByUserId,
+						impersonatedByUserId: null,
 						action: "sync",
 						subjectType: "resources_search_index",
 						subjectId: "all",
@@ -84,6 +86,7 @@ export async function startAdminTask(
 
 					await recordAuditEvent(db, {
 						actorUserId: triggeredByUserId,
+						impersonatedByUserId: null,
 						action: "sync",
 						subjectType: "website_search_index",
 						subjectId: "all",

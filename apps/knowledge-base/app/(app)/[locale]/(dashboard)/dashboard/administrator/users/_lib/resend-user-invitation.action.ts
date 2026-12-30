@@ -12,7 +12,7 @@ import { UserFacingError } from "@/lib/user-facing-error";
  * working.
  */
 export const resendUserInvitationAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "users" },
 	revalidate: "/[locale]/dashboard/administrator/users",
 

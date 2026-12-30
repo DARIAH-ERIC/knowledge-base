@@ -127,8 +127,6 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 		orgUnits,
 	} = params;
 
-	const externalSourcesFilter = `source:[${resourceSources.join(",")}]`;
-
 	async function fetchSearchIndexResourceSourceData(
 		options?: FetchSearchResourcesParams,
 	): Promise<SearchIndexResourceSourceData> {
@@ -206,62 +204,6 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 		});
 	}
 
-	async function getExistingResourceDocumentIds(): Promise<Set<string>> {
-		const documentIds = new Set<string>();
-		let page = 1;
-		let totalPages;
-
-		do {
-			const result = await searchService.collections.resources.search({
-				filterBy: externalSourcesFilter,
-				page,
-				perPage: 250,
-				query: "*",
-			});
-
-			if (result.isErr()) {
-				throw result.error;
-			}
-
-			for (const item of result.value.items) {
-				documentIds.add(item.document.id);
-			}
-
-			totalPages = result.value.pagination.totalPages;
-			page += 1;
-		} while (page <= totalPages);
-
-		return documentIds;
-	}
-
-	async function getExistingWebsiteResourceDocumentIds(): Promise<Set<string>> {
-		const documentIds = new Set<string>();
-		let page = 1;
-		let totalPages;
-
-		do {
-			const result = await searchService.collections.website.search({
-				filterBy: externalSourcesFilter,
-				page,
-				perPage: 250,
-				query: "*",
-			});
-
-			if (result.isErr()) {
-				throw result.error;
-			}
-
-			for (const item of result.value.items) {
-				documentIds.add(item.document.id);
-			}
-
-			totalPages = result.value.pagination.totalPages;
-			page += 1;
-		} while (page <= totalPages);
-
-		return documentIds;
-	}
-
 	async function deleteStaleDocuments(params: {
 		currentDocuments: Array<ResourceDocument | WebsiteDocument>;
 		deleteDocument: (documentId: string) => Promise<Result<void, unknown>>;
@@ -301,10 +243,17 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 		const sourceData = await fetchSearchIndexResourceSourceData(options);
 		const resources = createResourceDocuments(sourceData);
 		const websiteDocuments = createWebsiteResourceDocuments(resources);
-		const [existingResourceDocumentIds, existingWebsiteResourceDocumentIds] = await Promise.all([
-			getExistingResourceDocumentIds(),
-			getExistingWebsiteResourceDocumentIds(),
+		const [existingResourceIdsResult, existingWebsiteIdsResult] = await Promise.all([
+			searchService.collections.resources.getIds((f) => f.in("source", resourceSources)),
+			searchService.collections.website.getIds((f) => f.in("source", resourceSources)),
 		]);
+
+		if (existingResourceIdsResult.isErr()) {
+			throw existingResourceIdsResult.error;
+		}
+		if (existingWebsiteIdsResult.isErr()) {
+			throw existingWebsiteIdsResult.error;
+		}
 
 		const resourcesIngestResult = await search.collections.resources.ingest(resources);
 		if (resourcesIngestResult.isErr()) {
@@ -322,7 +271,7 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 			deleteDocument(documentId) {
 				return search.collections.resources.delete(documentId);
 			},
-			existingDocumentIds: existingResourceDocumentIds,
+			existingDocumentIds: existingResourceIdsResult.value,
 			logContext: "resource",
 		});
 		const websiteFailedDeletions = await deleteStaleDocuments({
@@ -331,7 +280,7 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 			deleteDocument(documentId) {
 				return search.collections.website.delete(documentId);
 			},
-			existingDocumentIds: existingWebsiteResourceDocumentIds,
+			existingDocumentIds: existingWebsiteIdsResult.value,
 			logContext: "website resource",
 		});
 

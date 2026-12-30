@@ -12,11 +12,16 @@ export class CacheFileError extends TaggedError("CacheFileError")<{
 
 export interface CreateCacheServiceParams {
 	cacheDir: string;
+	/**
+	 * Whether to use responses of earlier runs. They can be old, and a sync deletes the documents
+	 * which are not in them. New responses are always saved.
+	 */
+	shouldRead: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export function createCacheService(params: CreateCacheServiceParams) {
-	const { cacheDir } = params;
+	const { cacheDir, shouldRead } = params;
 
 	return {
 		async getOrFetch<T, E>(
@@ -25,7 +30,7 @@ export function createCacheService(params: CreateCacheServiceParams) {
 		): Promise<Result<T, CacheFileError | E>> {
 			const file = path.join(cacheDir, `${key}.json`);
 
-			if (existsSync(file)) {
+			if (shouldRead && existsSync(file)) {
 				log.info(`Cache hit for "${key}".`);
 
 				return Result.tryPromise({
@@ -40,7 +45,7 @@ export function createCacheService(params: CreateCacheServiceParams) {
 				});
 			}
 
-			log.info(`Cache miss for "${key}", fetching from API...`);
+			log.info(`Fetching "${key}" from API...`);
 
 			const result = await fetcher();
 

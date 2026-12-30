@@ -140,9 +140,7 @@ async function fetchProjectOptionsPage(
 		throw new Error("Failed to load projects.");
 	}
 
-	return toOrganisationalUnitDocumentOptionsPage(
-		(await response.json()) as { items: Array<OrganisationalUnitOption>; total: number },
-	);
+	return (await response.json()) as { items: Array<AsyncOption>; total: number };
 }
 
 async function fetchOrganisationalUnitOptionsPage(
@@ -165,7 +163,9 @@ async function fetchOrganisationalUnitOptionsPage(
 		throw new Error("Failed to load organisations.");
 	}
 
-	return (await response.json()) as { items: Array<AsyncOption>; total: number };
+	return toOrganisationalUnitDocumentOptionsPage(
+		(await response.json()) as { items: Array<OrganisationalUnitOption>; total: number },
+	);
 }
 
 export function ProjectPartnersPage(props: Readonly<ProjectPartnersPageProps>): ReactNode {

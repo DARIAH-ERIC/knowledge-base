@@ -13,7 +13,7 @@ import { getContributionPersonOptions } from "@/lib/data/contributions";
 import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getPersonRelationRoleOptions, getPersonRelations } from "@/lib/data/person-relations";
-import { getSocialMediaOptions } from "@/lib/data/social-media";
+import { addEditableSocialMediaRecords, getSocialMediaOptions } from "@/lib/data/social-media";
 import {
 	getDariahEricDocumentId,
 	getEricInstitutionsForCountry,
@@ -81,7 +81,7 @@ export default async function CountryEditPage(
 		}),
 		getPersonRelations(country.documentId),
 		getPersonRelationRoleOptions("country"),
-		getContributionPersonOptions({ includeDrafts: true }),
+		getContributionPersonOptions({ includeDraftsFor: user }),
 		getDariahEricDocumentId(),
 		getEricInstitutionsForCountry(country.documentId),
 		getReverseUnitRelationStatusOptions("eric", "institution"),
@@ -106,6 +106,11 @@ export default async function CountryEditPage(
 			description: institution.description,
 		};
 	});
+
+	const selectedSocialMediaItems = await addEditableSocialMediaRecords(
+		user,
+		data.selectedSocialMediaItems,
+	);
 
 	const image =
 		data.unit.image == null
@@ -134,7 +139,7 @@ export default async function CountryEditPage(
 			nationalConsortium={{ ...data.unit, image }}
 			personRelationRoleOptions={personRelationRoleOptions}
 			personRelations={personRelations}
-			selectedSocialMediaItems={data.selectedSocialMediaItems}
+			selectedSocialMediaItems={selectedSocialMediaItems}
 		/>
 	);
 }

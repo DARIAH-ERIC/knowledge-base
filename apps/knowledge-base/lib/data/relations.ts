@@ -109,7 +109,7 @@ export async function getEntityRelationOptions(
 				eq(schema.organisationalUnitTypes.id, schema.organisationalUnits.typeId),
 			)
 			.where(where)
-			.orderBy(schema.entities.slug)
+			.orderBy(schema.entities.slug, schema.entities.id)
 			.limit(limit)
 			.offset(offset),
 		executor
@@ -245,7 +245,7 @@ export async function getResourceRelationOptionsByIds(ids: ReadonlyArray<string>
 
 	try {
 		const result = await search.collections.resources.search({
-			filterBy: `id:[${ids.join(",")}]`,
+			filterBy: (f) => f.in("id", ids),
 			perPage: ids.length,
 			query: "*",
 			queryBy: ["label"],

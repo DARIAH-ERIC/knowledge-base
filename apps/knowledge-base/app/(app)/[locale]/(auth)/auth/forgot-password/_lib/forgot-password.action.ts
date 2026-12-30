@@ -3,6 +3,7 @@
 import { getFormDataValues } from "@acdh-oeaw/lib";
 import { createActionStateError } from "@dariah-eric/next-lib/actions";
 import { globalPostRequestRateLimit } from "@dariah-eric/next-lib/rate-limiter";
+import { getClientAddress } from "@dariah-eric/rate-limiter";
 import { getExtracted, getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import * as v from "valibot";
@@ -14,6 +15,7 @@ import { redirect } from "@/lib/navigation/navigation";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const forgotPasswordAction = createServerAction(
+	{ access: "public" },
 	async function forgotPasswordAction(state, formData) {
 		const locale = await getLocale();
 		const t = await getExtracted();
@@ -22,7 +24,7 @@ export const forgotPasswordAction = createServerAction(
 			return createActionStateError({ message: t("Too many requests.") });
 		}
 
-		const ip = (await headers()).get("x-forwarded-for");
+		const ip = getClientAddress((await headers()).get("x-forwarded-for"));
 		if (ip != null && !auth.passwordResetEmailIpBucket.check(ip, 1)) {
 			return createActionStateError({ message: t("Too many requests.") });
 		}

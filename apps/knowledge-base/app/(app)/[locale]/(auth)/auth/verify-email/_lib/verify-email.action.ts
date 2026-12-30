@@ -14,6 +14,7 @@ import { redirect } from "@/lib/navigation/navigation";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const verifyEmailAction = createServerAction(
+	{ access: "public" },
 	async function verifyEmailAction(state, formData) {
 		const locale = await getLocale();
 		const t = await getExtracted();
@@ -80,6 +81,10 @@ export const verifyEmailAction = createServerAction(
 			);
 
 			await auth.sendVerificationEmail(verificationRequest.email, verificationRequest.code);
+			await auth.setEmailVerificationRequestCookie(
+				verificationRequest.token,
+				verificationRequest.expiresAt,
+			);
 
 			return createActionStateError({
 				message: t("The verification code was expired. We sent another code to your inbox."),

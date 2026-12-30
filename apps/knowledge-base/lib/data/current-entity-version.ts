@@ -40,7 +40,7 @@ export function latestEditableEntityVersionWhere(): SQL | undefined {
  *
  * Differs from `latestEditableEntityVersionWhere()` for entities with a synced draft clone (a draft
  * whose `updated_at` equals the published one, left behind by `ensureDraftVersion` and
- * `publishVersion`): this one picks the published row for them.
+ * `publishVersionForAdmin`): this one picks the published row for them.
  */
 export function latestChangedEntityVersionWhere(): SQL | undefined {
 	const hasDraftChanges = sql`

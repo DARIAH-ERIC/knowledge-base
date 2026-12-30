@@ -1,3 +1,4 @@
+import type { User } from "@dariah-eric/auth";
 import {
 	type Interval,
 	countryMembershipRules,
@@ -21,6 +22,7 @@ import {
 	countryRoleDefaultCounterpartRoles,
 	countryRoleRuleByRoleType,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/wizard-registry";
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { and, eq, inArray, sql } from "@/lib/db/sql";
 
@@ -208,9 +210,12 @@ function coversPeriod(existing: Array<ExistingUnitRelation>, requested: Interval
 	return covered.length === 0;
 }
 
-export async function getPartnerInstitutionPreflight(
+export async function getPartnerInstitutionPreflightForAdmin(
+	currentUser: Pick<User, "role">,
 	input: PartnerInstitutionPreflightInput,
 ): Promise<WizardPreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 
@@ -527,7 +532,7 @@ export interface CountryRoleCounterpart {
 	/** The role a missing counterpart is created as — the caller's choice, or the default. */
 	createAsRoleType: PersonRoleType;
 	/** The existing row to widen, when one overlaps but does not cover the requested period. */
-	rowToWiden: { id: string; start: Date; end?: Date } | null;
+	rowToWiden: { id: string; roleType: PersonRoleType; start: Date; end?: Date } | null;
 	/** Whether an existing counterpart already covers the requested period. */
 	isCovered: boolean;
 	/**
@@ -639,6 +644,7 @@ export async function resolveCountryRoleCounterpart(
 			!isCovered && overlapping != null
 				? {
 						id: overlapping.id,
+						roleType: overlapping.roleType,
 						start: overlapping.start,
 						...(overlapping.end != null ? { end: overlapping.end } : {}),
 					}
@@ -662,9 +668,12 @@ export interface CountryRoleAppointment {
 	start: string;
 }
 
-export async function getOpenCountryRoleAppointments(
+export async function getOpenCountryRoleAppointmentsForAdmin(
+	currentUser: Pick<User, "role">,
 	personDocumentId: string,
 ): Promise<Array<CountryRoleAppointment>> {
+	assertAdminUser(currentUser);
+
 	const countryRoles = Object.keys(countryRoleRuleByRoleType) as Array<CountryRoleType>;
 
 	const rows = await db
@@ -764,6 +773,33 @@ export async function resolveOpenCounterpartToEnd(
 	};
 }
 
+/**
+ * Another country role of the person which still needs the governance-body seat after `end`, if
+ * there is one: a deputy who became coordinator holds both roles, but only one seat on the
+ * committee. The rule compares the seat with all roles of the pair taken together, so the seat may
+ * only end with the last of them.
+ */
+export function findRoleNeedingCounterpart(
+	roleType: CountryRoleType,
+	existing: Array<ExistingPersonRelation>,
+	params: Readonly<{ appointmentId: string; end: Date }>,
+): ExistingPersonRelation | null {
+	const { appointmentId, end } = params;
+
+	const ruleName = countryRoleRuleByRoleType[roleType];
+	const rule = pairedRelationRules.find((entry) => entry.name === ruleName);
+
+	return (
+		existing.find(
+			(relation) =>
+				relation.id !== appointmentId &&
+				(rule?.a.roleTypes as ReadonlyArray<string> | undefined)?.includes(relation.roleType) ===
+					true &&
+				(relation.end == null || relation.end > end),
+		) ?? null
+	);
+}
+
 export interface EndCountryRolePreflightInput {
 	/** `personsToOrganisationalUnits.id` of the country role being ended. */
 	appointmentId: string;
@@ -781,9 +817,12 @@ export interface EndCountryRolePreflight extends WizardPreflight {
  * reports as a duration mismatch, and it is the easier half to forget — the appointment is the one
  * people remember to end.
  */
-export async function getEndCountryRolePreflight(
+export async function getEndCountryRolePreflightForAdmin(
+	currentUser: Pick<User, "role">,
 	input: EndCountryRolePreflightInput,
 ): Promise<EndCountryRolePreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 
@@ -845,6 +884,28 @@ export async function getEndCountryRolePreflight(
 			code: "counterpart_absent",
 			rule: countryRoleRuleByRoleType[roleType],
 			values: { person: personName, relation: roleType.replaceAll("_", " ") },
+		});
+
+		return { items, warnings, counterpartRelationId: null };
+	}
+
+	const otherRole = findRoleNeedingCounterpart(roleType, existing, {
+		appointmentId: appointment.id,
+		end,
+	});
+
+	if (otherRole != null) {
+		warnings.push({
+			id: "counterpart-still-needed",
+			severity: "info",
+			code: "counterpart_still_needed",
+			rule: counterpart.rule,
+			values: {
+				person: personName,
+				other: otherRole.roleType.replaceAll("_", " "),
+				relation: counterpart.roleType.replaceAll("_", " "),
+				unit: counterpart.unitName,
+			},
 		});
 
 		return { items, warnings, counterpartRelationId: null };
@@ -917,9 +978,12 @@ export function widenDuration(
 	return { start, end: existing.end > requested.end ? existing.end : requested.end };
 }
 
-export async function getCountryRolePreflight(
+export async function getCountryRolePreflightForAdmin(
+	currentUser: Pick<User, "role">,
 	input: CountryRolePreflightInput,
 ): Promise<WizardPreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 
@@ -989,20 +1053,29 @@ export async function getCountryRolePreflight(
 				? "update"
 				: "create";
 
+		// When the person already holds an accepted role, show the one actually on record rather than
+		// the one that was asked for: it is left as it is, or extended, and no other is written.
+		const roleType =
+			counterpart.coveringRoleType ??
+			counterpart.rowToWiden?.roleType ??
+			counterpart.createAsRoleType;
+		const widened =
+			counterpart.rowToWiden != null
+				? widenDuration(counterpart.rowToWiden, {
+						start: new Date(input.start),
+						end: input.end != null ? new Date(input.end) : null,
+					})
+				: null;
+
 		items.push({
 			id: "counterpart",
 			status,
 			kind: "person_relation",
 			personName: input.personName,
-			// When the rule is already satisfied by another role, show the role actually on record
-			// rather than the one that was asked for — nothing will be written for it.
-			roleType:
-				status === "skip"
-					? (counterpart.coveringRoleType ?? counterpart.createAsRoleType)
-					: counterpart.createAsRoleType,
+			roleType,
 			unitName: counterpart.unit.name,
-			start: input.start,
-			end: input.end,
+			start: widened != null ? widened.start.toISOString() : input.start,
+			end: widened != null ? (widened.end?.toISOString() ?? null) : input.end,
 		});
 
 		if (status !== "create") {
@@ -1013,10 +1086,7 @@ export async function getCountryRolePreflight(
 				rule: counterpart.rule,
 				values: {
 					person: input.personName,
-					relation: (status === "skip"
-						? (counterpart.coveringRoleType ?? counterpart.createAsRoleType)
-						: counterpart.createAsRoleType
-					).replaceAll("_", " "),
+					relation: roleType.replaceAll("_", " "),
 					unit: counterpart.unit.name,
 				},
 			});
@@ -1057,10 +1127,15 @@ export interface RetireUnitPreflight extends WizardPreflight {
  * Everything still open on a unit that `inactiveUnitRelationRules` says must be closed once it is
  * retired. Only rows without an end date are offered: an already-ended relation is not a finding.
  */
-export async function getRetireUnitPreflight(input: {
-	unitDocumentId: string;
-	end: string;
-}): Promise<RetireUnitPreflight> {
+export async function getRetireUnitPreflightForAdmin(
+	currentUser: Pick<User, "role">,
+	input: {
+		unitDocumentId: string;
+		end: string;
+	},
+): Promise<RetireUnitPreflight> {
+	assertAdminUser(currentUser);
+
 	const items: Array<WizardPlanItem> = [];
 	const warnings: Array<WizardWarning> = [];
 	const relations: Array<RetirableRelation> = [];

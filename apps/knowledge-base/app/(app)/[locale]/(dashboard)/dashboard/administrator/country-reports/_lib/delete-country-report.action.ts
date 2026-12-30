@@ -7,7 +7,7 @@ import { and, eq } from "@/lib/db/sql";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 export const deleteCountryReportAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "country_reports" },
 	revalidate: "/[locale]/dashboard/administrator/country-reports",
 
@@ -44,6 +44,9 @@ export const deleteCountryReportAction = createCommandAction({
 		await tx
 			.delete(schema.countryReportInstitutions)
 			.where(eq(schema.countryReportInstitutions.countryReportId, id));
+		await tx
+			.delete(schema.reportExternalResourceSnapshots)
+			.where(eq(schema.reportExternalResourceSnapshots.countryReportId, id));
 		await tx.delete(schema.countryReports).where(eq(schema.countryReports.id, id));
 
 		return { subjectId: id, subjectLabel };

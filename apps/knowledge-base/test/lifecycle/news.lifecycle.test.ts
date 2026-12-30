@@ -6,11 +6,11 @@ import { describe, expect, it } from "vitest";
 
 import {
 	createDraftDocument,
-	discardDraftVersion,
+	discardDraftVersionForAdmin,
 	ensureDraftVersion,
 	getDocumentLifecycleState,
 	getDocumentVersions,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 } from "@/lib/data/entity-lifecycle";
 import { newsLifecycleAdapter } from "@/lib/data/news.lifecycle-adapter";
@@ -75,11 +75,16 @@ describe("news lifecycle", () => {
 		});
 	});
 
-	it("publishVersion creates a published row and draft still exists", async () => {
+	it("publishVersionForAdmin creates a published row and draft still exists", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedDraftNews(tx);
 
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 
 			const versions = await getDocumentVersions(tx, documentId);
 			expect(versions.publishedId).toBe(publishedId);
@@ -92,19 +97,34 @@ describe("news lifecycle", () => {
 			const title = f.lorem.sentence();
 			const { documentId } = await seedDraftNews(tx, title);
 
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 
 			const published = await tx.query.news.findFirst({ where: { id: publishedId } });
 			expect(published?.title).toBe(title);
 		});
 	});
 
-	it("publishVersion is stable: republish reuses the same published version ID", async () => {
+	it("publishVersionForAdmin is stable: republish reuses the same published version ID", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedDraftNews(tx);
 
-			const firstPublishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
-			const secondPublishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const firstPublishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
+			const secondPublishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 
 			expect(secondPublishedId).toBe(firstPublishedId);
 		});
@@ -113,7 +133,7 @@ describe("news lifecycle", () => {
 	it("republish updates published content from the current draft", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId, versionId: draftVersionId } = await seedDraftNews(tx);
-			await publishVersion(tx, documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 
 			const newTitle = f.lorem.sentence();
 			await tx
@@ -121,7 +141,12 @@ describe("news lifecycle", () => {
 				.set({ title: newTitle })
 				.where(eq(schema.news.id, draftVersionId));
 
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 			const published = await tx.query.news.findFirst({ where: { id: publishedId } });
 
 			expect(published?.title).toBe(newTitle);
@@ -146,10 +171,15 @@ describe("news lifecycle", () => {
 		await withTransaction(async (tx) => {
 			const title = f.lorem.sentence();
 			const { documentId, versionId: draftVersionId } = await seedDraftNews(tx, title);
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 
 			// Discard the draft so only published remains.
-			await discardDraftVersion(tx, documentId, newsLifecycleAdapter);
+			await discardDraftVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 			const afterDiscard = await getDocumentVersions(tx, documentId);
 			expect(afterDiscard.draftId).toBeNull();
 
@@ -171,13 +201,18 @@ describe("news lifecycle", () => {
 		});
 	});
 
-	it("publishVersion syncs published updatedAt with the draft timestamp", async () => {
+	it("publishVersionForAdmin syncs published updatedAt with the draft timestamp", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId, versionId: draftVersionId } = await seedDraftNews(tx);
 			const updatedAt = new Date("2026-02-01T00:00:00.000Z");
 
 			await touchVersion(tx, draftVersionId, updatedAt);
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 
 			const publishedVersion = await tx.query.entityVersions.findFirst({
 				where: { id: publishedId },
@@ -188,12 +223,17 @@ describe("news lifecycle", () => {
 		});
 	});
 
-	it("discardDraftVersion removes the draft but leaves published intact", async () => {
+	it("discardDraftVersionForAdmin removes the draft but leaves published intact", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedDraftNews(tx);
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 
-			await discardDraftVersion(tx, documentId, newsLifecycleAdapter);
+			await discardDraftVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 
 			const versions = await getDocumentVersions(tx, documentId);
 			expect(versions.draftId).toBeNull();
@@ -204,7 +244,7 @@ describe("news lifecycle", () => {
 	it("getDocumentLifecycleState treats a synced draft clone as no draft changes", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedDraftNews(tx);
-			await publishVersion(tx, documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 
 			const state = await getDocumentLifecycleState(tx, documentId);
 
@@ -217,7 +257,12 @@ describe("news lifecycle", () => {
 	it("getDocumentLifecycleState detects newer unpublished draft changes", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId, versionId: draftVersionId } = await seedDraftNews(tx);
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 			const publishedVersion = await tx.query.entityVersions.findFirst({
 				where: { id: publishedId },
 				columns: { updatedAt: true },
@@ -232,7 +277,7 @@ describe("news lifecycle", () => {
 		});
 	});
 
-	it("publishVersion copies content blocks from draft to published", async () => {
+	it("publishVersionForAdmin copies content blocks from draft to published", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId, versionId: draftId } = await seedDraftNews(tx);
 
@@ -269,7 +314,12 @@ describe("news lifecycle", () => {
 			await tx.insert(schema.richTextContentBlocks).values({ id: block.id, content: richContent });
 
 			// Publish.
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 
 			// Published version should have a cloned field + content block.
 			const publishedFields = await tx

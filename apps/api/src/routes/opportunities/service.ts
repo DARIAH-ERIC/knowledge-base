@@ -4,23 +4,13 @@ import * as schema from "@dariah-eric/database/schema";
 
 import { getContentBlocks } from "@/lib/content-blocks";
 import { serializeDateRange } from "@/lib/date-range";
+import { buildDurationStatusFilter } from "@/lib/duration-status";
 import { flattenEntityVersion } from "@/lib/entity-version";
 import { generateImageUrl, imageAssetColumns, withResolvedCaption } from "@/lib/images";
 import { getRelatedEntities, getRelatedResources } from "@/lib/relations";
 import type { Database, Transaction } from "@/middlewares/db";
 import type { OpportunitySource, OpportunityStatus } from "@/routes/opportunities/schemas";
-import {
-	EmptyFilter,
-	type SQL,
-	type SQLWrapper,
-	and,
-	count,
-	desc,
-	eq,
-	inArray,
-	or,
-	sql,
-} from "@/services/db/sql";
+import { EmptyFilter, and, count, desc, eq, inArray, sql } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
 
 interface GetOpportunitiesParams {
@@ -32,33 +22,14 @@ interface GetOpportunitiesParams {
 	source?: OpportunitySource | Array<OpportunitySource>;
 }
 
-function buildStatusFilter(duration: SQLWrapper, statuses: Array<OpportunityStatus>): SQL {
-	const lower = sql`LOWER(${duration})`;
-	const upper = sql`UPPER(${duration})`;
-
-	return or(
-		...statuses.map((status) => {
-			switch (status) {
-				case "upcoming": {
-					return sql`${lower} > NOW()::TIMESTAMPTZ`;
-				}
-				case "open": {
-					return sql`${duration} @> NOW()::TIMESTAMPTZ`;
-				}
-				case "closed": {
-					return sql`${upper} <= NOW()::TIMESTAMPTZ`;
-				}
-			}
-		}),
-	)!;
-}
-
 export async function getOpportunities(db: Database | Transaction, params: GetOpportunitiesParams) {
 	const { limit = 10, offset = 0, source, status } = params;
 	const statuses = status == null ? [] : Array.isArray(status) ? status : [status];
 	const sources = source == null ? [] : Array.isArray(source) ? source : [source];
 	const aggregateStatusFilter =
-		statuses.length > 0 ? buildStatusFilter(schema.opportunities.duration, statuses) : undefined;
+		statuses.length > 0
+			? buildDurationStatusFilter(schema.opportunities.duration, statuses)
+			: undefined;
 	const aggregateSourceFilter =
 		sources.length > 0 ? inArray(schema.opportunitySources.source, sources) : undefined;
 
@@ -70,7 +41,10 @@ export async function getOpportunities(db: Database | Transaction, params: GetOp
 						type: "published",
 					},
 				},
-				RAW: statuses.length > 0 ? (t) => buildStatusFilter(t.duration, statuses) : EmptyFilter,
+				RAW:
+					statuses.length > 0
+						? (t) => buildDurationStatusFilter(t.duration, statuses)
+						: EmptyFilter,
 				source:
 					sources.length > 0
 						? {
@@ -252,7 +226,7 @@ export async function getOpportunitySlugs(
 					},
 				},
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

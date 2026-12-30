@@ -58,8 +58,13 @@ export async function getWorkingGroups(
 					"working_group" as typeof schema.organisationalUnitTypes.$inferSelect.type,
 				);
 
-	const orderBy =
-		dir === "desc" ? desc(schema.organisationalUnits.name) : schema.organisationalUnits.name;
+	// Ties on the sorted column are broken by id: without a total order postgres is
+	// free to return tied rows differently per query, so a row can appear on two paginated pages
+	// -- or on none.
+	const orderBy = [
+		dir === "desc" ? desc(schema.organisationalUnits.name) : schema.organisationalUnits.name,
+		schema.organisationalUnits.id,
+	];
 
 	const pickedVersion = sql`COALESCE(${schema.documentLifecycle.draftId}, ${schema.documentLifecycle.publishedId})`;
 	const versionPick = sql`${schema.entityVersions.id} = ${pickedVersion}`;
@@ -91,7 +96,7 @@ export async function getWorkingGroups(
 				eq(schema.documentLifecycle.documentId, schema.entities.id),
 			)
 			.where(and(versionPick, where))
-			.orderBy(orderBy)
+			.orderBy(...orderBy)
 			.limit(limit)
 			.offset(offset),
 		db

@@ -11,10 +11,12 @@ interface ErrorMessages {
 	adminAccountDeletionNotAllowed: string;
 	referencedByReport: string;
 	documentLinkedToUser: string;
+	embedBlockIncomplete: string;
 	entityLinkedFromNavigation: string;
 	entitySlugConflict: string;
 	frozenReportRoleConflict: string;
 	imageBlockWithoutAsset: string;
+	campaignAmountRequired: string;
 	invitationEmailNotSent: string;
 	invitationNotPending: string;
 	invalidData: string;
@@ -82,11 +84,17 @@ export async function getUserFacingErrorMessage(
 			case "document-linked-to-user": {
 				return messages.documentLinkedToUser;
 			}
+			case "embed-block-incomplete": {
+				return messages.embedBlockIncomplete;
+			}
 			case "frozen-report-role-conflict": {
 				return messages.frozenReportRoleConflict;
 			}
 			case "image-block-without-asset": {
 				return messages.imageBlockWithoutAsset;
+			}
+			case "campaign-amount-required": {
+				return messages.campaignAmountRequired;
 			}
 			case "invitation-email-not-sent": {
 				return messages.invitationEmailNotSent;
@@ -194,8 +202,14 @@ async function getErrorMessages(options: GetUserFacingErrorMessageOptions): Prom
 			"Both records are listed in the same report with different roles. Make the roles in that report match, then merge.",
 		),
 		uniqueConflict: t("A record with these values already exists."),
+		embedBlockIncomplete: t(
+			"An embed block has no URL or title. Fill in both, or remove the block.",
+		),
 		imageBlockWithoutAsset: t(
 			"An image block has no image from the media library. Pick an image for it, or remove the block.",
+		),
+		campaignAmountRequired: t(
+			"This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted.",
 		),
 		invitationEmailNotSent: t("The invitation email could not be sent. Please try again."),
 		invitationNotPending: t("This user has already accepted their invitation."),

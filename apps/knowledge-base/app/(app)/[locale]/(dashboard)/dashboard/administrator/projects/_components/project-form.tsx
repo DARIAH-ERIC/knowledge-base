@@ -49,8 +49,13 @@ interface ProjectFormFieldsProps {
 	project?: ProjectFormValues;
 	/** Whether the edited entity is published, which freezes its slug. Unused when creating. */
 	isPublished?: boolean;
-	/** `false` on delegated (non-admin) forms: choosing the public URL is an administrator task. */
+	/**
+	 * `false` on delegated (non-admin) forms: choosing the public URL is an administrator task, and
+	 * so is opening the pages of social media records.
+	 */
 	showSlug?: boolean;
+	/** Whether the user may create social media records. */
+	canCreateSocialMedia?: boolean;
 	scopes: Array<Pick<schema.ProjectScope, "id" | "scope">>;
 	initialSocialMediaItems: Array<AsyncOption>;
 	initialSocialMediaTotal: number;
@@ -73,6 +78,7 @@ export function ProjectFormFields(props: Readonly<ProjectFormFieldsProps>): Reac
 		initialSocialMediaIds,
 		isPublished,
 		showSlug = true,
+		canCreateSocialMedia = true,
 	} = props;
 
 	const t = useExtracted();
@@ -213,6 +219,8 @@ export function ProjectFormFields(props: Readonly<ProjectFormFieldsProps>): Reac
 			<Separator className="my-6" />
 
 			<SocialMediaRelationsFields
+				canCreateRecords={canCreateSocialMedia}
+				canManageRecords={showSlug}
 				description={t("Link social media accounts to this project.")}
 				initialSocialMediaIds={initialSocialMediaIds}
 				initialSocialMediaItems={initialSocialMediaItems}

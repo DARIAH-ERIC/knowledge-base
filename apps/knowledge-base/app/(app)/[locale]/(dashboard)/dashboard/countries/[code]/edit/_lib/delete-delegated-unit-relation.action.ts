@@ -17,7 +17,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 /** Delegated counterpart of `deleteUnitRelationAction` for country partner-institution relations. */
 export const deleteDelegatedUnitRelationAction = createCommandAction({
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "delete", subjectType: "unit_relations" },
 	revalidate: "/[locale]/dashboard/countries",
 
@@ -54,7 +54,7 @@ export const deleteDelegatedUnitRelationAction = createCommandAction({
 
 	async postCommit({ result, ctx }) {
 		await dispatchWebhook({ tags: ["members-partners", "working-groups"] });
-		if (result.deletedRelation != null && ctx.user != null) {
+		if (result.deletedRelation != null) {
 			await sendRelationChangeNotification({
 				change: "deleted",
 				relation: result.deletedRelation,

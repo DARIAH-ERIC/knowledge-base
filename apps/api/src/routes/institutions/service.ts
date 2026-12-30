@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 import type { JSONContent } from "@tiptap/core";
 
@@ -16,7 +17,6 @@ import {
 	inArray,
 	isNull,
 	or,
-	sql,
 } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
 
@@ -78,7 +78,7 @@ function ericRelationSubquery(db: Database | Transaction) {
 		)
 		.innerJoin(eric, eq(eric.id, lifecycle.publishedId))
 		.innerJoin(ericTypes, and(eq(eric.typeId, ericTypes.id), eq(ericTypes.type, "eric")))
-		.where(sql`${relations.duration} @> NOW()::TIMESTAMPTZ`)
+		.where(isCurrentDuration(relations.duration))
 		.as("eric_relation");
 }
 
@@ -110,7 +110,7 @@ function countryRelationSubquery(db: Database | Transaction) {
 			and(eq(countries.typeId, countryTypes.id), eq(countryTypes.type, "country")),
 		)
 		.innerJoin(countryEntities, eq(countryEntities.id, lifecycle.documentId))
-		.where(sql`${relations.duration} @> NOW()::TIMESTAMPTZ`)
+		.where(isCurrentDuration(relations.duration))
 		.as("country_relation");
 }
 
@@ -296,7 +296,7 @@ export async function getInstitutions(db: Database | Transaction, params: GetIns
 	const [items, totals] = await Promise.all([
 		list.query
 			.where(and(baseInstitutionFilter(), statusFilter(list.ericRelation, status)))
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		aggregate.query.where(
@@ -365,7 +365,7 @@ export async function getInstitutionSlugs(
 			)
 			.innerJoin(institutionEntities, eq(schema.entityVersions.entityId, institutionEntities.id))
 			.where(baseInstitutionFilter())
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		db

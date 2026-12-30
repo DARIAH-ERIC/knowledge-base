@@ -8,6 +8,7 @@ export type MergeSummaryTable =
 	| "country_report_social_media"
 	| "country_report_social_media_kpis"
 	| "country_reports"
+	| "document_policy_aliases"
 	| "entities_to_entities"
 	| "entities_to_resources"
 	| "impact_case_studies_to_persons"

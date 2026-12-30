@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration, isPastDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import { getContentBlocks } from "@/lib/content-blocks";
@@ -16,6 +17,7 @@ import { mapSocialMedia, socialMediaByPosition } from "@/lib/social-media";
 import type { Database, Transaction } from "@/middlewares/db";
 import {
 	EmptyFilter,
+	type SQL,
 	type SQLWrapper,
 	alias,
 	and,
@@ -23,6 +25,7 @@ import {
 	eq,
 	exists,
 	not,
+	notExists,
 	sql,
 } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
@@ -35,16 +38,28 @@ interface GetWorkingGroupsParams {
 	status?: "active" | "inactive";
 }
 
+/**
+ * A group can end and be renewed later, which is recorded as another relation. It is inactive when
+ * it has ended and is not active again.
+ */
 function buildStatusFilter(
 	db: Database | Transaction,
 	idRef: SQLWrapper,
 	status: "active" | "inactive",
-) {
-	const durationContainsNow = sql`
-		${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ
-	`;
-	const durationCondition = status === "active" ? durationContainsNow : not(durationContainsNow);
+): SQL {
+	const isActive = existsMembership(db, idRef, isCurrentDuration);
 
+	return status === "active"
+		? isActive
+		: and(existsMembership(db, idRef, isPastDuration), not(isActive))!;
+}
+
+/** Whether the working group has a membership in DARIAH-EU whose duration matches. */
+function existsMembership(
+	db: Database | Transaction,
+	idRef: SQLWrapper,
+	matchesDuration: (duration: SQLWrapper) => SQL,
+): SQL {
 	// Unit↔unit relations are document-level; idRef is the working group's version id, resolved to
 	// its document id, and the related eric is reached through any of its versions.
 	const relatedUnitVersion = alias(schema.entityVersions, "wg_status_related_version");
@@ -77,7 +92,7 @@ function buildStatusFilter(
 					eq(schema.organisationalUnitStatus.status, "is_part_of"),
 					eq(schema.organisationalUnitTypes.type, "eric"),
 					eq(relatedEntity.slug, "dariah-eu"),
-					durationCondition,
+					matchesDuration(schema.organisationalUnitsRelations.duration),
 				),
 			),
 	);
@@ -177,6 +192,23 @@ async function getChairs(db: Database | Transaction, workingGroupId: string) {
 		schema.organisationalUnitStatus,
 		"chair_working_group_relation_status",
 	);
+	const laterRelation = alias(schema.organisationalUnitsRelations, "chair_later_relation");
+	const laterRelationStatus = alias(schema.organisationalUnitStatus, "chair_later_relation_status");
+	// A group can end and be renewed later: an ended period only counts while no later one has begun.
+	const hasNoLaterPeriod = notExists(
+		db
+			.select({ one: sql<number>`1` })
+			.from(laterRelation)
+			.innerJoin(laterRelationStatus, eq(laterRelation.status, laterRelationStatus.id))
+			.where(
+				and(
+					eq(laterRelation.unitDocumentId, workingGroupRelation.unitDocumentId),
+					eq(laterRelationStatus.status, "is_part_of"),
+					sql`LOWER(${laterRelation.duration}) <= NOW()`,
+					sql`LOWER(${laterRelation.duration}) > LOWER(${workingGroupRelation.duration})`,
+				),
+			),
+	);
 	const chairMatchesWorkingGroupLifecycle = exists(
 		db
 			.select({ one: sql<number>`1` })
@@ -197,11 +229,12 @@ async function getChairs(db: Database | Transaction, workingGroupId: string) {
 					sql`
 						(
 							(
-								${workingGroupRelation.duration} @> NOW()::TIMESTAMPTZ
-								AND ${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ
+								${isCurrentDuration(workingGroupRelation.duration)}
+								AND ${isCurrentDuration(schema.personsToOrganisationalUnits.duration)}
 							)
 							OR (
-								UPPER(${workingGroupRelation.duration}) <= NOW()::TIMESTAMPTZ
+								${isPastDuration(workingGroupRelation.duration)}
+								AND ${hasNoLaterPeriod}
 								AND LOWER(${schema.personsToOrganisationalUnits.duration}) < UPPER(${workingGroupRelation.duration})
 								AND (
 									UPPER(${schema.personsToOrganisationalUnits.duration}) IS NULL
@@ -433,7 +466,7 @@ export async function getWorkingGroupSlugs(
 				},
 				image: imageAssetColumns,
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

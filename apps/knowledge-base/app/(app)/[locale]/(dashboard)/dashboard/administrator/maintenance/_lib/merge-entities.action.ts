@@ -1,7 +1,7 @@
 "use server";
 
 import { resolveEntityDocumentLabel } from "@/lib/data/audit-log";
-import { mergeEntities } from "@/lib/data/entity-merge";
+import { mergeEntitiesForAdmin } from "@/lib/data/entity-merge";
 import type { MergeSummary } from "@/lib/data/merge-summary";
 import {
 	type WebsiteDocumentDescriptor,
@@ -25,11 +25,15 @@ interface MergeEntitiesActionResult {
 }
 
 export const mergeEntitiesAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "entities" },
 	revalidate: "/[locale]/dashboard/administrator/maintenance",
 
-	async mutate(tx, [sourceId, targetId]: [string, string]): Promise<MergeEntitiesActionResult> {
+	async mutate(
+		tx,
+		[sourceId, targetId]: [string, string],
+		{ user },
+	): Promise<MergeEntitiesActionResult> {
 		// Capture the source's website document before it is deleted (read outside the tx).
 		const sourceDescriptor = await getWebsiteDocumentDescriptorByEntityId(sourceId);
 
@@ -38,7 +42,7 @@ export const mergeEntitiesAction = createCommandAction({
 		// the row would render as "entities #<uuid>".
 		const subjectLabel = await resolveEntityDocumentLabel(tx, sourceId);
 
-		const result = await mergeEntities(tx, sourceId, targetId);
+		const result = await mergeEntitiesForAdmin(user, tx, sourceId, targetId);
 
 		return {
 			subjectId: sourceId,
@@ -61,8 +65,15 @@ export const mergeEntitiesAction = createCommandAction({
 			await deleteWebsiteDocument(result.sourceDescriptor);
 		}
 		await syncWebsiteDocumentForEntity(result.targetId);
+		const { summary } = result.successData;
 		await dispatchWebhookForEntityType(
 			result.entityType as Parameters<typeof dispatchWebhookForEntityType>[0],
+			// The navigation is part of every page, and there is one tag for all projects, so only refresh
+			// them when a navigation item, or a partner of a project, changed.
+			[
+				...(summary.navigation_items != null ? (["navigation"] as const) : []),
+				...(summary.projects_to_organisational_units != null ? (["projects"] as const) : []),
+			],
 		);
 	},
 });

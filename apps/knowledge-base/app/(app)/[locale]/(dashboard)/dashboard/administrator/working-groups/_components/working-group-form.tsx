@@ -24,6 +24,8 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/image-select-field";
 import { RichTextContentBlocksField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/rich-text-content-blocks-field";
 import { SocialMediaRelationsFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields";
+import { SshocActorIdField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field";
+import type { SelectedSocialMediaItem } from "@/lib/data/social-media";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
 interface WorkingGroupFormProps {
@@ -38,13 +40,16 @@ interface WorkingGroupFormProps {
 	formId?: string;
 	/** Whether the edited entity is published, which freezes its slug. Unused when creating. */
 	isPublished?: boolean;
-	/** `false` on delegated (non-admin) forms: choosing the public URL is an administrator task. */
+	/**
+	 * `false` on delegated (non-admin) forms: choosing the public URL is an administrator task, and
+	 * so is creating or opening social media records.
+	 */
 	showSlug?: boolean;
 	formAction: ServerAction;
 	initialSocialMediaIds?: Array<string>;
 	initialSocialMediaItems?: Array<{ id: string; name: string; description?: string }>;
 	initialSocialMediaTotal?: number;
-	selectedSocialMediaItems?: Array<{ id: string; name: string; description?: string }>;
+	selectedSocialMediaItems?: Array<SelectedSocialMediaItem>;
 	showSaveAndPublish?: boolean;
 	/** Optional composed sections (e.g. related entities/resources) rendered before the form actions. */
 	children?: ReactNode;
@@ -90,19 +95,7 @@ export function WorkingGroupForm(props: Readonly<WorkingGroupFormProps>): ReactN
 						<FieldError />
 					</TextField>
 
-					<TextField
-						defaultValue={
-							workingGroup?.sshocMarketplaceActorId != null
-								? String(workingGroup.sshocMarketplaceActorId)
-								: undefined
-						}
-						name="sshocMarketplaceActorId"
-						type="number"
-					>
-						<Label>{t("SSHOC actor ID")}</Label>
-						<Input />
-						<FieldError />
-					</TextField>
+					<SshocActorIdField defaultValue={workingGroup?.sshocMarketplaceActorId} />
 
 					<TextField defaultValue={workingGroup?.summary ?? undefined} name="summary">
 						<Label>{t("Summary")}</Label>
@@ -170,6 +163,7 @@ export function WorkingGroupForm(props: Readonly<WorkingGroupFormProps>): ReactN
 				{initialSocialMediaItems != null && initialSocialMediaTotal != null ? (
 					<Fragment>
 						<SocialMediaRelationsFields
+							canManageRecords={showSlug}
 							description={t("Link social media accounts to this working group.")}
 							initialSocialMediaIds={initialSocialMediaIds}
 							initialSocialMediaItems={initialSocialMediaItems}

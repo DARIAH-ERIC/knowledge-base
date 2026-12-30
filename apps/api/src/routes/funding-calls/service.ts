@@ -4,21 +4,13 @@ import * as schema from "@dariah-eric/database/schema";
 
 import { getContentBlocks } from "@/lib/content-blocks";
 import { serializeDateRange } from "@/lib/date-range";
+import { buildDurationStatusFilter } from "@/lib/duration-status";
 import { flattenEntityVersion } from "@/lib/entity-version";
 import { generateImageUrl, imageAssetColumns, withResolvedCaption } from "@/lib/images";
 import { getRelatedEntities, getRelatedResources } from "@/lib/relations";
 import type { Database, Transaction } from "@/middlewares/db";
 import type { FundingCallStatus } from "@/routes/funding-calls/schemas";
-import {
-	EmptyFilter,
-	type SQL,
-	type SQLWrapper,
-	count,
-	desc,
-	eq,
-	or,
-	sql,
-} from "@/services/db/sql";
+import { EmptyFilter, count, desc, eq, sql } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
 
 interface GetFundingCallsParams {
@@ -29,32 +21,13 @@ interface GetFundingCallsParams {
 	status?: FundingCallStatus | Array<FundingCallStatus>;
 }
 
-function buildStatusFilter(duration: SQLWrapper, statuses: Array<FundingCallStatus>): SQL {
-	const lower = sql`LOWER(${duration})`;
-	const upper = sql`UPPER(${duration})`;
-
-	return or(
-		...statuses.map((status) => {
-			switch (status) {
-				case "upcoming": {
-					return sql`${lower} > NOW()::TIMESTAMPTZ`;
-				}
-				case "open": {
-					return sql`${duration} @> NOW()::TIMESTAMPTZ`;
-				}
-				case "closed": {
-					return sql`${upper} <= NOW()::TIMESTAMPTZ`;
-				}
-			}
-		}),
-	)!;
-}
-
 export async function getFundingCalls(db: Database | Transaction, params: GetFundingCallsParams) {
 	const { limit = 10, offset = 0, status } = params;
 	const statuses = status == null ? [] : Array.isArray(status) ? status : [status];
 	const aggregateStatusFilter =
-		statuses.length > 0 ? buildStatusFilter(schema.fundingCalls.duration, statuses) : undefined;
+		statuses.length > 0
+			? buildDurationStatusFilter(schema.fundingCalls.duration, statuses)
+			: undefined;
 
 	const [items, aggregate] = await Promise.all([
 		db.query.fundingCalls.findMany({
@@ -64,7 +37,10 @@ export async function getFundingCalls(db: Database | Transaction, params: GetFun
 						type: "published",
 					},
 				},
-				RAW: statuses.length > 0 ? (t) => buildStatusFilter(t.duration, statuses) : EmptyFilter,
+				RAW:
+					statuses.length > 0
+						? (t) => buildDurationStatusFilter(t.duration, statuses)
+						: EmptyFilter,
 			},
 			columns: {
 				imageCaption: true,
@@ -220,7 +196,7 @@ export async function getFundingCallSlugs(
 					},
 				},
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

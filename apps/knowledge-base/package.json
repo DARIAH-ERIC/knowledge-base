@@ -109,6 +109,7 @@
 		"tsx": "catalog:",
 		"tw-animate-css": "catalog:",
 		"typescript": "catalog:",
+		"unpdf": "catalog:",
 		"vitest": "catalog:"
 	},
 	"stylelint": {

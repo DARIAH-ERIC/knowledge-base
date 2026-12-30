@@ -1,3 +1,4 @@
+import { normalizeLinkHref } from "@dariah-eric/database/link-href";
 import type { JSONContent } from "@tiptap/core";
 import * as v from "valibot";
 
@@ -171,7 +172,14 @@ export const ContentBlockInputSchema = v.union([
 				imageUrl: v.optional(v.string()),
 				caption: v.optional(v.nullable(v.custom<JSONContent>(() => true))),
 				captionMode: v.optional(ImageCaptionModeSchema),
-				ctas: v.optional(v.array(v.object({ label: v.string(), url: v.string() }))),
+				ctas: v.optional(
+					v.array(
+						v.object({
+							label: v.string(),
+							url: v.pipe(v.string(), v.transform(normalizeLinkHref)),
+						}),
+					),
+				),
 			}),
 		),
 	}),

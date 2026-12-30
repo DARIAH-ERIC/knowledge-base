@@ -1,4 +1,5 @@
 import type { User } from "@dariah-eric/auth";
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import { assertAdminUser } from "@/lib/data/assert-admin-user";
@@ -137,7 +138,7 @@ async function getInstitutionRelationData(ids: ReadonlyArray<string>) {
 							inArray(instVersions.id, [...ids]),
 							inArray(ericVersions.id, ericIds),
 							inArray(schema.organisationalUnitStatus.status, institutionStatuses),
-							sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+							isCurrentDuration(schema.organisationalUnitsRelations.duration),
 						),
 					)
 			: Promise.resolve([]),
@@ -178,7 +179,7 @@ async function getInstitutionRelationData(ids: ReadonlyArray<string>) {
 						schema.organisationalUnitTypes.type,
 						"country" as typeof schema.organisationalUnitTypes.$inferSelect.type,
 					),
-					sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+					isCurrentDuration(schema.organisationalUnitsRelations.duration),
 				),
 			),
 	]);
@@ -228,8 +229,10 @@ export async function getInstitutions(
 ): Promise<InstitutionsResult> {
 	const { limit, offset, q, sort = "name", dir = "asc" } = params;
 	const query = q?.trim();
-	const nameOrderBy =
-		dir === "desc" ? desc(schema.organisationalUnits.name) : schema.organisationalUnits.name;
+	const nameOrderBy = [
+		dir === "desc" ? desc(schema.organisationalUnits.name) : schema.organisationalUnits.name,
+		schema.organisationalUnits.id,
+	];
 	const needsDerivedSort = sort === "country" || sort === "status";
 
 	if ((query == null || query === "") && !needsDerivedSort) {
@@ -252,7 +255,7 @@ export async function getInstitutions(
 					eq(schema.documentLifecycle.documentId, schema.entities.id),
 				)
 				.where(and(versionPick, where))
-				.orderBy(nameOrderBy)
+				.orderBy(...nameOrderBy)
 				.limit(limit)
 				.offset(offset),
 			db
@@ -329,7 +332,7 @@ export async function getInstitutions(
 				eq(schema.documentLifecycle.documentId, schema.entities.id),
 			)
 			.where(and(versionPick, where))
-			.orderBy(nameOrderBy);
+			.orderBy(...nameOrderBy);
 	} else {
 		const matchingStatuses = institutionStatuses.filter((status) =>
 			institutionStatusLabels[status].toLowerCase().includes(query.toLowerCase()),
@@ -400,7 +403,7 @@ export async function getInstitutions(
 							schema.organisationalUnits.name,
 							schema.organisationalUnits.acronym,
 						),
-						sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+						isCurrentDuration(schema.organisationalUnitsRelations.duration),
 					),
 				),
 			matchingStatuses.length > 0
@@ -418,7 +421,7 @@ export async function getInstitutions(
 						.where(
 							and(
 								inArray(schema.organisationalUnitStatus.status, matchingStatuses),
-								sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+								isCurrentDuration(schema.organisationalUnitsRelations.duration),
 							),
 						)
 				: Promise.resolve([]),
@@ -456,7 +459,7 @@ export async function getInstitutions(
 					inArray(schema.organisationalUnits.id, matchedIds),
 				),
 			)
-			.orderBy(nameOrderBy);
+			.orderBy(...nameOrderBy);
 	}
 	total = items.length;
 

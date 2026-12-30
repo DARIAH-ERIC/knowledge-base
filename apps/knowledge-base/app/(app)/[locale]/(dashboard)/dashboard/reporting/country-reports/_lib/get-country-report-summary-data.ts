@@ -156,8 +156,7 @@ async function getCountryReportData(id: string): Promise<CountryReportData | nul
 				},
 			},
 			services: {
-				columns: { serviceId: true },
-				where: { isImportant: true },
+				columns: { serviceId: true, isImportant: true },
 				with: {
 					service: {
 						columns: { name: true },
@@ -295,12 +294,17 @@ async function getCountryReportData(id: string): Promise<CountryReportData | nul
 			kpis: Array<{ kpi: string; value: number }>;
 		}
 	>();
-	// Important services count even without any KPI, since they are not sized by visits.
+	// Important and core services count even without any KPI, since they are not sized by visits.
 	for (const row of report.services) {
+		const serviceType = row.service.type.type;
+		if (!row.isImportant && serviceType !== "core") {
+			continue;
+		}
+
 		serviceMap.set(row.serviceId, {
 			name: row.service.name,
-			serviceType: row.service.type.type,
-			isImportant: true,
+			serviceType,
+			isImportant: row.isImportant,
 			kpis: [],
 		});
 	}

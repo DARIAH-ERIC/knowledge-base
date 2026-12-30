@@ -23,6 +23,7 @@ import { updateDelegatedInstitutionAction } from "@/app/(app)/[locale]/(dashboar
 import { updateDelegatedNationalConsortiumAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_lib/update-national-consortium.action";
 import type { ContributionPersonOption } from "@/lib/data/contributions";
 import type { PersonRelation, PersonRelationRoleOption } from "@/lib/data/person-relations";
+import type { SelectedSocialMediaItem } from "@/lib/data/social-media";
 import type { ReverseUnitRelation, UnitRelationStatusOption } from "@/lib/data/unit-relations";
 
 interface DelegatedCountryEditFormProps {
@@ -33,7 +34,7 @@ interface DelegatedCountryEditFormProps {
 	initialSocialMediaIds: Array<string>;
 	initialSocialMediaItems: Array<{ id: string; name: string; description?: string }>;
 	initialSocialMediaTotal: number;
-	selectedSocialMediaItems: Array<{ id: string; name: string; description?: string }>;
+	selectedSocialMediaItems: Array<SelectedSocialMediaItem>;
 	/** Country document id — the target of the country people and the scope of the institution picker. */
 	countryDocumentId: string;
 	personRelations: Array<PersonRelation>;

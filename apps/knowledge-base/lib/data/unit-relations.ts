@@ -10,7 +10,7 @@ import { publishedEntityVersionWhere } from "@/lib/data/current-entity-version";
 import type { OrganisationalUnitType } from "@/lib/data/organisational-units";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
-import { alias, and, count, eq, inArray, sql } from "@/lib/db/sql";
+import { alias, and, count, eq, inArray, notExists, or, sql } from "@/lib/db/sql";
 
 /**
  * `unitDocumentId` is the owner unit's `entities.id`. Unit↔unit relations are document-level, so
@@ -173,7 +173,7 @@ export async function getUnitRelationRelatedUnitOptions(
 			.innerJoin(schema.entityVersions, eq(schema.organisationalUnits.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
 			.where(where)
-			.orderBy(schema.organisationalUnits.name)
+			.orderBy(schema.organisationalUnits.name, schema.organisationalUnits.id)
 			.limit(limit)
 			.offset(offset),
 		db
@@ -502,6 +502,11 @@ export async function getDariahEricDocumentId(
  * eric` representation relation whose duration overlaps the reporting calendar year. One row per
  * institution with all distinct representation relations that year. Used to capture the
  * country-report institutions snapshot.
+ *
+ * An institution which moved to another country counts where it was located during the year, so for
+ * the year of the move in both. A location which only starts after the year counts when there is
+ * none for the year: institutions are often only added while the report is written, with the
+ * current day as start date.
  */
 export interface CurrentPartnerInstitution {
 	institutionDocumentId: string;
@@ -528,6 +533,14 @@ export async function getCurrentPartnerInstitutions(
 	const ericStatus = alias(schema.organisationalUnitStatus, "capture_eric_status");
 	const locatedInStatus = alias(schema.organisationalUnitStatus, "capture_located_in_status");
 	const institutionLifecycle = alias(schema.documentLifecycle, "capture_institution_lifecycle");
+
+	const locationsInYear = alias(schema.organisationalUnitsRelations, "capture_locations_in_year");
+	const reportingYear = sql`
+		tstzrange (
+			MAKE_DATE(${year}, 1, 1)::TIMESTAMPTZ,
+			MAKE_DATE(${year + 1}, 1, 1)::TIMESTAMPTZ
+		)
+	`;
 
 	const representationPrecedence = sql`
 		CASE ${ericStatus.status}
@@ -569,12 +582,25 @@ export async function getCurrentPartnerInstitutions(
 				inArray(ericStatus.status, [...schema.countryReportInstitutionRepresentationEnum]),
 				eq(locatedInStatus.status, "is_located_in"),
 				eq(locatedInRelations.relatedUnitDocumentId, countryDocumentId),
-				sql`
-					${ericRelations.duration} && tstzrange (
-						MAKE_DATE(${year}, 1, 1)::TIMESTAMPTZ,
-						MAKE_DATE(${year + 1}, 1, 1)::TIMESTAMPTZ
-					)
-				`,
+				sql`${ericRelations.duration} && ${reportingYear}`,
+				or(
+					sql`${locatedInRelations.duration} && ${reportingYear}`,
+					and(
+						sql`${locatedInRelations.duration} >> ${reportingYear}`,
+						notExists(
+							queryDb
+								.select({ id: locationsInYear.id })
+								.from(locationsInYear)
+								.where(
+									and(
+										eq(locationsInYear.unitDocumentId, ericRelations.unitDocumentId),
+										eq(locationsInYear.status, locatedInRelations.status),
+										sql`${locationsInYear.duration} && ${reportingYear}`,
+									),
+								),
+						),
+					),
+				),
 			),
 		)
 		.orderBy(representationPrecedence, schema.organisationalUnits.name);

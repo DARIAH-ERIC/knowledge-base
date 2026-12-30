@@ -44,7 +44,7 @@ function createListHref(
 
 	const query = searchParams.toString();
 
-	return `/dashboard/website/documentation-pages${query !== "" ? `?${query}` : ""}`;
+	return `/dashboard/administrator/documentation-pages${query !== "" ? `?${query}` : ""}`;
 }
 
 export async function generateMetadata(

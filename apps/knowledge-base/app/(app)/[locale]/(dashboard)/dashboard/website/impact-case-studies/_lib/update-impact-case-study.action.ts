@@ -7,7 +7,7 @@ import { UpdateImpactCaseStudyActionInputSchema } from "@/app/(app)/[locale]/(da
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
@@ -27,13 +27,13 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateImpactCaseStudyAction = createMutationAction({
 	schema: UpdateImpactCaseStudyActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "impact_case_studies" },
 	revalidate: "/[locale]/dashboard/website/impact-case-studies",
 	redirect: ({ result }) =>
 		`/dashboard/website/impact-case-studies/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -80,7 +80,7 @@ export const updateImpactCaseStudyAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, impactCaseStudiesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, impactCaseStudiesLifecycleAdapter);
 		}
 
 		return {

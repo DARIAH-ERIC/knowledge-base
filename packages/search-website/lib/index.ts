@@ -1,5 +1,6 @@
 import { log } from "@acdh-oeaw/lib";
 import type { Database } from "@dariah-eric/database";
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import {
 	annotatePlaceholderValues,
 	collectPlaceholderValueKinds,
@@ -159,28 +160,6 @@ function createWebsiteEntityDocument(params: {
 		description,
 		link,
 	};
-}
-
-function isMissingSearchDocumentError(error: unknown): boolean {
-	if (typeof error !== "object" || error == null) {
-		return false;
-	}
-
-	const cause = "cause" in error ? error.cause : undefined;
-
-	if (typeof cause !== "object" || cause == null) {
-		return false;
-	}
-
-	if ("httpStatus" in cause && cause.httpStatus === 404) {
-		return true;
-	}
-
-	if ("message" in cause && typeof cause.message === "string") {
-		return cause.message.includes("Not Found") || cause.message.includes("Could not find");
-	}
-
-	return false;
 }
 
 /** Keyed by entity _version_ id — content blocks hang off a version, not off the document. */
@@ -447,7 +426,7 @@ async function getCountryScopedUnits(
 		eq(publishedEntityStatus.type, "published"),
 		eq(organisationalUnitType.type, unitType),
 		eq(organisationalRelationStatus.status, relationStatus),
-		sql`${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ`,
+		isCurrentDuration(schema.organisationalUnitsRelations.duration),
 	];
 
 	if (entityId != null) {
@@ -469,7 +448,7 @@ async function getCountryScopedUnits(
 					eric_relations.unit_document_id = ${itemEntities.id}
 					AND eric_relation_status.status = ${ericRelationStatus}
 					AND related_unit_types.type = 'eric'
-					AND eric_relations.duration @> NOW()::TIMESTAMPTZ
+					AND ${isCurrentDuration(sql`eric_relations.duration`)}
 			)
 		`);
 	}
@@ -2131,40 +2110,24 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 
 		const currentDocumentIds = new Set(documents.map((document) => document.id));
 
-		const existingDocumentIds = new Set<string>();
-		let page = 1;
-		let totalPages;
+		const existingResult = await searchService.collections.website.getIds((f) =>
+			f.eq("source", "dariah-knowledge-base"),
+		);
 
-		do {
-			const result = await searchService.collections.website.search({
-				filterBy: "source:=dariah-knowledge-base",
-				page,
-				perPage: 250,
-				query: "*",
-			});
-
-			if (result.isErr()) {
-				throw result.error;
-			}
-
-			for (const item of result.value.items) {
-				existingDocumentIds.add(item.document.id);
-			}
-
-			totalPages = result.value.pagination.totalPages;
-			page += 1;
-		} while (page <= totalPages);
+		if (existingResult.isErr()) {
+			throw existingResult.error;
+		}
 
 		const failedDeletions: Array<StaleDocumentDeletion> = [];
 
-		for (const documentId of existingDocumentIds) {
+		for (const documentId of existingResult.value) {
 			if (currentDocumentIds.has(documentId)) {
 				continue;
 			}
 
 			const result = await search.collections.website.delete(documentId);
 
-			if (result.isErr() && !isMissingSearchDocumentError(result.error)) {
+			if (result.isErr()) {
 				log.error("Failed to delete stale website search document.", {
 					documentId,
 					error: result.error,
@@ -2187,32 +2150,15 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 	 * this asks the index itself.
 	 */
 	async function getIndexedDocumentIdsForEntity(entityId: string): Promise<Array<string>> {
-		const documentIds = new Set<string>();
+		const result = await searchService.collections.website.getIds((f) =>
+			f.eq("entity_id", entityId),
+		);
 
-		let page = 1;
-		let totalPages;
+		if (result.isErr()) {
+			throw result.error;
+		}
 
-		do {
-			const result = await searchService.collections.website.search({
-				filterBy: `entity_id:=${entityId}`,
-				page,
-				perPage: 250,
-				query: "*",
-			});
-
-			if (result.isErr()) {
-				throw result.error;
-			}
-
-			for (const item of result.value.items) {
-				documentIds.add(item.document.id);
-			}
-
-			totalPages = result.value.pagination.totalPages;
-			page += 1;
-		} while (page <= totalPages);
-
-		return [...documentIds];
+		return [...result.value];
 	}
 
 	async function deleteDocumentIds(documentIds: Array<string>): Promise<Array<unknown>> {
@@ -2221,7 +2167,7 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 		for (const documentId of documentIds) {
 			const result = await search.collections.website.delete(documentId);
 
-			if (result.isErr() && !isMissingSearchDocumentError(result.error)) {
+			if (result.isErr()) {
 				log.error("Failed to delete website search document.", {
 					documentId,
 					error: result.error,

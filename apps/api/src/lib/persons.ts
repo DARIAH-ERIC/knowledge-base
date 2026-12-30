@@ -1,3 +1,4 @@
+import { isCurrentDuration, isPastDuration } from "@dariah-eric/database/duration";
 import type { ImageCaptionMode } from "@dariah-eric/database/image-captions";
 import * as schema from "@dariah-eric/database/schema";
 import type { JSONContent } from "@tiptap/core";
@@ -12,7 +13,7 @@ import {
 	getWebsiteHref,
 } from "@/lib/website-routes";
 import type { Database, Transaction } from "@/middlewares/db";
-import { alias, and, eq, inArray, sql } from "@/services/db/sql";
+import { alias, and, eq, inArray } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
 
 export interface PersonSocialMedia {
@@ -144,13 +145,10 @@ export async function getPersonPositions(
 		"organisational_unit_document_lifecycle",
 	);
 
-	// `@>` is "contains now"; `<<` is "strictly left of", i.e. every instant of the duration precedes
-	// now. The two are disjoint even for a duration whose (inclusive) upper bound is exactly now, so
-	// no relation is ever both current and former.
 	const durationFilter =
 		when === "current"
-			? sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`
-			: sql`${schema.personsToOrganisationalUnits.duration} << TSTZRANGE(NOW()::TIMESTAMPTZ, NULL)`;
+			? isCurrentDuration(schema.personsToOrganisationalUnits.duration)
+			: isPastDuration(schema.personsToOrganisationalUnits.duration);
 
 	const rows = await db
 		.select({

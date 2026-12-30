@@ -16,7 +16,7 @@ const InputSchema = v.object({
 
 export const deleteWorkingGroupReportQuestionAction = createMutationAction({
 	schema: InputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 	redirect: ({ input }) =>

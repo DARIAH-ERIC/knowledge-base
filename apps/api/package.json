@@ -27,6 +27,7 @@
 		"@dariah-eric/env": "workspace:^",
 		"@dariah-eric/images": "workspace:^",
 		"@dariah-eric/mailchimp": "workspace:^",
+		"@dariah-eric/rate-limiter": "workspace:^",
 		"@dariah-eric/request": "workspace:^",
 		"@dariah-eric/search": "workspace:^",
 		"@dariah-eric/storage": "workspace:^",
@@ -47,7 +48,6 @@
 		"hono-rate-limiter": "catalog:",
 		"nodemailer": "catalog:",
 		"pino": "catalog:",
-		"typesense": "catalog:",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

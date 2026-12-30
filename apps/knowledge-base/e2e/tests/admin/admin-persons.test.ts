@@ -46,7 +46,12 @@ test.describe("persons admin", () => {
 
 		const created = await db.getPersonByName(name);
 		expect(created).not.toBeNull();
-		expect(created).toMatchObject({ email, name, orcid, sortName });
+		expect(created).toMatchObject({
+			email,
+			name,
+			orcid: `https://orcid.org/${orcid}`,
+			sortName,
+		});
 		expect(created?.imageId).toBeTruthy();
 		expect(JSON.stringify(await db.getPersonBiographyByName(name))).toContain(biography);
 	});
@@ -150,7 +155,7 @@ test.describe("persons admin", () => {
 		expect(updated).toMatchObject({
 			email: updatedEmail,
 			name: updatedName,
-			orcid: updatedOrcid,
+			orcid: `https://orcid.org/${updatedOrcid}`,
 			sortName: updatedSortName,
 		});
 		expect(updated?.imageId).toBeTruthy();

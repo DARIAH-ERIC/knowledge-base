@@ -54,7 +54,7 @@ async function openReviewFor(page: Page, workingGroupName: string): Promise<void
 	await page.getByRole("option", { name: workingGroupName, exact: true }).click();
 
 	await fillDatePicker(page, "End date", END_DATE.year, END_DATE.month, END_DATE.day);
-	await page.getByRole("button", { name: "Review" }).click();
+	await page.getByRole("button", { name: "Review", exact: true }).click();
 }
 
 test.describe("guided forms - retire a unit", () => {
@@ -199,5 +199,40 @@ test.describe("guided forms - retire a unit", () => {
 		expect(await db.getUnitRelationEndById(unit.partOfRelationId)).toBeNull();
 		expect(await db.getPersonRelationEndById(unit.chairRelationId)).toBeNull();
 		expect(await db.getPersonRelationEndById(lateRelationId)).toBeNull();
+	});
+
+	/**
+	 * Going back and choosing another unit must not leave the first unit's relations behind the
+	 * button when the second unit cannot be checked: nothing on screen says that they would be
+	 * ended.
+	 */
+	test("cannot be submitted when the unit chosen last could not be checked", async ({
+		db,
+		page,
+	}) => {
+		const first = await seedRetirableWorkingGroup(db, "First");
+		const second = await seedRetirableWorkingGroup(db, "Second");
+		const submitButton = page.getByRole("button", { name: "End the selected relations" });
+
+		await openReviewFor(page, first.name);
+		await expect(submitButton).toBeEnabled();
+
+		await page.getByRole("button", { name: "Back", exact: true }).click();
+		await page.getByRole("button", { name: first.name }).click();
+		const search = page.getByRole("dialog").getByRole("searchbox");
+		await search.fill(second.name);
+		await search.press("Enter");
+		await page.getByRole("option", { name: second.name, exact: true }).click();
+
+		// The check is a server action, i.e. a POST request to the page itself.
+		await page.route(`**${BASE_PATH}`, async (route) => {
+			await (route.request().method() === "POST" ? route.abort() : route.fallback());
+		});
+		await page.getByRole("button", { name: "Review", exact: true }).click();
+
+		await expect(
+			page.getByText("Could not check the change against the data-integrity rules."),
+		).toBeVisible();
+		await expect(submitButton).toBeDisabled();
 	});
 });

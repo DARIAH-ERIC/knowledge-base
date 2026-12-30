@@ -2,18 +2,21 @@ import { isNonEmptyString } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 
 import type { Database, Transaction } from "@/lib/db";
+import type { ActionCaller } from "@/lib/server/action-access";
 
 type AuditLogClient = Database | Transaction;
 
 export type AuditLogAction = (typeof schema.auditLogActionEnum)[number];
 
 export interface RecordAuditEventInput {
-	actorUserId?: string | null;
+	/** The user the change is made as. */
+	actorUserId: string | null;
 	/**
-	 * The admin who was impersonating `actorUserId`, if any. Set by the action wrappers from the
-	 * session; manual callers only need it if they record events outside a wrapper.
+	 * The admin who was impersonating `actorUserId`, if any. Required, so that no caller forgets it:
+	 * without it, the change looks like one the impersonated user made. Actions get both ids from
+	 * {@link getAuditActor}.
 	 */
-	impersonatedByUserId?: string | null;
+	impersonatedByUserId: string | null;
 	action: AuditLogAction;
 	subjectType: string;
 	subjectId: string;
@@ -26,14 +29,26 @@ export interface RecordAuditEventInput {
 	summary?: Record<string, unknown>;
 }
 
+/** Who made a change, for the audit log: the user, and the admin acting as them, if any. */
+export function getAuditActor(
+	caller: Pick<ActionCaller, "isImpersonating" | "realUser" | "user">,
+): Pick<RecordAuditEventInput, "actorUserId" | "impersonatedByUserId"> {
+	const { isImpersonating, realUser, user } = caller;
+
+	return {
+		actorUserId: user?.id ?? null,
+		impersonatedByUserId: isImpersonating ? (realUser?.id ?? null) : null,
+	};
+}
+
 export async function recordAuditEvent(
 	client: AuditLogClient,
 	input: RecordAuditEventInput,
 ): Promise<void> {
 	const {
 		action,
-		actorUserId = null,
-		impersonatedByUserId = null,
+		actorUserId,
+		impersonatedByUserId,
 		subjectId,
 		subjectType,
 		subjectLabel = null,

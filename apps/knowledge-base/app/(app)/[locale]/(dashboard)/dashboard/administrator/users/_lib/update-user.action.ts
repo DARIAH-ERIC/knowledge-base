@@ -17,7 +17,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const updateUserAction = createMutationAction({
 	schema: UpdateUserActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "users" },
 	revalidate: "/[locale]/dashboard/administrator/users",
 	redirect: "/dashboard/administrator/users",

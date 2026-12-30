@@ -13,6 +13,7 @@ import { redirect } from "@/lib/navigation/navigation";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const verifyPasswordResetTwoFactorWithTotpAction = createServerAction(
+	{ access: "public" },
 	async function verifyPasswordResetTwoFactorWithTotpAction(state, formData) {
 		const locale = await getLocale();
 		const t = await getExtracted();

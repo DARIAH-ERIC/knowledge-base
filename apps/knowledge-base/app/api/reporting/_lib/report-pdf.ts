@@ -1,6 +1,7 @@
 // oxlint-disable-next-line import/no-named-as-default -- the default export is the documented entry point.
 import PDFDocument from "pdfkit";
 
+import { loadReportFonts } from "@/app/api/reporting/_lib/report-fonts";
 import { loadDariahWordmark } from "@/app/api/reporting/_lib/report-logo";
 
 declare global {
@@ -89,6 +90,9 @@ const COLOR = {
 	divider: "#D1D5DB",
 	cardFill: "#F9FAFB",
 } as const;
+
+/** The names under which the embedded fonts are registered on a document. */
+const FONT = { regular: "regular", bold: "bold" } as const;
 
 const logoPath =
 	"M49.33 24.729c0-10.093 12.994-16.333 21.548-21.516 6.721 4.093 22.397 11.499 22.4 22.119.004 11.79-4.904 31.006-8.806 31.09-4.246.093-10.11-24.356-13.232-24.292-3.12.066-8.929 24.39-12.845 24.385-4.25-.006-9.066-20.801-9.066-31.786M14.52 81.667C4.92 78.545 3.003 64.259.716 54.523c5.97-5.13 17.857-17.75 27.96-14.471 11.212 3.64 27.972 14.244 26.844 17.983-1.22 4.065-26.289 2.089-27.19 5.077-.905 2.988 20.437 16.03 19.221 19.753-1.319 4.039-22.584 2.195-33.032-1.198m43.393 50.699c-5.935 8.163-20.11 5.572-30.079 4.74-3.033-7.261-11.36-22.47-5.123-31.062 6.93-9.54 22.193-22.2 25.4-19.975 3.487 2.416-6.138 25.646-3.573 27.428C47.1 115.282 66.1 99.014 69.263 101.32c3.432 2.502-4.894 22.157-11.35 31.045m56.32-92.13c9.601-3.12 19.548 7.312 27.123 13.847-1.815 7.656-4.014 24.854-14.113 28.138-11.213 3.648-31.004 4.919-32.29 1.234-1.402-4.01 20.04-17.146 19.014-20.093-1.024-2.947-25.958-.953-27.16-4.68-1.31-4.047 16.981-15.05 27.425-18.446M84.088 132.366c5.935 8.163 20.11 5.572 30.079 4.74 3.033-7.261 11.36-22.47 5.123-31.062-6.93-9.54-22.193-22.2-25.4-19.975-3.487 2.416 6.138 25.646 3.573 27.428C94.9 115.282 75.9 99.014 72.737 101.32c-3.432 2.502 4.894 22.157 11.35 31.045";
@@ -191,7 +195,7 @@ function drawHeader(document: Doc, header: ReportPdfHeader, dariahLogo: Buffer |
 				: `${header.brand.name} (${header.brand.acronym})`;
 
 		document
-			.font("Helvetica-Bold")
+			.font(FONT.bold)
 			.fontSize(12)
 			.fillColor(COLOR.fg)
 			.text(label, right(document) - boxWidth, top + 4, { align: "right", width: boxWidth });
@@ -200,7 +204,7 @@ function drawHeader(document: Doc, header: ReportPdfHeader, dariahLogo: Buffer |
 	document.y = top + logoRowHeight + 18;
 
 	document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(20)
 		.fillColor(COLOR.fg)
 		.text(header.subject, x, document.y, { width: contentWidth(document) });
@@ -208,7 +212,7 @@ function drawHeader(document: Doc, header: ReportPdfHeader, dariahLogo: Buffer |
 	if (header.meta.length > 0) {
 		document.moveDown(0.35);
 		document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(9.5)
 			.fillColor(COLOR.muted)
 			.text(header.meta.join("   ·   "), { width: contentWidth(document) });
@@ -226,7 +230,7 @@ function drawHeading(document: Doc, text: string): void {
 	// never sits alone at the bottom of a page.
 	ensureSpace(document, 96);
 	document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(13)
 		.fillColor(COLOR.fg)
 		.text(text, left(document), document.y, { width: contentWidth(document) });
@@ -241,11 +245,11 @@ function drawDefinitionList(document: Doc, rows: Array<DefinitionRow>): void {
 
 	for (const row of rows) {
 		const labelHeight = document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(10)
 			.heightOfString(row.label, { width: labelWidth });
 		const valueHeight = document
-			.font("Helvetica-Bold")
+			.font(FONT.bold)
 			.fontSize(10)
 			.heightOfString(row.value, { width: valueWidth });
 		const rowHeight = Math.max(labelHeight, valueHeight);
@@ -254,12 +258,12 @@ function drawDefinitionList(document: Doc, rows: Array<DefinitionRow>): void {
 		const y = document.y;
 
 		document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(10)
 			.fillColor(COLOR.muted)
 			.text(row.label, x, y, { width: labelWidth });
 		document
-			.font("Helvetica-Bold")
+			.font(FONT.bold)
 			.fontSize(10)
 			.fillColor(COLOR.fg)
 			.text(row.value, valueX, y, { width: valueWidth });
@@ -339,7 +343,7 @@ function listItemRow(document: Doc, item: ListItem): Row {
 	const primaryWidth = innerWidth - (trailingWidth === 0 ? 0 : trailingWidth + 10);
 
 	const primaryHeight = document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(10)
 		.heightOfString(item.primary, { width: primaryWidth });
 	const secondaryHeight =
@@ -347,7 +351,7 @@ function listItemRow(document: Doc, item: ListItem): Row {
 			? 0
 			: ROW_SECONDARY_GAP +
 				document
-					.font("Helvetica")
+					.font(FONT.regular)
 					.fontSize(9)
 					.heightOfString(item.secondary, { width: innerWidth });
 
@@ -359,14 +363,14 @@ function listItemRow(document: Doc, item: ListItem): Row {
 			const y = top + ROW_PAD_Y;
 
 			document
-				.font("Helvetica-Bold")
+				.font(FONT.bold)
 				.fontSize(10)
 				.fillColor(COLOR.fg)
 				.text(item.primary, x + ROW_PAD_X, y, { width: primaryWidth });
 
 			if (item.trailing != null) {
 				document
-					.font("Helvetica")
+					.font(FONT.regular)
 					.fontSize(9.5)
 					.fillColor(COLOR.muted)
 					.text(item.trailing, x + ROW_PAD_X + primaryWidth + 10, y, {
@@ -377,7 +381,7 @@ function listItemRow(document: Doc, item: ListItem): Row {
 
 			if (item.secondary != null) {
 				document
-					.font("Helvetica")
+					.font(FONT.regular)
 					.fontSize(9)
 					.fillColor(COLOR.muted)
 					.text(item.secondary, x + ROW_PAD_X, y + primaryHeight + ROW_SECONDARY_GAP, {
@@ -401,11 +405,11 @@ function costSummaryRow(
 	const valueSize = options.emphasize === true ? 14 : 10;
 
 	const labelHeight = document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(10)
 		.heightOfString(label, { width: labelWidth });
 	const valueHeight = document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(valueSize)
 		.heightOfString(value, { width: valueWidth });
 	const height = 11 * 2 + Math.max(labelHeight, valueHeight);
@@ -416,12 +420,12 @@ function costSummaryRow(
 			const y = top + 11;
 
 			document
-				.font("Helvetica-Bold")
+				.font(FONT.bold)
 				.fontSize(10)
 				.fillColor(COLOR.fg)
 				.text(label, x + ROW_PAD_X, y, { width: labelWidth });
 			document
-				.font("Helvetica-Bold")
+				.font(FONT.bold)
 				.fontSize(valueSize)
 				.fillColor(COLOR.fg)
 				.text(value, x + ROW_PAD_X + labelWidth + 10, y, { align: "right", width: valueWidth });
@@ -434,13 +438,13 @@ function emptyRow(document: Doc, label: string): Row {
 	const innerWidth = contentWidth(document) - ROW_PAD_X * 2;
 	const height =
 		ROW_PAD_Y * 2 +
-		document.font("Helvetica").fontSize(9.5).heightOfString(label, { width: innerWidth });
+		document.font(FONT.regular).fontSize(9.5).heightOfString(label, { width: innerWidth });
 
 	return {
 		height,
 		render: (top) => {
 			document
-				.font("Helvetica")
+				.font(FONT.regular)
 				.fontSize(9.5)
 				.fillColor(COLOR.muted)
 				.text(label, x + ROW_PAD_X, top + ROW_PAD_Y, { width: innerWidth });
@@ -460,14 +464,17 @@ function drawKpiCard(document: Doc, card: KpiCard): void {
 	const titleWidth = innerWidth - badgeWidth;
 
 	const titleHeight = document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(11)
 		.heightOfString(card.title, { width: titleWidth });
 	const subtitleHeight =
 		card.subtitle == null
 			? 0
 			: 2 +
-				document.font("Helvetica").fontSize(9).heightOfString(card.subtitle, { width: innerWidth });
+				document
+					.font(FONT.regular)
+					.fontSize(9)
+					.heightOfString(card.subtitle, { width: innerWidth });
 
 	let bodyHeight: number;
 	if (card.kpis.length > 0) {
@@ -477,7 +484,7 @@ function drawKpiCard(document: Doc, card: KpiCard): void {
 		bodyHeight =
 			8 +
 			document
-				.font("Helvetica")
+				.font(FONT.regular)
 				.fontSize(9.5)
 				.heightOfString(card.emptyLabel ?? "—", { width: innerWidth });
 	}
@@ -492,14 +499,14 @@ function drawKpiCard(document: Doc, card: KpiCard): void {
 	document.roundedRect(x, top, width, height, 6).lineWidth(0.75).strokeColor(COLOR.border).stroke();
 
 	document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(11)
 		.fillColor(COLOR.fg)
 		.text(card.title, x + CARD_PAD, top + CARD_PAD, { width: titleWidth });
 
 	if (card.badge != null) {
 		document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(9)
 			.fillColor(COLOR.muted)
 			.text(card.badge, x + CARD_PAD + titleWidth, top + CARD_PAD + 1, {
@@ -512,7 +519,7 @@ function drawKpiCard(document: Doc, card: KpiCard): void {
 
 	if (card.subtitle != null) {
 		document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(9)
 			.fillColor(COLOR.muted)
 			.text(card.subtitle, x + CARD_PAD, cursorY + 2, { width: innerWidth });
@@ -530,19 +537,19 @@ function drawKpiCard(document: Doc, card: KpiCard): void {
 			const cellY = gridTop + rowIndex * KPI_CELL_HEIGHT;
 
 			document
-				.font("Helvetica")
+				.font(FONT.regular)
 				.fontSize(8.5)
 				.fillColor(COLOR.muted)
 				.text(kpi.label, cellX, cellY, { width: columnWidth - 8 });
 			document
-				.font("Helvetica-Bold")
+				.font(FONT.bold)
 				.fontSize(10)
 				.fillColor(COLOR.fg)
 				.text(kpi.value, cellX, cellY + 12, { width: columnWidth - 8 });
 		});
 	} else {
 		document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(9.5)
 			.fillColor(COLOR.muted)
 			.text(card.emptyLabel ?? "—", x + CARD_PAD, cursorY + 8, { width: innerWidth });
@@ -558,7 +565,7 @@ function drawQaItem(document: Doc, item: QaItem): void {
 	const innerWidth = width - CARD_PAD * 2;
 
 	const questionHeight = document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(10)
 		.heightOfString(item.question, { width: innerWidth });
 	const boxHeight = CARD_PAD * 2 + questionHeight;
@@ -568,7 +575,7 @@ function drawQaItem(document: Doc, item: QaItem): void {
 	const top = document.y;
 	document.roundedRect(x, top, width, boxHeight, 6).fillAndStroke(COLOR.cardFill, COLOR.border);
 	document
-		.font("Helvetica-Bold")
+		.font(FONT.bold)
 		.fontSize(10)
 		.fillColor(COLOR.fg)
 		.text(item.question, x + CARD_PAD, top + CARD_PAD, { width: innerWidth });
@@ -577,12 +584,12 @@ function drawQaItem(document: Doc, item: QaItem): void {
 	document.moveDown(0.4);
 
 	const answerHeight = document
-		.font("Helvetica")
+		.font(FONT.regular)
 		.fontSize(10)
 		.heightOfString(item.answer, { width: innerWidth });
 	ensureSpace(document, answerHeight + 4);
 	document
-		.font("Helvetica")
+		.font(FONT.regular)
 		.fontSize(10)
 		.fillColor(COLOR.body)
 		.text(item.answer, x + CARD_PAD, document.y, { width: innerWidth });
@@ -593,12 +600,12 @@ function drawQaItem(document: Doc, item: QaItem): void {
 function drawParagraphs(document: Doc, paragraphs: Array<{ text: string; muted?: boolean }>): void {
 	for (const paragraph of paragraphs) {
 		const height = document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(10)
 			.heightOfString(paragraph.text, { width: contentWidth(document) });
 		ensureSpace(document, height + 6);
 		document
-			.font("Helvetica")
+			.font(FONT.regular)
 			.fontSize(10)
 			.fillColor(paragraph.muted === true ? COLOR.muted : COLOR.body)
 			.text(paragraph.text, left(document), document.y, { width: contentWidth(document) });
@@ -669,12 +676,17 @@ export async function createReportPdf(
 	header: ReportPdfHeader,
 	blocks: Array<ReportBlock>,
 ): Promise<ArrayBuffer> {
+	const fonts = await loadReportFonts();
 	const document = new PDFDocument({
 		autoFirstPage: true,
 		bufferPages: false,
+		// Otherwise the document starts out with the built-in Helvetica, see `loadReportFonts`.
+		font: null as unknown as string,
 		margin: 50,
 		size: "A4",
 	});
+	document.registerFont(FONT.regular, fonts.regular);
+	document.registerFont(FONT.bold, fonts.bold);
 	const pdf = collectPdf(document);
 
 	const dariahLogo = await loadDariahWordmark();

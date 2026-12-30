@@ -89,6 +89,39 @@ describe("report lists only show reports the user can open", () => {
 		});
 	});
 
+	it("country reports: a role holder still sees them on the last day of the role", async () => {
+		await withTransaction(async (tx) => {
+			const country = await seedUnit(tx, "country");
+			const campaignId = await seedCampaign(tx);
+			const reportId = await seedCountryReport(tx, campaignId, country);
+			const resource = { type: "country_report", id: reportId } as const;
+
+			// The date picker stores the end as midnight utc at the start of that day.
+			const today = new Date();
+			today.setUTCHours(0, 0, 0, 0);
+			const yesterday = new Date(today);
+			yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+
+			for (const [end, isCurrent] of [
+				[today, true],
+				[yesterday, false],
+			] as const) {
+				const personDocumentId = await seedPersonDocument(tx);
+				await seedPersonRelation(tx, {
+					personDocumentId,
+					organisationalUnitDocumentId: country,
+					role: "national_coordinator",
+					duration: { start: ENDED_DURATION.start, end },
+				});
+				const user = makeUser({ personDocumentId });
+				const reports = await getUserAllCountryReports(user, tx);
+
+				expect(reports.some((report) => report.reportId === reportId)).toBe(isCurrent);
+				expect(await can(user, "read", resource, tx)).toBe(isCurrent);
+			}
+		});
+	});
+
 	it("working group reports: current chairs and members see them, former chairs do not", async () => {
 		await withTransaction(async (tx) => {
 			const wg = await seedUnit(tx, "working_group");

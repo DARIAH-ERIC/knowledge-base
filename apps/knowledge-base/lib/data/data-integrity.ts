@@ -1,3 +1,4 @@
+import type { User } from "@dariah-eric/auth";
 import {
 	type CountryMembershipCheckResult,
 	type CountryMembershipFinding,
@@ -29,7 +30,13 @@ import {
 	checkUnitRelationRequirements,
 	checkWebAddresses,
 } from "@dariah-eric/database/integrity-service";
+import {
+	type TextLinkFinding,
+	type TextLinkLocation,
+	findTextLinksWithoutScheme,
+} from "@dariah-eric/database/text-links-service";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 
 export type {
@@ -51,6 +58,8 @@ export type {
 	RelationSide,
 	UnitRelationRequirementCheckResult,
 	UnitRelationRequirementFinding,
+	TextLinkFinding,
+	TextLinkLocation,
 	WebAddressCheckResult,
 	WebAddressFinding,
 	WebAddressFindingKind,
@@ -62,7 +71,11 @@ export type {
  * matching General Assembly membership must both exist with the same duration). Checked in both
  * directions. Same checks as the `@dariah-eric/audit` cli scripts.
  */
-export async function getDataIntegrityFindings(): Promise<PairedRelationCheckResult> {
+export async function getDataIntegrityFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<PairedRelationCheckResult> {
+	assertAdminUser(currentUser);
+
 	return checkPairedRelations(db);
 }
 
@@ -71,7 +84,11 @@ export async function getDataIntegrityFindings(): Promise<PairedRelationCheckRes
  * or cooperating partner of DARIAH-EU must also record which country it is located in). Same checks
  * as the `@dariah-eric/audit` cli scripts.
  */
-export async function getUnitRelationRequirementFindings(): Promise<UnitRelationRequirementCheckResult> {
+export async function getUnitRelationRequirementFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<UnitRelationRequirementCheckResult> {
+	assertAdminUser(currentUser);
+
 	return checkUnitRelationRequirements(db);
 }
 
@@ -80,7 +97,11 @@ export async function getUnitRelationRequirementFindings(): Promise<UnitRelation
  * ERIC has ended must not still have open chair/vice-chair/member/contact relations). Same checks
  * as the `@dariah-eric/audit` cli scripts.
  */
-export async function getInactiveUnitRelationFindings(): Promise<InactiveUnitRelationCheckResult> {
+export async function getInactiveUnitRelationFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<InactiveUnitRelationCheckResult> {
+	assertAdminUser(currentUser);
+
 	return checkInactiveUnitRelations(db);
 }
 
@@ -89,7 +110,11 @@ export async function getInactiveUnitRelationFindings(): Promise<InactiveUnitRel
  * definition a partner institution, so both relations must not be recorded for the same period).
  * Same checks as the `@dariah-eric/audit` cli scripts.
  */
-export async function getMutuallyExclusiveUnitRelationFindings(): Promise<MutuallyExclusiveUnitRelationCheckResult> {
+export async function getMutuallyExclusiveUnitRelationFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<MutuallyExclusiveUnitRelationCheckResult> {
+	assertAdminUser(currentUser);
+
 	return checkMutuallyExclusiveUnitRelations(db);
 }
 
@@ -98,7 +123,11 @@ export async function getMutuallyExclusiveUnitRelationFindings(): Promise<Mutual
  * is a member or observer of DARIAH-EU for that period, while a cooperating partner must be located
  * in one which is not). Same checks as the `@dariah-eric/audit` cli scripts.
  */
-export async function getCountryMembershipFindings(): Promise<CountryMembershipCheckResult> {
+export async function getCountryMembershipFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<CountryMembershipCheckResult> {
+	assertAdminUser(currentUser);
+
 	return checkCountryMembership(db);
 }
 
@@ -108,7 +137,11 @@ export async function getCountryMembershipFindings(): Promise<CountryMembershipC
  * only — the fixes require editorial judgement. Same check as the `@dariah-eric/audit` cli
  * scripts.
  */
-export async function getHeadingHierarchyFindings(): Promise<HeadingHierarchyCheckResult> {
+export async function getHeadingHierarchyFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<HeadingHierarchyCheckResult> {
+	assertAdminUser(currentUser);
+
 	return checkHeadingHierarchy(db);
 }
 
@@ -117,6 +150,22 @@ export async function getHeadingHierarchyFindings(): Promise<HeadingHierarchyChe
  * must be a valid `https` URL — a social-media entry may instead be an email address). Reporting
  * only — the correct address needs an editor. Same check as the `@dariah-eric/audit` cli scripts.
  */
-export async function getWebAddressFindings(): Promise<WebAddressCheckResult> {
+export async function getWebAddressFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<WebAddressCheckResult> {
+	assertAdminUser(currentUser);
+
 	return checkWebAddresses(db);
+}
+
+/**
+ * Finds links in texts, captions and buttons whose address was saved without a scheme. Reporting
+ * only: applying the link again in the editor completes the address.
+ */
+export async function getTextLinkFindingsForAdmin(
+	currentUser: Pick<User, "role">,
+): Promise<Array<TextLinkFinding>> {
+	assertAdminUser(currentUser);
+
+	return findTextLinksWithoutScheme(db);
 }

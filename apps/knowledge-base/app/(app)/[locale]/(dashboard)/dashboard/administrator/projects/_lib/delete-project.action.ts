@@ -19,7 +19,7 @@ import { createCommandAction } from "@/lib/server/create-command-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const deleteProjectAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "delete", subjectType: "projects" },
 	revalidate: "/[locale]/dashboard/administrator/projects",
 

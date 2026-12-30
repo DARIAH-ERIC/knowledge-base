@@ -8,7 +8,11 @@ import { revalidatePath } from "next/cache";
 import * as v from "valibot";
 
 import { UpsertProjectPartnerActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_lib/upsert-project-partner.schema";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { arePublishedEntityDocuments } from "@/lib/data/current-entity-version";
 import { db } from "@/lib/db";
 import { and, eq, ne } from "@/lib/db/sql";
@@ -17,8 +21,8 @@ import { createServerAction } from "@/lib/server/create-server-action";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const upsertProjectPartnerAction = createServerAction(
-	{ requireAdmin: true },
-	async function upsertProjectPartnerAction(state, formData, { user }) {
+	{ access: "admin" },
+	async function upsertProjectPartnerAction(state, formData, { user, realUser, isImpersonating }) {
 		const locale = await getLocale();
 		const t = await getExtracted();
 		const result = await v.safeParseAsync(
@@ -89,7 +93,7 @@ export const upsertProjectPartnerAction = createServerAction(
 			assert(row);
 
 			await recordAuditEvent(tx, {
-				actorUserId: user?.id,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: id != null ? "update" : "create",
 				subjectType: "project_partners",
 				subjectId: row.id,

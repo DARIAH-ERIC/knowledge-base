@@ -1,6 +1,6 @@
 "use server";
 
-import { duplicateEntity } from "@/lib/data/entity-duplicate";
+import { duplicateEntityForAdmin } from "@/lib/data/entity-duplicate";
 import { createCommandAction } from "@/lib/server/create-command-action";
 
 interface DuplicateEntityActionResult {
@@ -15,7 +15,7 @@ interface DuplicateEntityActionResult {
  * clone.
  */
 export const duplicateEntityAction = createCommandAction({
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "entities" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/maintenance",
@@ -26,8 +26,9 @@ export const duplicateEntityAction = createCommandAction({
 	async mutate(
 		tx,
 		[sourceId, slug]: [string, string | undefined],
+		{ user },
 	): Promise<DuplicateEntityActionResult> {
-		const result = await duplicateEntity(tx, sourceId, slug);
+		const result = await duplicateEntityForAdmin(user, tx, sourceId, slug);
 
 		return {
 			// The clone is the thing that was created, so it is the audit subject; its label resolves

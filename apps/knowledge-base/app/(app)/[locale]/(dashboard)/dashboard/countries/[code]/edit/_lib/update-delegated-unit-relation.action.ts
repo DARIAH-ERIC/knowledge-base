@@ -10,7 +10,11 @@ import * as v from "valibot";
 
 import { UpdateUnitRelationActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/update-unit-relation.schema";
 import { assertCanManageCountryInstitutionRelation } from "@/app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_lib/authorize-country-institution-relation";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { db } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
 import { eq } from "@/lib/db/sql";
@@ -25,8 +29,12 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  * one, so a delegated caller can neither edit a relation outside their scope nor move one into it.
  */
 export const updateDelegatedUnitRelationAction = createServerAction(
-	{ requireAuth: true },
-	async function updateDelegatedUnitRelationAction(state, formData, { user, realUser }) {
+	{ access: "signed-in" },
+	async function updateDelegatedUnitRelationAction(
+		state,
+		formData,
+		{ user, realUser, isImpersonating },
+	) {
 		const locale = await getLocale();
 		const t = await getExtracted();
 
@@ -77,7 +85,7 @@ export const updateDelegatedUnitRelationAction = createServerAction(
 					.where(eq(schema.organisationalUnitsRelations.id, id));
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "update",
 					subjectType: "unit_relations",
 					subjectId: id,

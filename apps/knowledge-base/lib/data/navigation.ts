@@ -17,25 +17,26 @@ export async function getNavigationForAdmin(currentUser: Pick<User, "role">) {
 		db.query.navigationMenus.findMany({
 			orderBy: { name: "asc" },
 			with: {
-				items: true,
+				// Items can share a position: keep the order in which they were created then.
+				items: { orderBy: { position: "asc", id: "asc" } },
 			},
 		}),
 		db
-			.select({ id: schema.pages.id, title: schema.pages.title })
+			.select({ id: schema.entityVersions.entityId, title: schema.pages.title })
 			.from(schema.pages)
 			.innerJoin(schema.entityVersions, eq(schema.pages.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
 			.where(publishedEntityVersionWhere())
 			.orderBy(schema.pages.title),
 		db
-			.select({ id: schema.spotlightArticles.id, title: schema.spotlightArticles.title })
+			.select({ id: schema.entityVersions.entityId, title: schema.spotlightArticles.title })
 			.from(schema.spotlightArticles)
 			.innerJoin(schema.entityVersions, eq(schema.spotlightArticles.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))
 			.where(publishedEntityVersionWhere())
 			.orderBy(schema.spotlightArticles.title),
 		db
-			.select({ id: schema.impactCaseStudies.id, title: schema.impactCaseStudies.title })
+			.select({ id: schema.entityVersions.entityId, title: schema.impactCaseStudies.title })
 			.from(schema.impactCaseStudies)
 			.innerJoin(schema.entityVersions, eq(schema.impactCaseStudies.id, schema.entityVersions.id))
 			.innerJoin(schema.entityStatus, eq(schema.entityVersions.statusId, schema.entityStatus.id))

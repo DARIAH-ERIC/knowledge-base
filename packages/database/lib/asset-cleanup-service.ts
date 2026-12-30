@@ -142,6 +142,34 @@ export async function findUnusedAssets(db: Database | Transaction): Promise<Unus
 	return { assets: unused, totalSize };
 }
 
+/**
+ * Whether the asset still exists and is still unused. Locks its row, so that until the end of the
+ * transaction no foreign key can start to reference it. A key in rich text cannot be locked out.
+ */
+async function lockUnusedAsset(
+	tx: Transaction,
+	asset: Pick<UnusedAsset, "id" | "key">,
+): Promise<boolean> {
+	const locked = await tx
+		.select({ id: schema.assets.id })
+		.from(schema.assets)
+		.where(eq(schema.assets.id, asset.id))
+		.for("update");
+
+	if (locked.length === 0) {
+		return false;
+	}
+
+	const referencedIds = await getReferencedIds(tx, "assets");
+	if (referencedIds.has(asset.id)) {
+		return false;
+	}
+
+	const embeddedKeys = await getKeysEmbeddedInRichText(tx, [asset.key]);
+
+	return !embeddedKeys.has(asset.key);
+}
+
 export interface DeleteUnusedAssetsOptions {
 	/**
 	 * Removes the asset's object from storage. Throwing aborts that asset's deletion (its database
@@ -168,16 +196,19 @@ export interface DeleteUnusedAssetsResult {
 	 * added since they were listed) or no longer exist.
 	 */
 	skippedIds: Array<string>;
-	/** Ids whose backup or storage deletion failed; their database rows were left intact. */
+	/** Ids whose backup or deletion failed; their database rows were left intact. */
 	failedIds: Array<string>;
 }
 
 /**
  * Prunes the given assets from object storage and the database. Only assets which are _still_
  * unused at call time are deleted — the unused set is recomputed here rather than trusting the
- * caller's ids, so a reference added in the meantime protects the asset. Object storage is not
- * transactional, so each asset's object is removed first and its database row (plus a `delete`
- * audit event) only after; a backup or storage failure leaves the row intact and is reported.
+ * caller's ids, and checked again for each asset right before it is deleted, because backups and
+ * storage make this slow. A reference added in the meantime protects the asset.
+ *
+ * Object storage is not transactional, so each asset's object is removed last, once its database
+ * row is deleted (and a `delete` audit event written) in a transaction which is not committed yet.
+ * A failure, including one of the backup or the storage, rolls it back and is reported.
  */
 export async function deleteUnusedAssets(
 	db: Database | Transaction,
@@ -197,27 +228,39 @@ export async function deleteUnusedAssets(
 	let reclaimedSize = 0;
 
 	for (const asset of deletable) {
+		let isDeleted: boolean;
+
 		try {
-			await onBeforeDelete?.(asset);
-			await deleteObject(asset.key);
+			isDeleted = await db.transaction(async (tx) => {
+				if (!(await lockUnusedAsset(tx, asset))) {
+					return false;
+				}
+
+				await onBeforeDelete?.(asset);
+				await tx.delete(schema.assets).where(eq(schema.assets.id, asset.id));
+				await tx.insert(schema.auditLogs).values({
+					action: "delete",
+					actorUserId,
+					subjectType: "assets",
+					subjectId: asset.id,
+					// Snapshotted, not left to be resolved on read: the assets row is gone by then, so the
+					// audit log would otherwise only be able to show the bare uuid.
+					subjectLabel: asset.label,
+					summary: { key: asset.key, size: asset.size },
+				});
+				await deleteObject(asset.key);
+
+				return true;
+			});
 		} catch {
 			failedIds.push(asset.id);
 			continue;
 		}
 
-		await db.transaction(async (tx) => {
-			await tx.delete(schema.assets).where(eq(schema.assets.id, asset.id));
-			await tx.insert(schema.auditLogs).values({
-				action: "delete",
-				actorUserId,
-				subjectType: "assets",
-				subjectId: asset.id,
-				// Snapshotted, not left to be resolved on read: the assets row is gone by then, so the
-				// audit log would otherwise only be able to show the bare uuid.
-				subjectLabel: asset.label,
-				summary: { key: asset.key, size: asset.size },
-			});
-		});
+		if (!isDeleted) {
+			skippedIds.push(asset.id);
+			continue;
+		}
 
 		deletedCount += 1;
 		reclaimedSize += asset.size ?? 0;

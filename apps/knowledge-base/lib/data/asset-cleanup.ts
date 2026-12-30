@@ -1,3 +1,4 @@
+import type { User } from "@dariah-eric/auth";
 import {
 	type DeleteUnusedAssetsResult,
 	type UnusedAsset,
@@ -5,6 +6,7 @@ import {
 	findUnusedAssets,
 } from "@dariah-eric/database/asset-cleanup-service";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { db } from "@/lib/db";
 import { type ImageUrlOptions, images } from "@/lib/images";
 import { storage as s3 } from "@/lib/storage";
@@ -30,9 +32,12 @@ interface GetUnusedAssetsParams {
  * field, so an administrator can review them before pruning. See {@link findUnusedAssets} for how
  * "unused" is determined (conservatively).
  */
-export async function getUnusedAssets(
+export async function getUnusedAssetsForAdmin(
+	currentUser: Pick<User, "role">,
 	params: GetUnusedAssetsParams,
 ): Promise<UnusedAssetsPreviewResult> {
+	assertAdminUser(currentUser);
+
 	const { imageUrlOptions } = params;
 
 	const { assets, totalSize } = await findUnusedAssets(db);
@@ -50,12 +55,14 @@ export async function getUnusedAssets(
  * {@link deleteUnusedAssetsShared} implementation (the same one the `@dariah-eric/maintenance` cli
  * uses) so the definition of "unused" and the delete/audit behaviour never diverge.
  */
-export async function deleteUnusedAssets(
+export async function deleteUnusedAssetsForAdmin(
+	currentUser: Pick<User, "id" | "role">,
 	ids: Array<string>,
-	actorUserId: string | null,
 ): Promise<DeleteUnusedAssetsResult> {
+	assertAdminUser(currentUser);
+
 	return deleteUnusedAssetsShared(db, ids, {
-		actorUserId,
+		actorUserId: currentUser.id,
 		deleteObject: async (key) => {
 			(await s3.delete(key)).unwrap();
 		},

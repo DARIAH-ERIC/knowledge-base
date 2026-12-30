@@ -3,7 +3,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { faker as f } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 
-import { createDraftDocument, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocument, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { newsLifecycleAdapter } from "@/lib/data/news.lifecycle-adapter";
 import { projectsLifecycleAdapter } from "@/lib/data/projects.lifecycle-adapter";
 import { getEntityRelationOptions } from "@/lib/data/relations";
@@ -36,7 +36,7 @@ async function seedPublishedEntity(tx: Tx, slug: string, label: string): Promise
 		imageId: asset.id,
 	});
 	await tx.update(schema.entities).set({ label }).where(eq(schema.entities.id, documentId));
-	await publishVersion(tx, documentId, newsLifecycleAdapter);
+	await publishVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 
 	return documentId;
 }
@@ -63,7 +63,7 @@ async function seedPublishedProject(
 		name,
 		scopeId: scope.id,
 	});
-	await publishVersion(tx, documentId, projectsLifecycleAdapter);
+	await publishVersionForAdmin({ role: "admin" }, tx, documentId, projectsLifecycleAdapter);
 
 	return documentId;
 }

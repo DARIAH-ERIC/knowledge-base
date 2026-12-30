@@ -1,6 +1,7 @@
 import * as v from "valibot";
 
 import { countryRoleTypes } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/wizard-registry";
+import { OrcidInputSchema } from "@/lib/external-identifier-input";
 
 /** Every role a paired rule may accept as a counterpart, across all of them. */
 const counterpartRoleTypes = ["is_member_of", "is_chair_of", "is_vice_chair_of"] as const;
@@ -16,7 +17,7 @@ export const CreateCountryRoleActionInputSchema = v.pipe(
 		name: v.pipe(v.string(), v.nonEmpty()),
 		sortName: v.pipe(v.string(), v.nonEmpty()),
 		email: v.nullish(v.pipe(v.string(), v.email()), null),
-		orcid: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
+		orcid: v.nullish(OrcidInputSchema, null),
 		countryDocumentId: v.pipe(v.string(), v.uuid()),
 		roleType: v.picklist(countryRoleTypes),
 		/**

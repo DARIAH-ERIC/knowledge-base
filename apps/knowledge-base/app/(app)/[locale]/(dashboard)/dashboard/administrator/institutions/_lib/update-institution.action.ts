@@ -7,12 +7,13 @@ import { UpdateInstitutionActionInputSchema } from "@/app/(app)/[locale]/(dashbo
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 	updateDraftDocumentSlug,
 } from "@/lib/data/entity-lifecycle";
 import { replaceEntityVersionFieldContentBlocks } from "@/lib/data/entity-version-fields";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
+import { willChangeProjectPartner } from "@/lib/data/published-project-partners";
 import { syncEntityRelations } from "@/lib/data/relations";
 import { syncOrganisationalUnitSocialMedia } from "@/lib/data/social-media-relations";
 import { checkSshocMarketplaceActorIdAvailable } from "@/lib/data/sshoc-marketplace-actor-id";
@@ -25,7 +26,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updateInstitutionAction = createMutationAction({
 	schema: UpdateInstitutionActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "institutions" },
 	revalidate: "/[locale]/dashboard/administrator/institutions",
 	redirect: ({ result }) =>
@@ -38,7 +39,7 @@ export const updateInstitutionAction = createMutationAction({
 		});
 	},
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -91,8 +92,10 @@ export const updateInstitutionAction = createMutationAction({
 		);
 		await touchVersion(tx, draftVersionId);
 
+		let affectsProjects = false;
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, organisationalUnitsLifecycleAdapter);
+			affectsProjects = await willChangeProjectPartner(tx, input.documentId);
+			await publishVersionForAdmin(user, tx, input.documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {
@@ -101,6 +104,7 @@ export const updateInstitutionAction = createMutationAction({
 			auditSummary: {
 				lifecycle: shouldSaveAndPublish(formData) ? "published" : "draft",
 			},
+			postCommitData: { affectsProjects },
 		};
 	},
 
@@ -109,6 +113,11 @@ export const updateInstitutionAction = createMutationAction({
 			return;
 		}
 		await syncWebsiteDocumentForEntity(result.subjectId);
-		await dispatchWebhook({ tags: ["members-partners"] });
+		await dispatchWebhook({
+			tags: [
+				"members-partners",
+				...(result.postCommitData?.affectsProjects === true ? (["projects"] as const) : []),
+			],
+		});
 	},
 });

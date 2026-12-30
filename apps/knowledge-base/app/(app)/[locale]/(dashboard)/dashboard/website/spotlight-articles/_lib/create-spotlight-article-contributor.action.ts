@@ -11,7 +11,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createSpotlightArticleContributorAction = createMutationAction({
 	schema: CreateSpotlightArticleContributorActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "spotlight_articles" },
 	revalidate: "/[locale]/dashboard/website/spotlight-articles",
 

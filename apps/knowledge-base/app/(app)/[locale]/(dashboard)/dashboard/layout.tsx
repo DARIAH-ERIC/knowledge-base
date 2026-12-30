@@ -8,13 +8,14 @@ import { AssetPermissionsProvider } from "@/app/(app)/[locale]/(dashboard)/dashb
 import { DashboardCommandPaletteProvider } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-command-palette";
 import { DashboardSidebar } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar";
 import { DashboardSidebarNav } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/dashboard-sidebar-nav";
-import { mainContentId } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/main";
 import { ImpersonationBanner } from "@/app/(app)/[locale]/_components/impersonation-banner";
 import { SkipLink } from "@/components/skip-link";
 import { canUploadAssets } from "@/lib/auth/asset-permissions";
 import { getDashboardCapabilities } from "@/lib/auth/permissions";
 import { assertAuthenticated } from "@/lib/auth/session";
 import { getUserOrganisationalUnitScopes } from "@/lib/data/user-organisational-units";
+
+const mainContentId = "main-content";
 
 interface DashbardLayoutProps extends LayoutProps<"/[locale]/dashboard"> {
 	breadcrumbs: ReactNode;
@@ -74,7 +75,12 @@ export default async function DashbardLayout(
 
 						<DashboardSidebarNav breadcrumbs={breadcrumbs} user={user} />
 
-						<div className="flex flex-1 flex-col gap-y-(--layout-padding) p-(--layout-padding) [--layout-padding:--spacing(4)] sm:[--layout-padding:--spacing(6)]">
+						{/* The target of the skip link, which also skips the breadcrumbs and the user menu above. */}
+						<div
+							className="flex flex-1 flex-col gap-y-(--layout-padding) p-(--layout-padding) outline-hidden [--layout-padding:--spacing(4)] sm:[--layout-padding:--spacing(6)]"
+							id={mainContentId}
+							tabIndex={-1}
+						>
 							<AssetPermissionsProvider
 								value={{ canUpload, canEditMetadata: user.role === "admin" }}
 							>

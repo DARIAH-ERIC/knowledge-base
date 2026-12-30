@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 
 import { CreateDocumentationPageActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/documentation-pages/_lib/create-documentation-page.schema";
 import { documentationPagesLifecycleAdapter } from "@/lib/data/documentation-pages.lifecycle-adapter";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { insertContentBlockTree } from "@/lib/data/entity-version-fields";
 import { getRequestedSlug } from "@/lib/entity-slug-input";
 import { shouldSaveAndPublish } from "@/lib/form-intent";
@@ -13,13 +13,13 @@ import { createMutationAction, getCreatedSlug } from "@/lib/server/create-mutati
 
 export const createDocumentationPageAction = createMutationAction({
 	schema: CreateDocumentationPageActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "documentation_pages" },
 	revalidate: "/[locale]/dashboard/administrator/documentation-pages",
 	redirect: ({ result }) =>
 		`/dashboard/administrator/documentation-pages/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const type = await tx.query.entityTypes.findFirst({
 			where: { type: "documentation_pages" },
 			columns: { id: true },
@@ -51,7 +51,7 @@ export const createDocumentationPageAction = createMutationAction({
 		await insertContentBlockTree(tx, contentField.id, input.contentBlocks);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, documentationPagesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, documentationPagesLifecycleAdapter);
 		}
 
 		return {

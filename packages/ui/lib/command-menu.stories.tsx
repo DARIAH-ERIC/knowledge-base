@@ -7,6 +7,7 @@ import {
 } from "@heroicons/react/20/solid";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment, useState } from "react";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "./button";
 import {
@@ -124,5 +125,39 @@ export const WithShortcut: Story = {
 				</CommandMenu>
 			</Fragment>
 		);
+	},
+	async play({ canvasElement }) {
+		const document = canvasElement.ownerDocument;
+		const screen = within(document.body);
+
+		/** Without a modifier it is just a letter. `fireEvent` returns if the browser continues. */
+		await expect(fireEvent.keyDown(document.body, { key: "k" })).toBe(true);
+		await expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+		/** Browsers use the same shortcut, for example for the address bar. */
+		for (const modifier of ["ctrlKey", "metaKey"]) {
+			await expect(fireEvent.keyDown(document.body, { key: "k", [modifier]: true })).toBe(false);
+			await expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+			await userEvent.keyboard("{Escape}");
+			await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		}
+	},
+};
+
+export const EscapeButton: Story = {
+	...WithShortcut,
+	async play({ canvas, canvasElement }) {
+		const screen = within(canvasElement.ownerDocument.body);
+
+		await userEvent.click(canvas.getByRole("button"));
+		await userEvent.type(await screen.findByRole("searchbox"), "save");
+
+		/** The name must contain the visible text, and say what the button does. */
+		const button = screen.getByText("Esc");
+		await expect(button).toHaveAccessibleName("Close (Esc)");
+
+		await userEvent.click(button);
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 	},
 };

@@ -6,6 +6,7 @@ import { getExtracted } from "next-intl/server";
 
 import { UpdateNationalConsortiumActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_lib/update-national-consortium.schema";
 import { assertCan } from "@/lib/auth/permissions";
+import { checkSshocMarketplaceActorIdAvailable } from "@/lib/data/sshoc-marketplace-actor-id";
 import { updateManagedOrganisationalUnitDraft } from "@/lib/data/update-managed-organisational-unit";
 import {
 	isDelegatedChange,
@@ -16,11 +17,15 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const updateDelegatedNationalConsortiumAction = createMutationAction({
 	schema: UpdateNationalConsortiumActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "national_consortia" },
 	revalidate: "/[locale]/dashboard/countries",
 	async preCheck({ input, ctx }) {
 		await assertCan(ctx.user, "update", { type: "organisational_unit", id: input.documentId });
+		return checkSshocMarketplaceActorIdAvailable({
+			sshocMarketplaceActorId: input.sshocMarketplaceActorId,
+			excludeDocumentId: input.documentId,
+		});
 	},
 	postCommit({ result, ctx }) {
 		if (result.postCommitData?.startsReview !== true) {

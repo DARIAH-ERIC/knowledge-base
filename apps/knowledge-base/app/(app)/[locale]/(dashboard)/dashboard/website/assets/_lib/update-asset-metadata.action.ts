@@ -9,14 +9,14 @@ import { dispatchWebhook, getAssetCacheTags } from "@/lib/webhook/dispatch-webho
 
 export const updateAssetMetadataAction = createMutationAction({
 	schema: UpdateAssetMetadataInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "assets" },
 	revalidate: "/[locale]/dashboard/website/assets",
 
 	async mutate(tx, input) {
 		const t = await getExtracted();
 		const cacheTags = await getAssetCacheTags(tx, [input.id]);
-		await updateAssetMetadata(input);
+		await updateAssetMetadata(tx, input);
 		return {
 			subjectId: input.id,
 			successMessage: t("Asset metadata saved."),

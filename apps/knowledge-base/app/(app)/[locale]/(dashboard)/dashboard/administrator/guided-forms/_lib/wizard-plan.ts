@@ -73,6 +73,8 @@ export type WizardWarningCode =
 	| "counterpart_present"
 	/** Ending an appointment, but the governance-body relation it pairs with is not open. */
 	| "counterpart_absent"
+	/** Ending an appointment, but another role of the person still needs the counterpart. */
+	| "counterpart_still_needed"
 	/** The counterpart began after the chosen end date, so ending it would invert its period. */
 	| "counterpart_starts_after_end"
 	/** The chosen end date falls before the appointment started. */

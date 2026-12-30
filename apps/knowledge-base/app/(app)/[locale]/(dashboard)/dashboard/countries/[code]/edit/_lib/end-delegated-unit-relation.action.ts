@@ -12,7 +12,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 /** Delegated counterpart of `endUnitRelationAction` for country partner-institution relations. */
 export const endDelegatedUnitRelationAction = createCommandAction({
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "relation_end", subjectType: "unit_relations" },
 	revalidate: "/[locale]/dashboard/countries",
 

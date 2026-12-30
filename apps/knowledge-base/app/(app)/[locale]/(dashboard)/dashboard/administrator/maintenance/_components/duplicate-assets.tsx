@@ -32,10 +32,9 @@ export function DuplicateAssets({
 	const unhashedNotice =
 		unhashedImages > 0 ? (
 			<p className="text-sm text-muted-fg" role="status">
-				{t(
-					"{count} images have no content hash yet and are not compared. Run the content-hash backfill to include them.",
-					{ count: String(unhashedImages) },
-				)}
+				{t("{count} images have no content hash and are not compared.", {
+					count: String(unhashedImages),
+				})}
 			</p>
 		) : null;
 

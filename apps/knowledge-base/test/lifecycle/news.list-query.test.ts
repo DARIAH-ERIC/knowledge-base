@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import {
 	createDraftDocument,
-	discardDraftVersion,
-	publishVersion,
+	discardDraftVersionForAdmin,
+	publishVersionForAdmin,
 	touchVersion,
 } from "@/lib/data/entity-lifecycle";
 import { getNewsForAdmin } from "@/lib/data/news";
@@ -57,8 +57,8 @@ describe("news list query — prefer draft, fallback to published", () => {
 	it("published-only document (after discard) appears with status=published and isPublished=true", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedDraftNews(tx);
-			await publishVersion(tx, documentId, newsLifecycleAdapter);
-			await discardDraftVersion(tx, documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
+			await discardDraftVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 
 			const { data } = await getNewsForAdmin(admin, {}, tx);
 			const matching = data.filter((d) => d.documentId === documentId);
@@ -72,7 +72,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 	it("draft+published document appears exactly once and hides a cloned no-op draft", async () => {
 		await withTransaction(async (tx) => {
 			const { documentId } = await seedDraftNews(tx);
-			await publishVersion(tx, documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 
 			const { data } = await getNewsForAdmin(admin, {}, tx);
 			const matching = data.filter((d) => d.documentId === documentId);
@@ -89,11 +89,26 @@ describe("news list query — prefer draft, fallback to published", () => {
 			const draftOnly = await seedDraftNews(tx);
 
 			const draftAndPublished = await seedDraftNews(tx);
-			await publishVersion(tx, draftAndPublished.documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				draftAndPublished.documentId,
+				newsLifecycleAdapter,
+			);
 
 			const publishedOnly = await seedDraftNews(tx);
-			await publishVersion(tx, publishedOnly.documentId, newsLifecycleAdapter);
-			await discardDraftVersion(tx, publishedOnly.documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				publishedOnly.documentId,
+				newsLifecycleAdapter,
+			);
+			await discardDraftVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				publishedOnly.documentId,
+				newsLifecycleAdapter,
+			);
 
 			const seededIds = new Set([
 				draftOnly.documentId,
@@ -113,7 +128,7 @@ describe("news list query — prefer draft, fallback to published", () => {
 		await withTransaction(async (tx) => {
 			const originalTitle = f.lorem.sentence();
 			const { documentId, versionId: draftVersionId } = await seedDraftNews(tx, originalTitle);
-			await publishVersion(tx, documentId, newsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, documentId, newsLifecycleAdapter);
 
 			const updatedTitle = f.lorem.sentence();
 			await tx
@@ -132,7 +147,12 @@ describe("news list query — prefer draft, fallback to published", () => {
 		await withTransaction(async (tx) => {
 			const originalTitle = f.lorem.sentence();
 			const { documentId, versionId: draftVersionId } = await seedDraftNews(tx, originalTitle);
-			const publishedId = await publishVersion(tx, documentId, newsLifecycleAdapter);
+			const publishedId = await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				documentId,
+				newsLifecycleAdapter,
+			);
 			const publishedVersion = await tx.query.entityVersions.findFirst({
 				where: { id: publishedId },
 				columns: { updatedAt: true },

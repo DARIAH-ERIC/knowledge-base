@@ -3,14 +3,17 @@
 import { revalidatePath } from "next/cache";
 
 import { assertAdmin } from "@/lib/auth/session";
-import { type DeleteUnusedAssetsResult, deleteUnusedAssets } from "@/lib/data/asset-cleanup";
+import {
+	type DeleteUnusedAssetsResult,
+	deleteUnusedAssetsForAdmin,
+} from "@/lib/data/asset-cleanup";
 
 export async function deleteUnusedAssetsAction(
 	ids: Array<string>,
 ): Promise<DeleteUnusedAssetsResult> {
-	const auditSession = await assertAdmin();
+	const { user } = await assertAdmin();
 
-	const result = await deleteUnusedAssets(ids, auditSession.user.id);
+	const result = await deleteUnusedAssetsForAdmin(user, ids);
 
 	revalidatePath("/[locale]/dashboard/administrator/maintenance", "page");
 

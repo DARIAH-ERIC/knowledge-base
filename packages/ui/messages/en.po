@@ -144,6 +144,11 @@ msgctxt "ui.0BUTMv"
 msgid "Search..."
 msgstr ""
 
+#: lib/command-menu.tsx
+msgctxt "ui.l_bdoV"
+msgid "Close (Esc)"
+msgstr "Close (Esc)"
+
 #: lib/date-picker.tsx
 msgctxt "ui.WZXD9N"
 msgid "Date picker"

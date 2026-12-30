@@ -1,7 +1,7 @@
 "use server";
 
 import { UpdatePersonActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_lib/update-person.schema";
-import { getDocumentSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { getDocumentSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { personsLifecycleAdapter } from "@/lib/data/persons.lifecycle-adapter";
 import { updatePersonDraft } from "@/lib/data/save-person-draft";
 import { getRequestedSlug } from "@/lib/entity-slug-input";
@@ -12,19 +12,19 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const updatePersonAction = createMutationAction({
 	schema: UpdatePersonActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "persons" },
 	revalidate: "/[locale]/dashboard/administrator/persons",
 	redirect: ({ result }) => `/dashboard/administrator/persons/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		await updatePersonDraft(tx, input.documentId, {
 			...input,
 			requestedSlug: getRequestedSlug(input.slug),
 		});
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, personsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, personsLifecycleAdapter);
 		}
 
 		return {

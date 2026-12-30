@@ -724,7 +724,7 @@ export async function checkUnitRelationRequirements(
  * carry an end date later than the working group's.
  *
  * A unit is considered inactive when it has at least one relation of the configured trigger status
- * and _none_ of those relations is still ongoing (all have an end date). For every such unit, each
+ * and _all_ of those relations have ended (their last day is over). For every such unit, each
  * person relation of the configured role types that is still ongoing, or that ends after the unit's
  * inactivity date, is reported so its end date can be corrected.
  *
@@ -830,11 +830,17 @@ function humanizeUnitType(unitType: string): string {
 }
 
 /**
- * A unit is inactive when it has trigger relations and none of them is still ongoing (every one has
- * an end date). A unit with no trigger relations, or with any still-open one, is not inactive.
+ * A unit is inactive when it has trigger relations and all of them have ended. An end date is
+ * stored as midnight utc at the start of the last day, and that day still counts. A unit with no
+ * trigger relations, or with any open or future one, is not inactive.
  */
 export function isUnitInactive(durations: Array<RelationDuration>): boolean {
-	return durations.length > 0 && durations.every((duration) => duration.end != null);
+	const startOfToday = new Date().setUTCHours(0, 0, 0, 0);
+
+	return (
+		durations.length > 0 &&
+		durations.every(({ end }) => end != null && end.getTime() < startOfToday)
+	);
 }
 
 /**
@@ -2757,8 +2763,8 @@ export async function checkDuplicateEntities(
  * document/policy link, a license URL, a social-media URL, an embed block's URL, and a
  * working-group report event's URL. URLs embedded inside rich-text content (inline link marks, hero
  * call-to-action buttons) are deliberately out of scope: those legitimately include relative,
- * anchor, and `mailto:` links that this absolute-URL rule would mis-flag, and they need a separate
- * check.
+ * anchor, and `mailto:` links that this absolute-URL rule would mis-flag, and they are checked by
+ * `findTextLinksWithoutScheme`.
  *
  * Reporting only — the correct address cannot be guessed automatically. Shared by the
  * `@dariah-eric/audit` cli scripts and the admin dashboard.

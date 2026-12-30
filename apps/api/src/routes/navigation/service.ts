@@ -140,7 +140,11 @@ export async function getNavigation(db: Database | Transaction, params: GetNavig
 				),
 			),
 		)
-		.orderBy(asc(schema.navigationMenus.name), asc(schema.navigationItems.position));
+		.orderBy(
+			asc(schema.navigationMenus.name),
+			asc(schema.navigationItems.position),
+			asc(schema.navigationItems.id),
+		);
 
 	// Institutions and national consortia have no page of their own — they are surfaced on their
 	// country's members-and-partners page — so their country is resolved in one extra query.

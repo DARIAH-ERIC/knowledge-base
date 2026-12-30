@@ -57,7 +57,8 @@ const searchService = createSearchService({
 const websiteSearchIndex = createWebsiteSearchIndexService({ db, search, searchService });
 
 const { values } = parseArgs({
-	args: process.argv.slice(2),
+	/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+	args: process.argv.slice(2).filter((arg) => arg !== "--"),
 	options: {
 		all: {
 			type: "boolean",
@@ -115,6 +116,10 @@ async function main(): Promise<void> {
 	if (values.all === true) {
 		const result = await websiteSearchIndex.syncWebsiteSearchIndex();
 
+		if (result.failedCount > 0) {
+			process.exitCode = 1;
+		}
+
 		log.info(
 			JSON.stringify(
 				{
@@ -137,11 +142,17 @@ async function main(): Promise<void> {
 		),
 	);
 
-	log.success(
+	const ok = items.every((item) => item.ok);
+
+	if (!ok) {
+		process.exitCode = 1;
+	}
+
+	log.info(
 		JSON.stringify(
 			{
 				count: items.length,
-				ok: items.every((item) => item.ok),
+				ok,
 				items,
 			},
 			null,

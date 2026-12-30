@@ -47,6 +47,7 @@ import type {
 	EndCountryRolePreflight,
 	PersonRoleType,
 } from "@/lib/data/wizard-preflight";
+import { isOrcid } from "@/lib/external-identifier-input";
 import {
 	type OrganisationalUnitOption,
 	toOrganisationalUnitDocumentOptionsPage,
@@ -192,11 +193,12 @@ export function CountryRoleWizard(props: Readonly<CountryRoleWizardProps>): Reac
 
 	const isEndMode = wizardMode === "end";
 
+	const isOrcidInvalid = orcid.trim() !== "" && !isOrcid(orcid);
 	const isStepOneComplete =
 		// Ending an appointment always starts from someone who already has one.
 		isEndMode || mode === "existing"
 			? person != null
-			: name.trim() !== "" && sortName.trim() !== "";
+			: name.trim() !== "" && sortName.trim() !== "" && !isOrcidInvalid;
 	const isStepTwoComplete = isEndMode
 		? appointmentId != null && endDate != null
 		: country != null && roleType != null && start != null;
@@ -208,19 +210,31 @@ export function CountryRoleWizard(props: Readonly<CountryRoleWizardProps>): Reac
 		if (!isEndMode || person == null) {
 			// oxlint-disable-next-line react/set-state-in-effect
 			setAppointments(null);
-			return;
+			return undefined;
 		}
+
+		// A response for a person chosen before must not replace the appointments of the current one.
+		let isOutdated = false;
 
 		startPreflightTransition(async () => {
 			setFailedPreflight(null);
 			try {
 				const result = await openCountryRoleAppointmentsAction(person.id);
+				if (isOutdated) {
+					return;
+				}
 				setAppointments(result);
 				setAppointmentId(result.length === 1 ? (result[0]?.id ?? null) : null);
 			} catch {
-				setFailedPreflight("appointments");
+				if (!isOutdated) {
+					setFailedPreflight("appointments");
+				}
 			}
 		});
+
+		return () => {
+			isOutdated = true;
+		};
 		// The attempt counter is a dependency on purpose: bumping it re-runs a failed check.
 		// oxlint-disable-next-line react/exhaustive-effect-dependencies
 	}, [isEndMode, person, preflightAttempts.appointments]);
@@ -428,7 +442,14 @@ export function CountryRoleWizard(props: Readonly<CountryRoleWizardProps>): Reac
 								isRequired={true}
 								label={t("Person")}
 								loadOnMount={false}
-								onSelect={setPerson}
+								onSelect={(item) => {
+									setPerson(item);
+									// They belong to the person chosen before.
+									if (item.id !== person?.id) {
+										setAppointments(null);
+										setAppointmentId(null);
+									}
+								}}
 								placeholder={t("No person selected")}
 								selectedItem={person}
 							/>
@@ -439,8 +460,9 @@ export function CountryRoleWizard(props: Readonly<CountryRoleWizardProps>): Reac
 									onChange={(value) => {
 										setName(value);
 										// The sort name is almost always "Family, Given"; pre-filling with the name
-										// keeps it a one-field edit rather than a second thing to remember.
-										if (sortName === "") {
+										// keeps it a one-field edit rather than a second thing to remember. It follows
+										// the name until it is edited itself.
+										if (sortName === name) {
 											setSortName(value);
 										}
 									}}
@@ -460,10 +482,12 @@ export function CountryRoleWizard(props: Readonly<CountryRoleWizardProps>): Reac
 									<Input />
 									<FieldError />
 								</TextField>
-								<TextField onChange={setOrcid} value={orcid}>
+								<TextField isInvalid={isOrcidInvalid} onChange={setOrcid} value={orcid}>
 									<Label>{t("ORCID")}</Label>
 									<Input />
-									<FieldError />
+									<FieldError>
+										{t("Enter a valid ORCID, for example 0000-0002-1825-0097.")}
+									</FieldError>
 								</TextField>
 							</Fragment>
 						)}

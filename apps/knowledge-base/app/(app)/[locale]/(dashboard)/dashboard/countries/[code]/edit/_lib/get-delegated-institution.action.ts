@@ -10,7 +10,7 @@ import {
 	selectedImageWith,
 	toSelectedImage,
 } from "@/lib/data/selected-image";
-import { getSocialMediaOptionsByIds } from "@/lib/data/social-media";
+import { addEditableSocialMediaRecords, getSocialMediaOptionsByIds } from "@/lib/data/social-media";
 import { db } from "@/lib/db";
 
 /**
@@ -76,6 +76,9 @@ export async function getDelegatedInstitutionAction(
 		image: unit.image != null ? toSelectedImage(unit.image, imageGridOptions) : null,
 		isPublished: lifecycle?.publishedId != null,
 		socialMediaIds,
-		selectedSocialMediaItems: await getSocialMediaOptionsByIds(socialMediaIds),
+		selectedSocialMediaItems: await addEditableSocialMediaRecords(
+			user,
+			await getSocialMediaOptionsByIds(socialMediaIds),
+		),
 	};
 }

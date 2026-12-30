@@ -1,3 +1,4 @@
+import { getClientAddress } from "@dariah-eric/rate-limiter";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
 import type { ConfigProps as RateLimiterConfig } from "hono-rate-limiter";
@@ -7,21 +8,15 @@ import { env } from "~/config/env.config";
 /**
  * The caller a limit is counted against.
  *
- * `x-forwarded-for` is a comma-separated chain when more than one proxy is in front of the api, so
- * only its first entry identifies the client — keying on the whole string would give the same
- * client different buckets depending on the path its request took. When the header is absent
- * entirely the connection's own address is used, because falling back to a constant would put every
- * such caller in one shared bucket and let any of them exhaust it for all the others.
+ * When the `x-forwarded-for` header is absent entirely the connection's own address is used,
+ * because falling back to a constant would put every such caller in one shared bucket and let any
+ * of them exhaust it for all the others.
  */
-function getClientKey(c: Context): string {
-	const forwardedFor = c.req.header("x-forwarded-for");
+export function getClientKey(c: Context): string {
+	const address = getClientAddress(c.req.header("x-forwarded-for"));
 
-	if (forwardedFor != null) {
-		const [client] = forwardedFor.split(",");
-
-		if (client != null && client.trim() !== "") {
-			return client.trim();
-		}
+	if (address != null) {
+		return address;
 	}
 
 	/**
@@ -89,23 +84,37 @@ export const assetConfig: RateLimiterConfig = {
 };
 
 /**
- * The limit for contact form messages, which send an email for every accepted request.
+ * The visitor of the website a limit is counted against.
  *
- * Only the website's server can call the route, since it requires the access token, so every
- * request arrives from the same address. The website therefore forwards the address of the visitor
- * who submitted the form in the `x-client-ip` header, which can be trusted because only a holder of
- * the access token gets this far (the token check runs before this limiter).
+ * Only for routes which require the access token, so only the website's server can call them, and
+ * every request arrives from the same address. The website therefore forwards the address of the
+ * visitor who submitted the form in the `x-client-ip` header, which can be trusted because only a
+ * holder of the access token gets this far. The token check must run before the limiter.
  */
+function getVisitorKey(c: Context): string {
+	const clientIp = c.req.header("x-client-ip")?.trim();
+
+	if (clientIp != null && clientIp !== "") {
+		return clientIp;
+	}
+
+	return getClientKey(c);
+}
+
+/** The limit for contact form messages, which send an email for every accepted request. */
 export const contactConfig: RateLimiterConfig = {
 	windowMs: 1000 * 60 * 15,
 	limit: 5,
 	keyGenerator(c) {
-		const clientIp = c.req.header("x-client-ip")?.trim();
+		return `contact:${getVisitorKey(c)}`;
+	},
+};
 
-		if (clientIp != null && clientIp !== "") {
-			return `contact:${clientIp}`;
-		}
-
-		return `contact:${getClientKey(c)}`;
+/** The limit for newsletter subscriptions. */
+export const newsletterConfig: RateLimiterConfig = {
+	windowMs: 1000 * 60 * 5,
+	limit: 10,
+	keyGenerator(c) {
+		return `newsletter:${getVisitorKey(c)}`;
 	},
 };

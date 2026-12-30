@@ -1,6 +1,7 @@
+import { isPastDuration } from "@dariah-eric/database/duration";
 import type * as schema from "@dariah-eric/database/schema";
 
-import { type SQL, type asc, sql } from "@/services/db/sql";
+import { type SQL, type SQLWrapper, type asc, sql } from "@/services/db/sql";
 
 /**
  * Order a many-to-many social-media relation by its junction row.
@@ -18,15 +19,16 @@ export const socialMediaByPosition = {
 	},
 };
 
-/**
- * Leave out social media accounts whose duration has ended. Accounts without a duration are always
- * included.
- */
+/** The account has not ended. Accounts without a duration never end. */
+export function isActiveSocialMedia(duration: SQLWrapper): SQL {
+	return sql`(${duration} IS NULL OR NOT ${isPastDuration(duration)})`;
+}
+
+/** Leave out social media accounts whose duration has ended. */
 export const activeSocialMedia = {
 	where: {
-		// `<<` is "strictly left of", i.e. every instant of the duration precedes now.
 		RAW(t: typeof schema.socialMedia): SQL {
-			return sql`(${t.duration} IS NULL OR NOT ${t.duration} << TSTZRANGE(NOW()::TIMESTAMPTZ, NULL))`;
+			return isActiveSocialMedia(t.duration);
 		},
 	},
 };

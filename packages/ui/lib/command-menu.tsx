@@ -93,6 +93,8 @@ export function CommandMenu({
 
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.key === shortcut && (e.metaKey || e.ctrlKey)) {
+				/** Browsers use the same shortcuts, for example for the address bar. */
+				e.preventDefault();
 				onOpenChange?.(true);
 			}
 		};
@@ -175,6 +177,8 @@ export function CommandMenuSearch({
 			/>
 			{escapeButton === true && (
 				<Button
+					// Otherwise the search field names it "Clear search".
+					aria-label={t("Close (Esc)")}
 					className="hidden cursor-default rounded-sm border text-current/90 hover:bg-muted lg:inline lg:px-1.5 lg:py-0.5 lg:text-xs"
 					onPress={() => {
 						state.close();

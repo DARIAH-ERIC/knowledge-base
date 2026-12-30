@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import type { ImageCaptionMode } from "@dariah-eric/database/image-captions";
 import * as schema from "@dariah-eric/database/schema";
 import type { JSONContent } from "@tiptap/core";
@@ -17,7 +18,7 @@ import { getRelatedEntities, getRelatedResources } from "@/lib/relations";
 import { mapSocialMedia, socialMediaByPosition } from "@/lib/social-media";
 import type { Database, Transaction } from "@/middlewares/db";
 import { hardcodedWorkingGroupsGovernanceBody } from "@/routes/governance-bodies/hardcoded-working-groups";
-import { alias, and, count, eq, inArray, sql } from "@/services/db/sql";
+import { alias, and, count, eq, inArray } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
 
 interface GetGovernanceBodiesParams {
@@ -206,7 +207,7 @@ async function getActiveWorkingGroupChairs(db: Database | Transaction) {
 			and(
 				eq(schema.personRoleTypes.type, "is_chair_of"),
 				eq(schema.organisationalUnitTypes.type, "working_group"),
-				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 			),
 		);
 
@@ -327,7 +328,7 @@ async function getActiveGovernanceBodyPersons(
 		.where(
 			and(
 				inArray(governanceBodyEntityVersions.id, governanceBodyIds),
-				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 			),
 		);
 
@@ -422,7 +423,7 @@ export async function getGovernanceBodies(
 					},
 				},
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),
@@ -589,7 +590,7 @@ export async function getGovernanceBodySlugs(
 					},
 				},
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

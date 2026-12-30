@@ -4,19 +4,17 @@ import { HTTPException } from "hono/http-exception";
 import { createRouter } from "@/lib/factory";
 import { describeRoute } from "@/lib/openapi/describe-route";
 import { resolver } from "@/lib/openapi/resolver";
-import { BAD_REQUEST, INTERNAL_SERVER_ERROR, UNAUTHORIZED } from "@/lib/openapi/responses";
+import {
+	BAD_REQUEST,
+	CONFLICT,
+	INTERNAL_SERVER_ERROR,
+	UNAUTHORIZED,
+} from "@/lib/openapi/responses";
 import { validate, validator } from "@/lib/openapi/validator";
 import { GetNewsletters, SubscribeNewsletter } from "@/routes/newsletters/schemas";
 import { getNewsletters, subscribeToNewsletter } from "@/routes/newsletters/service";
 import { env } from "~/config/env.config";
-
-const subscribeRateLimiter = rateLimiter({
-	windowMs: 1000 * 60 * 5,
-	limit: 10,
-	keyGenerator(c) {
-		return c.req.header("x-forwarded-for") ?? "";
-	},
-});
+import { newsletterConfig } from "~/config/rate-limiter.config";
 
 export const router = createRouter()
 	/** GET /api/newsletters */
@@ -60,7 +58,8 @@ export const router = createRouter()
 		describeRoute({
 			tags: ["newsletters"],
 			summary: "Subscribe to newsletter",
-			description: "Subscribe an email address to the Mailchimp mailing list",
+			description:
+				"Subscribe an email address to the Mailchimp mailing list. Requires the api access token; the website forwards the visitor's ip address in the `x-client-ip` header, which the rate limit is counted against.",
 			operationId: "subscribeToNewsletter",
 			"x-cache-tags": [],
 			requestBody: {
@@ -82,11 +81,11 @@ export const router = createRouter()
 				},
 				...BAD_REQUEST,
 				...UNAUTHORIZED,
+				...CONFLICT,
 				...INTERNAL_SERVER_ERROR,
 			},
 			security: [{ apiAccessToken: [] }],
 		}),
-		subscribeRateLimiter,
 		async (c, next) => {
 			if (env.API_ACCESS_TOKEN == null) {
 				throw new Error("Missing API_ACCESS_TOKEN");
@@ -98,6 +97,7 @@ export const router = createRouter()
 
 			await next();
 		},
+		rateLimiter(newsletterConfig),
 		validator("json", SubscribeNewsletter.RequestSchema),
 		async (c) => {
 			const { email } = c.req.valid("json");

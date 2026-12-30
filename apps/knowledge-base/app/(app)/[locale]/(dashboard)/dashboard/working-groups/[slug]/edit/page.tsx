@@ -13,7 +13,7 @@ import { getContributionPersonOptions } from "@/lib/data/contributions";
 import { ensureDraftVersion, getDocumentLifecycleState } from "@/lib/data/entity-lifecycle";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { getPersonRelationRoleOptions, getPersonRelations } from "@/lib/data/person-relations";
-import { getSocialMediaOptions } from "@/lib/data/social-media";
+import { addEditableSocialMediaRecords, getSocialMediaOptions } from "@/lib/data/social-media";
 import { getUserOrganisationalUnitScopes } from "@/lib/data/user-organisational-units";
 import { db } from "@/lib/db";
 import { images } from "@/lib/images";
@@ -76,6 +76,11 @@ export default async function WorkingGroupEditPage(
 		notFound();
 	}
 
+	const selectedSocialMediaItems = await addEditableSocialMediaRecords(
+		user,
+		data.selectedSocialMediaItems,
+	);
+
 	const image =
 		data.unit.image == null
 			? null
@@ -99,7 +104,7 @@ export default async function WorkingGroupEditPage(
 			initialSocialMediaTotal={initialSocialMedia.total}
 			personRelationRoleOptions={personRelationRoleOptions}
 			personRelations={personRelations}
-			selectedSocialMediaItems={data.selectedSocialMediaItems}
+			selectedSocialMediaItems={selectedSocialMediaItems}
 			workingGroup={{ ...data.unit, image }}
 		/>
 	);

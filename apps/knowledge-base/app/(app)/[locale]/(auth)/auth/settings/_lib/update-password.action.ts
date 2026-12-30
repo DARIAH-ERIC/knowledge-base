@@ -13,6 +13,7 @@ import { getIntlLanguage } from "@/lib/i18n/locales";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const updatePasswordAction = createServerAction(
+	{ access: "public" },
 	async function updatePasswordAction(state, formData) {
 		const locale = await getLocale();
 		const t = await getExtracted();

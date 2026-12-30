@@ -182,9 +182,12 @@ interface GetServiceOptionsParams {
  * merging an internal duplicate into a marketplace-ingested service (or the reverse) is the main
  * reason the tool exists, so it must not be scoped to one tab's type filter.
  */
-export async function getServiceOptions(
+export async function getServiceOptionsForAdmin(
+	currentUser: Pick<User, "role">,
 	params: GetServiceOptionsParams = {},
 ): Promise<{ items: Array<ServiceOption>; total: number }> {
+	assertAdminUser(currentUser);
+
 	const { limit = 20, offset = 0, q } = params;
 	const query = q?.trim();
 	const where = matchesAllTerms(query, schema.services.name, schema.services.sshocMarketplaceId);
@@ -202,7 +205,7 @@ export async function getServiceOptions(
 			.innerJoin(schema.serviceTypes, eq(schema.services.typeId, schema.serviceTypes.id))
 			.innerJoin(schema.serviceStatuses, eq(schema.services.statusId, schema.serviceStatuses.id))
 			.where(where)
-			.orderBy(schema.services.name)
+			.orderBy(schema.services.name, schema.services.id)
 			.limit(limit)
 			.offset(offset),
 		db

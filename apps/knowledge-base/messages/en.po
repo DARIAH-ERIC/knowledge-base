@@ -144,6 +144,11 @@ msgctxt "ui.0BUTMv"
 msgid "Search..."
 msgstr ""
 
+#: ../../packages/ui/lib/command-menu.tsx
+msgctxt "ui.l_bdoV"
+msgid "Close (Esc)"
+msgstr "Close (Esc)"
+
 #: ../../packages/ui/lib/date-picker.tsx
 msgctxt "ui.WZXD9N"
 msgid "Date picker"
@@ -1137,6 +1142,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/draft-form-submit-buttons.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
@@ -1427,6 +1433,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
@@ -1709,6 +1716,7 @@ msgid "Type"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/contributions-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
 msgctxt "ZA6cIU"
 msgid "Organisation"
@@ -2003,6 +2011,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/delete-modal.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/person-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/reverse-unit-relations-section.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-relations-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/contributions/_components/contributions-page.tsx
@@ -2343,6 +2352,7 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/edit-action.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-lifecycle-bar.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_components/countries-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/_components/country-reports-page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/documentation-pages/_components/documentation-pages-page.tsx
@@ -2468,6 +2478,17 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-or-policy-target-field.tsx
 msgctxt "JBWS0c"
 msgid "Link"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-list.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/[id]/page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/[id]/page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-summary-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/[year]/[slug]/page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-summary-screen.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/[year]/[slug]/page.tsx
+msgctxt "JudhTj"
+msgid "Download JSON"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/entity-list.tsx
@@ -2791,6 +2812,18 @@ msgid "Search..."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
+msgctxt "-3p2hR"
+msgid "Could not load assets."
+msgstr "Could not load assets."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
+#: app/(app)/[locale]/error-page.tsx
+msgctxt "FazwRl"
+msgid "Try again"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
 msgctxt "rEooS9"
 msgid "No assets found for your search."
 msgstr ""
@@ -2846,6 +2879,12 @@ msgstr ""
 msgctxt "KWv6Ra"
 msgid "No license"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/assets/_components/edit-asset-metadata-dialog.tsx
+msgctxt "9MzyeR"
+msgid "Could not load licenses."
+msgstr "Could not load licenses."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/selected-image-card.tsx
@@ -3112,6 +3151,43 @@ msgid "Edit the details of the selected entry. Changes are saved as a draft unti
 msgstr "Edit the details of the selected entry. Changes are saved as a draft until an administrator publishes them."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "QsHamg"
+msgid "Start date (optional)"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "ZKneN8"
+msgid "End date (optional)"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "2hMzuB"
+msgid "Changes are published right away, everywhere this account is shown. They are not part of the draft."
+msgstr "Changes are published right away, everywhere this account is shown. They are not part of the draft."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-edit-form.tsx
+msgctxt "KlDa9t"
+msgid "Edit social media"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "kpNYDh"
+msgid "\"{name}\" is deleted right away and removed everywhere it is shown, including published pages. This cannot be undone. To only remove it from this form, use the remove button in the list."
+msgstr "\"{name}\" is deleted right away and removed everywhere it is shown, including published pages. This cannot be undone. To only remove it from this form, use the remove button in the list."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "rYF62T"
+msgid "Delete social media"
+msgstr "Delete social media"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "e1IZit"
+msgid "Could not delete the social media account."
+msgstr "Could not delete the social media account."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
 msgctxt "Ak3MsC"
 msgid "Add social media"
@@ -3126,6 +3202,16 @@ msgstr ""
 msgctxt "O5jOXr"
 msgid "Open record"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "s3IOQQ"
+msgid "Edit {name}"
+msgstr "Edit {name}"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
+msgctxt "JpsXCp"
+msgid "Delete {name}"
+msgstr "Delete {name}"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 msgctxt "_IN_vq"
@@ -3148,21 +3234,48 @@ msgid "Fill in the details for the new social media entry."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
-msgctxt "QsHamg"
-msgid "Start date (optional)"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
-msgctxt "ZKneN8"
-msgid "End date (optional)"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-group-create-dialog.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/website/navigation/_components/navigation-menu-create-dialog.tsx
 msgctxt "VzzYJk"
 msgid "Create"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institutions-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-page.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page.tsx
+msgctxt "A44_L1"
+msgid "SSHOC actor ID"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "cr83G4"
+msgid "Search by name"
+msgstr "Search by name"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "o8zCzD"
+msgid "Find an organisation in the SSHOC marketplace to fill in its ID."
+msgstr "Find an organisation in the SSHOC marketplace to fill in its ID."
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "KsFy7q"
+msgid "Search the SSHOC marketplace"
+msgstr "Search the SSHOC marketplace"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "ziXE2t"
+msgid "Search for an organisation…"
+msgstr "Search for an organisation…"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field.tsx
+msgctxt "efsV2_"
+msgid "Use this ID"
+msgstr "Use this ID"
 
 #: app/(app)/[locale]/(dashboard)/dashboard/_components/unit-projects-section.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/project-partners/_components/project-partners-page.tsx
@@ -4209,16 +4322,6 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/[id]/page.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/[id]/page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_components/screens/country-report-summary-screen.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/[year]/[slug]/page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/screens/working-group-report-summary-screen.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/[year]/[slug]/page.tsx
-msgctxt "JudhTj"
-msgid "Download JSON"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/country-reports/[id]/page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-group-reports/[id]/page.tsx
 msgctxt "1mBBwv"
 msgid "External data snapshots could not be loaded. Stored report data is unaffected."
 msgstr ""
@@ -4368,21 +4471,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortium-form.tsx
 msgctxt "QioJTH"
 msgid "ROR"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institution-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/institutions/_components/institutions-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortia-page.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/national-consortia/_components/national-consortium-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-group-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/working-groups/_components/working-groups-page.tsx
-msgctxt "A44_L1"
-msgid "SSHOC actor ID"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/eric/_components/eric-edit-form.tsx
@@ -4541,12 +4629,6 @@ msgid "Administrator dashboard - Governance bodies"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
-#: app/(app)/[locale]/error-page.tsx
-msgctxt "FazwRl"
-msgid "Try again"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
 msgctxt "IxCaD7"
 msgid "Appointment to end"
 msgstr ""
@@ -4670,6 +4752,11 @@ msgid "ORCID"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
+msgctxt "p24zre"
+msgid "Enter a valid ORCID, for example 0000-0002-1825-0097."
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/country-role-wizard.tsx
 msgctxt "cCivJ9"
 msgid "Which appointment is ending, and when. The governance-body membership it pairs with is closed on the same date, and is shown on the next step."
 msgstr ""
@@ -4786,6 +4873,11 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/institution-relations/_components/institution-relations-page.tsx
 msgctxt "_2syl4"
 msgid "No institution selected"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/partner-institution-wizard.tsx
+msgctxt "3mM-pm"
+msgid "Enter a valid ROR, for example 03prydq77."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/partner-institution-wizard.tsx
@@ -4939,6 +5031,11 @@ msgstr ""
 msgctxt "Gn_6Ls"
 msgid "{person} holds no open membership of the governance body that {relation} pairs with, so there is nothing to end there."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/wizard-warnings.tsx
+msgctxt "gQrWnq"
+msgid "{person} also holds the role {other} beyond this end date, so the relation {relation} {unit} is left unchanged."
+msgstr "{person} also holds the role {other} beyond this end date, so the relation {relation} {unit} is left unchanged."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_components/wizard-warnings.tsx
 msgctxt "v_QSJt"
@@ -5471,6 +5568,7 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/inactive-unit-relations-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/mutually-exclusive-relations-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/paired-relations-check.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/unit-relation-requirements-check.tsx
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
 msgctxt "19AjgC"
@@ -5488,8 +5586,8 @@ msgid "is a member"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/duplicate-assets.tsx
-msgctxt "rQ-e9u"
-msgid "{count} images have no content hash yet and are not compared. Run the content-hash backfill to include them."
+msgctxt "NWM1Lc"
+msgid "{count} images have no content hash and are not compared."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/duplicate-assets.tsx
@@ -5752,6 +5850,12 @@ msgid "Web addresses"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "j7cjG3"
+msgid "Links in texts"
+msgstr "Links in texts"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
 msgctxt "5UqO6_"
 msgid "Pairs of relations which must always be recorded together, e.g. a national representative must also be a member of the General Assembly, and a national coordinator must also be a member of the National Coordinator Committee, for the same period."
 msgstr ""
@@ -5780,6 +5884,11 @@ msgstr ""
 msgctxt "5RySGP"
 msgid "Records whose stored web address is not a valid https URL: a missing or non-https scheme, or a value that does not parse. Covers event and opportunity websites, document and policy links, license URLs, social-media links, embed blocks, and working-group report events. A social-media entry may also be an email address. Reported only — the correct address needs an editor."
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
+msgctxt "Znj79B"
+msgid "Links in texts, captions and buttons whose address was saved without https:// (or without mailto: for an email address), so that they lead to a page which does not exist. To correct one, open the link in the editor, apply it again, and save. The address is then completed as suggested. For a button of a hero, saving is enough. Texts in reports are not checked."
+msgstr "Links in texts, captions and buttons whose address was saved without https:// (or without mailto: for an email address), so that they lead to a page which does not exist. To correct one, open the link in the editor, apply it again, and save. The address is then completed as suggested. For a button of a hero, saving is enough. Texts in reports are not checked."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/maintenance-dashboard.tsx
 msgctxt "6boAFD"
@@ -6111,6 +6220,13 @@ msgid "Country report social media KPIs"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/merge-summary-list.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
+msgctxt "nwYGQF"
+msgid "Stable links"
+msgstr "Stable links"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/merge-summary-list.tsx
 msgctxt "rs-xDg"
 msgid "Impact case study contributors"
 msgstr ""
@@ -6316,6 +6432,85 @@ msgctxt "FX4hV4"
 msgid "Update slug"
 msgstr ""
 
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "NYyW_n"
+msgid "Caption in the media library"
+msgstr "Caption in the media library"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "0Ie89j"
+msgid "Embed caption"
+msgstr "Embed caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "c7Aevf"
+msgid "Gallery caption"
+msgstr "Gallery caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "Nz5bQX"
+msgid "Hero button"
+msgstr "Hero button"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "uZqsTE"
+msgid "Hero caption"
+msgstr "Hero caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "Dk2PmQ"
+msgid "Image caption"
+msgstr "Image caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "x0MjDW"
+msgid "Main image caption"
+msgstr "Main image caption"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "Knf4HS"
+msgid "Text beside an image"
+msgstr "Text beside an image"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "boPEl4"
+msgid "Caption of an image with text"
+msgstr "Caption of an image with text"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "aA8bDw"
+msgid "Text"
+msgstr "Text"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
+msgctxt "7Y6Yvq"
+msgid "Record"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-details.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page.tsx
+msgctxt "rvirM2"
+msgid "Location"
+msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "CQow6s"
+msgid "Linked text"
+msgstr "Linked text"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "e6Ph5-"
+msgid "Address"
+msgstr "Address"
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/text-links-check.tsx
+msgctxt "7j77pC"
+msgid "Suggestion"
+msgstr "Suggestion"
+
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/unit-relation-requirements-check.tsx
 msgctxt "WmR5-O"
 msgid "Unit relation requirements"
@@ -6435,11 +6630,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
 msgctxt "7B9GNU"
 msgid "invalid"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
-msgctxt "7Y6Yvq"
-msgid "Record"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/maintenance/_components/web-addresses-check.tsx
@@ -6632,12 +6822,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
 msgctxt "IL4aWn"
 msgid "Enter a website or social media profile of the person."
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/administrator/social-media/_components/social-media-edit-form.tsx
-msgctxt "KlDa9t"
-msgid "Edit social media"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/persons/_components/person-social-media-fields.tsx
@@ -7104,6 +7288,12 @@ msgstr ""
 msgctxt "VXxUj1"
 msgid "New reporting campaign"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/reporting-campaign-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "FHcvU_"
+msgid "The year can only be changed before the campaign is launched."
+msgstr "The year can only be changed before the campaign is launched."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/reporting-campaign-form.tsx
 msgctxt "0UUTND"
@@ -9385,12 +9575,6 @@ msgid "Choose the published document or policy the website serves at each of the
 msgstr "Choose the published document or policy the website serves at each of these stable urls. Links to them keep working when a new version replaces the current one."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/documents-policies-page.tsx
-msgctxt "nwYGQF"
-msgid "Stable links"
-msgstr "Stable links"
-
-#: app/(app)/[locale]/(dashboard)/dashboard/website/documents-policies/_components/document-policy-aliases-form.tsx
 msgctxt "6M75Yq"
 msgid "Search documents and policies..."
 msgstr "Search documents and policies..."
@@ -9544,13 +9728,6 @@ msgstr ""
 #: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-create-form.tsx
 msgctxt "C-Npdp"
 msgid "New event"
-msgstr ""
-
-#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-details.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-form.tsx
-#: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/events-page.tsx
-msgctxt "rvirM2"
-msgid "Location"
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/website/events/_components/event-edit.tsx
@@ -10456,9 +10633,19 @@ msgid "A record with these values already exists."
 msgstr ""
 
 #: lib/server/get-user-facing-error-message.ts
+msgctxt "Jfqrmj"
+msgid "An embed block has no URL or title. Fill in both, or remove the block."
+msgstr ""
+
+#: lib/server/get-user-facing-error-message.ts
 msgctxt "p94UAR"
 msgid "An image block has no image from the media library. Pick an image for it, or remove the block."
 msgstr ""
+
+#: lib/server/get-user-facing-error-message.ts
+msgctxt "gUlafC"
+msgid "This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted."
+msgstr "This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted."
 
 #: lib/server/get-user-facing-error-message.ts
 msgctxt "bK-L0p"

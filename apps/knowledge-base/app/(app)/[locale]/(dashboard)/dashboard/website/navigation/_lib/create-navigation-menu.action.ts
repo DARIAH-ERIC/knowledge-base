@@ -9,7 +9,7 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createNavigationMenuAction = createMutationAction({
 	schema: CreateNavigationMenuActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "navigation" },
 	revalidate: "/[locale]/dashboard/website/navigation",
 

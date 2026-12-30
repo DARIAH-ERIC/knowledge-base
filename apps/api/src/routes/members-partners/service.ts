@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import type { ImageCaptionMode } from "@dariah-eric/database/image-captions";
 import * as schema from "@dariah-eric/database/schema";
 import type { JSONContent } from "@tiptap/core";
@@ -279,9 +280,7 @@ function buildActiveRelationExistsFilter(
 	status: RelationStatus | Array<RelationStatus>,
 	relatedType: "eric" | "country",
 ) {
-	const durationContainsNow = sql`
-		${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ
-	`;
+	const durationContainsNow = isCurrentDuration(schema.organisationalUnitsRelations.duration);
 
 	// Unit↔unit relations are document-level; the related unit is resolved from its document id to
 	// any of its versions to check the related type. idRef is a version id of the owning unit.
@@ -330,9 +329,7 @@ function buildActiveRelationToUnitFilter(
 	relatedType: "eric" | "country",
 	relatedUnitId: string | SQLWrapper,
 ) {
-	const durationContainsNow = sql`
-		${schema.organisationalUnitsRelations.duration} @> NOW()::TIMESTAMPTZ
-	`;
+	const durationContainsNow = isCurrentDuration(schema.organisationalUnitsRelations.duration);
 
 	// Unit↔unit relations are document-level; idRef and relatedUnitId are version ids resolved to
 	// their document ids, and the related unit's type is checked via any of its versions.
@@ -379,6 +376,7 @@ async function getInstitutionsByRelation(
 	status: RelationStatus | Array<RelationStatus>,
 ) {
 	const items = (await db.query.organisationalUnits.findMany({
+		strategy: "basic",
 		where: {
 			entityVersion: {
 				status: {
@@ -410,6 +408,7 @@ async function getInstitutionsByRelation(
 			},
 			socialMedia: {
 				...socialMediaByPosition,
+				...activeSocialMedia,
 				columns: {
 					url: true,
 				},
@@ -656,7 +655,7 @@ async function getContributors(db: Database | Transaction, countryId: string) {
 		.where(
 			and(
 				eq(schema.personsToOrganisationalUnits.organisationalUnitDocumentId, countryDocumentId),
-				sql`${schema.personsToOrganisationalUnits.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(schema.personsToOrganisationalUnits.duration),
 				sql`
 					${schema.personRoleTypes.type} IN (
 						'is_contact_for',
@@ -872,7 +871,7 @@ export async function getMemberOrPartnerSlugs(
 				},
 				image: imageAssetColumns,
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

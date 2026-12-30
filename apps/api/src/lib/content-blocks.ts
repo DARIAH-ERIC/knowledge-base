@@ -103,6 +103,11 @@ export const DataContentBlockSchema = v.object({
 	type: v.literal("data"),
 	dataType: v.picklist(schema.dataContentBlockTypesEnum),
 	limit: v.nullable(v.number()),
+	/**
+	 * The entries an editor picked, in that order, or `null` when the block lists the most recent
+	 * ones. An entry may have been unpublished since it was picked.
+	 */
+	selectedIds: v.nullable(v.array(v.string())),
 });
 
 export const HeroContentBlockSchema = v.object({
@@ -244,6 +249,7 @@ export async function getContentBlocks(db: Database | Transaction, entityId: str
 			imageLicenseName: schema.licenses.name,
 			imageLicenseUrl: schema.licenses.url,
 			dataLimit: schema.dataContentBlocks.limit,
+			dataSelectedIds: schema.dataContentBlocks.selectedIds,
 			dataType: schema.dataContentBlockTypes.type,
 			heroTitle: schema.heroContentBlocks.title,
 			heroEyebrow: schema.heroContentBlocks.eyebrow,
@@ -346,6 +352,11 @@ export async function getContentBlocks(db: Database | Transaction, entityId: str
 	for (const row of rows) {
 		if (!fieldMap.has(row.fieldId)) {
 			fieldMap.set(row.fieldId, { name: row.fieldName, blocks: [] });
+		}
+
+		// Saving an embed which was never filled in used to store a block without any content.
+		if (row.blockType === "embed" && row.embedUrl == null) {
+			continue;
 		}
 
 		const block = normalizeRow(row);
@@ -720,6 +731,7 @@ function normalizeRow(row: {
 	imageLicenseName: string | null;
 	imageLicenseUrl: string | null;
 	dataLimit: number | null;
+	dataSelectedIds: unknown;
 	dataType: string | null;
 	heroTitle: string | null;
 	heroEyebrow: string | null;
@@ -825,6 +837,7 @@ function normalizeRow(row: {
 				type: "data",
 				dataType: row.dataType as (typeof schema.dataContentBlockTypesEnum)[number],
 				limit: row.dataLimit,
+				selectedIds: row.dataSelectedIds as Array<string> | null,
 			};
 		}
 		case "hero": {

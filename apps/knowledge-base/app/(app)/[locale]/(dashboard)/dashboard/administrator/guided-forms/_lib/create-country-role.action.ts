@@ -5,8 +5,8 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { CreateCountryRoleActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/create-country-role.schema";
-import { recordAuditEvent } from "@/lib/audit/audit-log";
-import { createDraftDocumentFromTitle, publishVersion } from "@/lib/data/entity-lifecycle";
+import { getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
+import { createDraftDocumentFromTitle, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { personsLifecycleAdapter } from "@/lib/data/persons.lifecycle-adapter";
 import {
 	getExistingPersonRelations,
@@ -19,6 +19,7 @@ import type { Transaction } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
 import { eq } from "@/lib/db/sql";
 import { shouldSaveAndPublish } from "@/lib/form-intent";
+import { syncWebsiteDocumentForEntity } from "@/lib/search/website-index";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
@@ -36,14 +37,14 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  */
 export const createCountryRoleAction = createMutationAction({
 	schema: CreateCountryRoleActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "persons" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/persons",
 		"/[locale]/dashboard/administrator/guided-forms",
 	],
 
-	async mutate(tx, input, { formData, user }) {
+	async mutate(tx, input, { formData, user, realUser, isImpersonating }) {
 		const t = await getExtracted();
 
 		let personDocumentId = input.personDocumentId;
@@ -72,7 +73,7 @@ export const createCountryRoleAction = createMutationAction({
 			didCreatePerson = true;
 
 			if (shouldSaveAndPublish(formData)) {
-				await publishVersion(tx, created.documentId, personsLifecycleAdapter);
+				await publishVersionForAdmin(user, tx, created.documentId, personsLifecycleAdapter);
 			}
 		}
 
@@ -124,7 +125,7 @@ export const createCountryRoleAction = createMutationAction({
 			});
 
 			await recordAuditEvent(tx, {
-				actorUserId: user.id,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: "create",
 				subjectType: "contributions",
 				subjectId: id,
@@ -151,7 +152,7 @@ export const createCountryRoleAction = createMutationAction({
 				.where(eq(schema.personsToOrganisationalUnits.id, counterpart.rowToWiden.id));
 
 			await recordAuditEvent(tx, {
-				actorUserId: user.id,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: "update",
 				subjectType: "contributions",
 				subjectId: counterpart.rowToWiden.id,
@@ -170,7 +171,7 @@ export const createCountryRoleAction = createMutationAction({
 			});
 
 			await recordAuditEvent(tx, {
-				actorUserId: user.id,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: "create",
 				subjectType: "contributions",
 				subjectId: id,
@@ -200,7 +201,10 @@ export const createCountryRoleAction = createMutationAction({
 		};
 	},
 
-	async postCommit() {
+	async postCommit({ result, ctx }) {
+		if (shouldSaveAndPublish(ctx.formData)) {
+			await syncWebsiteDocumentForEntity(result.subjectId);
+		}
 		await dispatchWebhook({ tags: ["persons"] });
 	},
 });

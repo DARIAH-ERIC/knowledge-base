@@ -8,8 +8,9 @@ import {
 	type CountryRoleType,
 	countryRoleRuleByRoleType,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/wizard-registry";
-import { recordAuditEvent } from "@/lib/audit/audit-log";
+import { getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
 import {
+	findRoleNeedingCounterpart,
 	getExistingPersonRelations,
 	resolveOpenCounterpartToEnd,
 } from "@/lib/data/wizard-preflight";
@@ -27,19 +28,22 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  * as a duration mismatch. It is the easier half to forget: the appointment is the one people go
  * looking for.
  *
+ * The seat stays open while the person holds another role which needs it, e.g. a deputy who became
+ * coordinator.
+ *
  * The counterpart is resolved here rather than taken from the request, so the row that gets closed
  * is always the one the rule points at.
  */
 export const endCountryRoleAction = createMutationAction({
 	schema: EndCountryRoleActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "relation_end", subjectType: "contributions" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/persons",
 		"/[locale]/dashboard/administrator/guided-forms",
 	],
 
-	async mutate(tx, input, { user }) {
+	async mutate(tx, input, { user, realUser, isImpersonating }) {
 		const t = await getExtracted();
 
 		const appointment = await tx.query.personsToOrganisationalUnits.findFirst({
@@ -70,7 +74,7 @@ export const endCountryRoleAction = createMutationAction({
 			.where(eq(schema.personsToOrganisationalUnits.id, appointment.id));
 
 		await recordAuditEvent(tx, {
-			actorUserId: user.id,
+			...getAuditActor({ user, realUser, isImpersonating }),
 			action: "relation_end",
 			subjectType: "contributions",
 			subjectId: appointment.id,
@@ -81,19 +85,24 @@ export const endCountryRoleAction = createMutationAction({
 		// counterpart may have been closed in the meantime.
 		const existing = await getExistingPersonRelations(tx, appointment.personDocumentId);
 		const counterpart = await resolveOpenCounterpartToEnd(tx, roleType, existing);
+		const otherRole = findRoleNeedingCounterpart(roleType, existing, {
+			appointmentId: appointment.id,
+			end: input.end,
+		});
 
 		let didEndCounterpart = false;
 
-		// An open counterpart that began after the end date would be inverted by it; the preflight
-		// warns about that case and it is left for the admin to sort out by hand.
-		if (counterpart != null && counterpart.start <= input.end) {
+		// The counterpart stays open while another role of the person needs it. One that began after the
+		// end date would be inverted by it; the preflight warns about that case and it is left for the
+		// admin to sort out by hand.
+		if (counterpart != null && otherRole == null && counterpart.start <= input.end) {
 			await tx
 				.update(schema.personsToOrganisationalUnits)
 				.set({ duration: { start: counterpart.start, end: input.end } })
 				.where(eq(schema.personsToOrganisationalUnits.id, counterpart.relationId));
 
 			await recordAuditEvent(tx, {
-				actorUserId: user.id,
+				...getAuditActor({ user, realUser, isImpersonating }),
 				action: "relation_end",
 				subjectType: "contributions",
 				subjectId: counterpart.relationId,

@@ -6,7 +6,7 @@ import { UpdateInternalPageActionInputSchema } from "@/app/(app)/[locale]/(dashb
 import {
 	ensureDraftVersion,
 	getDocumentSlug,
-	publishVersion,
+	publishVersionForAdmin,
 	touchVersion,
 } from "@/lib/data/entity-lifecycle";
 import {
@@ -21,7 +21,7 @@ import { createMutationAction, getResultSlug } from "@/lib/server/create-mutatio
 
 export const updateInternalPageAction = createMutationAction({
 	schema: UpdateInternalPageActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "internal_pages" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/internal-pages",
@@ -31,7 +31,7 @@ export const updateInternalPageAction = createMutationAction({
 	redirect: ({ result }) =>
 		`/dashboard/administrator/internal-pages/${getResultSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const draftVersionId = await ensureDraftVersion(
 			tx,
 			input.documentId,
@@ -51,7 +51,7 @@ export const updateInternalPageAction = createMutationAction({
 		await touchVersion(tx, draftVersionId);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, input.documentId, internalPagesLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, input.documentId, internalPagesLifecycleAdapter);
 		}
 
 		return {

@@ -3,6 +3,7 @@ import * as v from "valibot";
 
 import { ContentBlockInputSchema } from "@/lib/content-block-input";
 import { EntitySlugInputSchema } from "@/lib/entity-slug-input";
+import { OrcidInputSchema } from "@/lib/external-identifier-input";
 import { FeaturedImageCaptionInputSchema } from "@/lib/featured-image-input";
 import { PersonSocialMediaInputSchema } from "@/lib/person-social-media-input";
 
@@ -11,7 +12,7 @@ export const UpdatePersonActionInputSchema = v.object({
 	...v.pick(PersonUpdateSchema, ["name", "sortName"]).entries,
 	slug: EntitySlugInputSchema,
 	email: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
-	orcid: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
+	orcid: v.nullish(OrcidInputSchema, null),
 	imageKey: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
 	...FeaturedImageCaptionInputSchema,
 	...PersonSocialMediaInputSchema,

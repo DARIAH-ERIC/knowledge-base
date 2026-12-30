@@ -8,6 +8,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const resendEmailVerificationCodeAction = createServerAction(
+	{ access: "public" },
 	async function resendEmailVerificationCodeAction() {
 		const t = await getExtracted();
 

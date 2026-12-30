@@ -4,7 +4,7 @@ import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 
 import { CreateCountryActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/countries/_lib/create-country.schema";
-import { createDraftDocumentWithSlug, publishVersion } from "@/lib/data/entity-lifecycle";
+import { createDraftDocumentWithSlug, publishVersionForAdmin } from "@/lib/data/entity-lifecycle";
 import { replaceEntityVersionFieldContentBlocks } from "@/lib/data/entity-version-fields";
 import { organisationalUnitsLifecycleAdapter } from "@/lib/data/organisational-units.lifecycle-adapter";
 import { filterToPublishedDocumentIds } from "@/lib/data/relations";
@@ -17,12 +17,12 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const createCountryAction = createMutationAction({
 	schema: CreateCountryActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "countries" },
 	revalidate: "/[locale]/dashboard/administrator/countries",
 	redirect: ({ result }) => `/dashboard/administrator/countries/${getCreatedSlug(result)}/details`,
 
-	async mutate(tx, input, { formData }) {
+	async mutate(tx, input, { formData, user }) {
 		const entityType = await tx.query.entityTypes.findFirst({
 			where: { type: "organisational_units" },
 			columns: { id: true },
@@ -89,7 +89,7 @@ export const createCountryAction = createMutationAction({
 		);
 
 		if (shouldSaveAndPublish(formData)) {
-			await publishVersion(tx, documentId, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(user, tx, documentId, organisationalUnitsLifecycleAdapter);
 		}
 
 		return {

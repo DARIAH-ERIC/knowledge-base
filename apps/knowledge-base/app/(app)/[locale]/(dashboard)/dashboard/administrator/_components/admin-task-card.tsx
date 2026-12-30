@@ -31,7 +31,7 @@ const STUCK_RUNNING_THRESHOLD_MS = 60 * 60 * 1000;
 interface AdminTaskCardProps {
 	actionLabel: string;
 	description: string;
-	formAction: ServerAction<void>;
+	formAction: ServerAction;
 	latestJob: LatestBackgroundJob | null;
 	title: string;
 }

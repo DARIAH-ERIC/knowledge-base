@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	type CountryMembershipRule,
@@ -209,6 +209,37 @@ describe("isUnitInactive", () => {
 			]),
 		).toBe(true);
 	});
+
+	describe("when the end date is near", () => {
+		beforeEach(() => {
+			vi.useFakeTimers({ now: d("2024-06-15T12:00:00Z") });
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it("is not inactive before its end date", () => {
+			expect(
+				isUnitInactive([
+					{ start: d("2016-01-01T00:00:00Z"), end: d("2018-01-01T00:00:00Z") },
+					{ start: d("2020-01-01T00:00:00Z"), end: d("2024-12-31T00:00:00Z") },
+				]),
+			).toBe(false);
+		});
+
+		it("is not inactive on its last day", () => {
+			expect(
+				isUnitInactive([{ start: d("2020-01-01T00:00:00Z"), end: d("2024-06-15T00:00:00Z") }]),
+			).toBe(false);
+		});
+
+		it("is inactive on the day after its last day", () => {
+			expect(
+				isUnitInactive([{ start: d("2020-01-01T00:00:00Z"), end: d("2024-06-14T00:00:00Z") }]),
+			).toBe(true);
+		});
+	});
 });
 
 describe("isRelationInconsistentWithInactiveUnit", () => {
@@ -319,6 +350,20 @@ describe("buildInactiveUnitRelationFindings", () => {
 		]);
 
 		expect(findings.map((finding) => finding.personDocumentId)).toEqual(["ongoing", "overruns"]);
+	});
+
+	it("ignores relations to a unit whose end date is in the future", () => {
+		const nextYear = new Date();
+		nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
+		const endingDurations = new Map<string, Array<RelationDuration>>([
+			["wg-1", [{ start: d("2010-01-01T00:00:00Z"), end: nextYear }]],
+		]);
+
+		const findings = buildInactiveUnitRelationFindings(rule, endingDurations, details, [
+			chair("p1", { start: d("2015-01-01T00:00:00Z") }),
+		]);
+
+		expect(findings).toEqual([]);
 	});
 
 	it("ignores relations to a unit that is still active", () => {

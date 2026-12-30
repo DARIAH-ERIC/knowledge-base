@@ -17,7 +17,7 @@ import { UserFacingError } from "@/lib/user-facing-error";
 import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 export const deleteContributionAction = createCommandAction({
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "delete", subjectType: "contributions" },
 	revalidate: [
 		"/[locale]/dashboard/administrator/contributions",
@@ -60,7 +60,7 @@ export const deleteContributionAction = createCommandAction({
 
 	async postCommit({ result, ctx }) {
 		await dispatchWebhook({ tags: ["persons"] });
-		if (result.deletedRelation != null && ctx.user != null) {
+		if (result.deletedRelation != null) {
 			await sendRelationChangeNotification({
 				change: "deleted",
 				relation: result.deletedRelation,

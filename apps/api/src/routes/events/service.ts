@@ -373,7 +373,7 @@ export async function getEventSlugs(db: Database | Transaction, params: GetEvent
 				},
 				image: imageAssetColumns,
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),

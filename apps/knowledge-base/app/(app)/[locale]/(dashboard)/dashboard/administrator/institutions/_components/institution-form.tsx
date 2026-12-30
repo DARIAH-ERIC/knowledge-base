@@ -25,6 +25,8 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/image-select-field";
 import { RichTextContentBlocksField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/rich-text-content-blocks-field";
 import { SocialMediaRelationsFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields";
+import { SshocActorIdField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field";
+import type { SelectedSocialMediaItem } from "@/lib/data/social-media";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
 interface InstitutionFormFieldsProps {
@@ -38,12 +40,15 @@ interface InstitutionFormFieldsProps {
 	} & { image: SelectedImage | null };
 	/** Whether the edited entity is published, which freezes its slug. Unused when creating. */
 	isPublished?: boolean;
-	/** `false` on delegated (non-admin) forms: choosing the public URL is an administrator task. */
+	/**
+	 * `false` on delegated (non-admin) forms: choosing the public URL is an administrator task, and
+	 * so is opening the pages of social media records.
+	 */
 	showSlug?: boolean;
 	initialSocialMediaIds?: Array<string>;
 	initialSocialMediaItems?: Array<{ id: string; name: string; description?: string }>;
 	initialSocialMediaTotal?: number;
-	selectedSocialMediaItems?: Array<{ id: string; name: string; description?: string }>;
+	selectedSocialMediaItems?: Array<SelectedSocialMediaItem>;
 }
 
 /**
@@ -90,19 +95,7 @@ export function InstitutionFormFields(props: Readonly<InstitutionFormFieldsProps
 					<FieldError />
 				</TextField>
 
-				<TextField
-					defaultValue={
-						institution?.sshocMarketplaceActorId != null
-							? String(institution.sshocMarketplaceActorId)
-							: undefined
-					}
-					name="sshocMarketplaceActorId"
-					type="number"
-				>
-					<Label>{t("SSHOC actor ID")}</Label>
-					<Input />
-					<FieldError />
-				</TextField>
+				<SshocActorIdField defaultValue={institution?.sshocMarketplaceActorId} />
 
 				<TextField defaultValue={institution?.summary ?? undefined} name="summary">
 					<Label>{t("Summary")}</Label>
@@ -147,6 +140,7 @@ export function InstitutionFormFields(props: Readonly<InstitutionFormFieldsProps
 					<Separator className="my-6" />
 
 					<SocialMediaRelationsFields
+						canManageRecords={showSlug}
 						description={t("Link social media accounts to this institution.")}
 						initialSocialMediaIds={initialSocialMediaIds}
 						initialSocialMediaItems={initialSocialMediaItems}

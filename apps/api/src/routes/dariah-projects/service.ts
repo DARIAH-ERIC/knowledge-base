@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 
 import { getContentBlocks } from "@/lib/content-blocks";
@@ -11,7 +12,7 @@ import {
 	getPublishedProjectPartnersByDocuments,
 } from "@/lib/project-partners";
 import { getRelatedEntities, getRelatedResources } from "@/lib/relations";
-import { socialMediaByPosition } from "@/lib/social-media";
+import { activeSocialMedia, socialMediaByPosition } from "@/lib/social-media";
 import type { Database, Transaction } from "@/middlewares/db";
 import { EmptyFilter, count, eq, not, sql } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
@@ -64,6 +65,7 @@ export async function getDariahProjects(
 
 	const [items, aggregate] = await Promise.all([
 		db.query.dariahProjects.findMany({
+			strategy: "basic",
 			where: {
 				entityVersion: {
 					status: {
@@ -73,7 +75,7 @@ export async function getDariahProjects(
 				RAW:
 					status != null
 						? (t) => {
-								const durationContainsNow = sql`${t.duration} @> NOW()::TIMESTAMPTZ`;
+								const durationContainsNow = isCurrentDuration(t.duration);
 								return status === "active"
 									? durationContainsNow
 									: sql`not (${durationContainsNow})`;
@@ -107,6 +109,7 @@ export async function getDariahProjects(
 				},
 				socialMedia: {
 					...socialMediaByPosition,
+					...activeSocialMedia,
 					columns: {
 						id: true,
 						url: true,
@@ -137,8 +140,8 @@ export async function getDariahProjects(
 			.where(
 				status != null
 					? status === "active"
-						? sql`${schema.dariahProjects.duration} @> NOW()::TIMESTAMPTZ`
-						: not(sql`${schema.dariahProjects.duration} @> NOW()::TIMESTAMPTZ`)
+						? isCurrentDuration(schema.dariahProjects.duration)
+						: not(isCurrentDuration(schema.dariahProjects.duration))
 					: undefined,
 			),
 	]);
@@ -179,6 +182,7 @@ export async function getDariahProjectById(
 
 	const [item, fields] = await Promise.all([
 		db.query.dariahProjects.findFirst({
+			strategy: "basic",
 			where: {
 				id,
 				entityVersion: {
@@ -214,6 +218,7 @@ export async function getDariahProjectById(
 				},
 				socialMedia: {
 					...socialMediaByPosition,
+					...activeSocialMedia,
 					columns: {
 						id: true,
 						url: true,
@@ -298,7 +303,7 @@ export async function getDariahProjectSlugs(
 					},
 				},
 			},
-			orderBy: { entityVersion: { updatedAt: "desc" } },
+			orderBy: { entityVersion: { updatedAt: "desc" }, id: "desc" },
 			limit,
 			offset,
 		}),
@@ -333,6 +338,7 @@ export async function getDariahProjectBySlug(
 	const { slug } = params;
 
 	const item = await db.query.dariahProjects.findFirst({
+		strategy: "basic",
 		where: {
 			entityVersion: {
 				status: {
@@ -370,6 +376,7 @@ export async function getDariahProjectBySlug(
 			},
 			socialMedia: {
 				...socialMediaByPosition,
+				...activeSocialMedia,
 				columns: {
 					id: true,
 					url: true,

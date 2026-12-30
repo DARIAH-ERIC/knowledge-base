@@ -2,7 +2,7 @@ import { assert, log } from "@acdh-oeaw/lib";
 import { createUserWithPassword } from "@dariah-eric/auth";
 import { createDatabaseService } from "@dariah-eric/database";
 import * as schema from "@dariah-eric/database/schema";
-import { and, eq } from "@dariah-eric/database/sql";
+import { and, eq, sql } from "@dariah-eric/database/sql";
 
 import { env } from "../config/env.config";
 
@@ -38,10 +38,10 @@ async function main(): Promise<void> {
 		assert(name, "Missing ADMIN_NAME environment variable.");
 		assert(password, "Missing ADMIN_PASSWORD environment variable.");
 
-		const existingUser = await db.query.users.findFirst({
-			where: { email },
-			columns: { id: true },
-		});
+		const [existingUser] = await db
+			.select({ id: schema.users.id })
+			.from(schema.users)
+			.where(eq(sql`LOWER(${schema.users.email})`, email.toLowerCase()));
 
 		if (existingUser == null) {
 			const user = await createUserWithPassword({

@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type * as DbModule from "@/lib/db";
 import type { Transaction } from "@/lib/db";
+import { eq } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
 
 /**
@@ -85,7 +86,11 @@ const { updateOwnPersonAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/profile/_lib/update-own-person.action");
 const { updateDelegatedInstitutionAction } =
 	await import("@/app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_lib/update-delegated-institution.action");
-const { createDraftDocument, getDocumentVersions, publishVersion } =
+const { updateDelegatedNationalConsortiumAction } =
+	await import("@/app/(app)/[locale]/(dashboard)/dashboard/countries/[code]/edit/_lib/update-national-consortium.action");
+const { updateDelegatedWorkingGroupAction } =
+	await import("@/app/(app)/[locale]/(dashboard)/dashboard/working-groups/[slug]/edit/_lib/update-working-group.action");
+const { createDraftDocument, getDocumentVersions, publishVersionForAdmin } =
 	await import("@/lib/data/entity-lifecycle");
 const { organisationalUnitsLifecycleAdapter } =
 	await import("@/lib/data/organisational-units.lifecycle-adapter");
@@ -140,7 +145,10 @@ async function entityTypeId(tx: Tx, type: "organisational_units" | "persons"): P
 	return row.id;
 }
 
-async function seedUnit(tx: Tx, type: "country" | "institution"): Promise<string> {
+async function seedUnit(
+	tx: Tx,
+	type: "country" | "institution" | "national_consortium" | "working_group",
+): Promise<string> {
 	const unitType = await tx.query.organisationalUnitTypes.findFirst({
 		where: { type },
 		columns: { id: true },
@@ -199,9 +207,14 @@ async function relate(
 	return row.id;
 }
 
-async function locateIn(tx: Tx, unitDocumentId: string, countryDocumentId: string): Promise<void> {
+async function locateIn(
+	tx: Tx,
+	unitDocumentId: string,
+	countryDocumentId: string,
+	relation: "is_located_in" | "is_national_consortium_of" = "is_located_in",
+): Promise<void> {
 	const status = await tx.query.organisationalUnitStatus.findFirst({
-		where: { status: "is_located_in" },
+		where: { status: relation },
 		columns: { id: true },
 	});
 	assert(status);
@@ -328,7 +341,7 @@ describe("delegated entity edits are saved as drafts", () => {
 			const { country } = await seedCoordinatedCountry(tx);
 			const person = await seedPerson(tx, "Published Name");
 			await relate(tx, person, country, "national_representative");
-			await publishVersion(tx, person, personsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, person, personsLifecycleAdapter);
 
 			const state = await updateDelegatedPersonAction(
 				createActionStateInitial(),
@@ -356,7 +369,12 @@ describe("delegated entity edits are saved as drafts", () => {
 			const { country } = await seedCoordinatedCountry(tx);
 			const institution = await seedUnit(tx, "institution");
 			await locateIn(tx, institution, country);
-			await publishVersion(tx, institution, organisationalUnitsLifecycleAdapter);
+			await publishVersionForAdmin(
+				{ role: "admin" },
+				tx,
+				institution,
+				organisationalUnitsLifecycleAdapter,
+			);
 			const { publishedId: originalPublishedId } = await getDocumentVersions(tx, institution);
 			assert(originalPublishedId != null);
 			const original = await tx.query.organisationalUnits.findFirst({
@@ -399,7 +417,7 @@ describe("people editing their own person", () => {
 	it("saves a draft of the signed-in user's own person, never of a submitted one", async () => {
 		await withActionTransaction(async (tx) => {
 			const own = await seedPerson(tx, "Published Name");
-			await publishVersion(tx, own, personsLifecycleAdapter);
+			await publishVersionForAdmin({ role: "admin" }, tx, own, personsLifecycleAdapter);
 			const other = await seedPerson(tx, "Other Name");
 			await signIn(tx, "user", own);
 
@@ -511,4 +529,96 @@ describe("delegated forms cannot choose slugs", () => {
 			expect(await getSlug(tx, institution)).toBe(slug);
 		});
 	});
+});
+
+/** The import of services assigns them by this id, so two units with the same one compete for them. */
+describe("the SSHOC marketplace id in delegated forms", () => {
+	const actions = {
+		national_consortium: updateDelegatedNationalConsortiumAction,
+		working_group: updateDelegatedWorkingGroupAction,
+	};
+
+	/** A unit whose coordinator or chair is signed in. */
+	async function seedManagedUnit(tx: Tx, type: keyof typeof actions): Promise<string> {
+		const unit = await seedUnit(tx, type);
+		if (type === "national_consortium") {
+			const { country } = await seedCoordinatedCountry(tx);
+			await locateIn(tx, unit, country, "is_national_consortium_of");
+		} else {
+			const chair = await seedPerson(tx);
+			await relate(tx, chair, unit, "is_chair_of");
+			await signIn(tx, "user", chair);
+		}
+		return unit;
+	}
+
+	async function setActorId(tx: Tx, documentId: string, actorId: number): Promise<void> {
+		const { draftId } = await getDocumentVersions(tx, documentId);
+		assert(draftId);
+		await tx
+			.update(schema.organisationalUnits)
+			.set({ sshocMarketplaceActorId: actorId })
+			.where(eq(schema.organisationalUnits.id, draftId));
+	}
+
+	async function getUnit(tx: Tx, documentId: string) {
+		const { draftId } = await getDocumentVersions(tx, documentId);
+		assert(draftId);
+		return tx.query.organisationalUnits.findFirst({
+			where: { id: draftId },
+			columns: { name: true, sshocMarketplaceActorId: true },
+		});
+	}
+
+	async function save(
+		tx: Tx,
+		type: keyof typeof actions,
+		documentId: string,
+		values: { name: string; sshocMarketplaceActorId: string },
+	) {
+		const { draftId } = await getDocumentVersions(tx, documentId);
+		assert(draftId);
+		return actions[type](
+			createActionStateInitial(),
+			toFormData({ ...values, documentId, id: draftId }),
+		);
+	}
+
+	it.each(["national_consortium", "working_group"] as const)(
+		"cannot be one which belongs to another unit already (%s)",
+		async (type) => {
+			await withActionTransaction(async (tx) => {
+				const unit = await seedManagedUnit(tx, type);
+				const other = await seedUnit(tx, "institution");
+				await setActorId(tx, other, 987_654_321);
+
+				const state = await save(tx, type, unit, {
+					name: "New name",
+					sshocMarketplaceActorId: "987654321",
+				});
+
+				expect(state).toMatchObject({
+					status: "error",
+					validationErrors: { sshocMarketplaceActorId: [expect.any(String)] },
+				});
+				expect((await getUnit(tx, unit))?.sshocMarketplaceActorId).toBeNull();
+			});
+		},
+	);
+
+	it.each(["national_consortium", "working_group"] as const)(
+		"can be set, and stay the same when the unit is saved again (%s)",
+		async (type) => {
+			await withActionTransaction(async (tx) => {
+				const unit = await seedManagedUnit(tx, type);
+
+				for (const name of ["First name", "Second name"]) {
+					const state = await save(tx, type, unit, { name, sshocMarketplaceActorId: "987654321" });
+
+					expect(state.status, JSON.stringify(state)).toBe("success");
+					expect(await getUnit(tx, unit)).toEqual({ name, sshocMarketplaceActorId: 987_654_321 });
+				}
+			});
+		},
+	);
 });

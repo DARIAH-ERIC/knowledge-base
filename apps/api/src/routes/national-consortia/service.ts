@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
+import { isCurrentDuration } from "@dariah-eric/database/duration";
 import * as schema from "@dariah-eric/database/schema";
 import type { JSONContent } from "@tiptap/core";
 
 import { generateImageUrl, toImageAsset } from "@/lib/images";
 import type { Database, Transaction } from "@/middlewares/db";
-import { alias, and, count, desc, eq, sql } from "@/services/db/sql";
+import { alias, and, count, desc, eq } from "@/services/db/sql";
 import { imageWidth } from "~/config/api.config";
 
 interface GetNationalConsortiaParams {
@@ -97,7 +98,7 @@ function fromNationalConsortia(db: Database | Transaction) {
 			and(
 				// unit↔unit relations are document-level; the consortium is pinned to its published version.
 				eq(countryRelations.unitDocumentId, schema.entityVersions.entityId),
-				sql`${countryRelations.duration} @> NOW()::TIMESTAMPTZ`,
+				isCurrentDuration(countryRelations.duration),
 			),
 		)
 		.leftJoin(countryRelationStatus, eq(countryRelations.status, countryRelationStatus.id))
@@ -158,7 +159,7 @@ export async function getNationalConsortia(
 	const [items, aggregate] = await Promise.all([
 		fromNationalConsortia(db)
 			.where(nationalConsortiumFilter)
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		db
@@ -229,7 +230,7 @@ export async function getNationalConsortiumSlugs(
 			)
 			.innerJoin(consortiumEntities, eq(schema.entityVersions.entityId, consortiumEntities.id))
 			.where(nationalConsortiumFilter)
-			.orderBy(desc(schema.entityVersions.updatedAt))
+			.orderBy(desc(schema.entityVersions.updatedAt), desc(schema.entityVersions.id))
 			.limit(limit)
 			.offset(offset),
 		db

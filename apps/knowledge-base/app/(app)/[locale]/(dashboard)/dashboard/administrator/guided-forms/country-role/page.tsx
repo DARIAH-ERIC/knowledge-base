@@ -29,10 +29,10 @@ export async function generateMetadata(
 export default async function DashboardAdministratorCountryRoleWizardPage(
 	_props: Readonly<DashboardAdministratorCountryRoleWizardPageProps>,
 ): Promise<ReactNode> {
-	await assertAdminPageAccess();
+	const { user } = await assertAdminPageAccess();
 
 	const [persons, countries] = await Promise.all([
-		getContributionPersonOptions({ includeDrafts: true }),
+		getContributionPersonOptions({ includeDraftsFor: user }),
 		getOrganisationalUnitOptions({ unitType: "country" }),
 	]);
 

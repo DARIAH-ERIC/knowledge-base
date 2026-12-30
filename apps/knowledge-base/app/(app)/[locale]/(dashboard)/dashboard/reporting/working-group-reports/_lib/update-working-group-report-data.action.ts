@@ -11,7 +11,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const updateWorkingGroupReportDataAction = createMutationAction({
 	schema: UpdateWorkingGroupReportDataActionInputSchema,
-	requireAuth: true,
+	access: "signed-in",
 	audit: { action: "update", subjectType: "working_group_reports" },
 	revalidate: workingGroupReportRevalidatePaths,
 

@@ -35,6 +35,7 @@ import { createPartnerInstitutionAction } from "@/app/(app)/[locale]/(dashboard)
 import { partnerInstitutionPreflightAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/partner-institution-preflight.action";
 import type { WizardPreflight } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/wizard-plan";
 import type { PartnerInstitutionStatusType } from "@/lib/data/wizard-preflight";
+import { isRor } from "@/lib/external-identifier-input";
 import {
 	type OrganisationalUnitOption,
 	toOrganisationalUnitDocumentOptionsPage,
@@ -136,7 +137,9 @@ export function PartnerInstitutionWizard(
 	const institutionName = mode === "existing" ? (institution?.name ?? "") : name.trim();
 	const institutionDocumentId = mode === "existing" ? (institution?.id ?? null) : null;
 
-	const isStepOneComplete = mode === "existing" ? institution != null : name.trim() !== "";
+	const isRorInvalid = ror.trim() !== "" && !isRor(ror);
+	const isStepOneComplete =
+		mode === "existing" ? institution != null : name.trim() !== "" && !isRorInvalid;
 	const isStepTwoComplete = country != null && locatedInStart != null;
 	const isStepThreeComplete = statusType != null && statusStart != null;
 
@@ -284,10 +287,10 @@ export function PartnerInstitutionWizard(
 									<Input />
 									<FieldError />
 								</TextField>
-								<TextField onChange={setRor} value={ror}>
+								<TextField isInvalid={isRorInvalid} onChange={setRor} value={ror}>
 									<Label>{t("ROR")}</Label>
 									<Input />
-									<FieldError />
+									<FieldError>{t("Enter a valid ROR, for example 03prydq77.")}</FieldError>
 								</TextField>
 								<TextField onChange={setSummary} value={summary}>
 									<Label>{t("Summary")}</Label>

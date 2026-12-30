@@ -138,6 +138,26 @@ export type MergeableBlock =
 	| MediaTextBlock
 	| GalleryBlock;
 
+const mergeableBlockTypes = new Set<string>([
+	"accordion",
+	"callout",
+	"embed",
+	"gallery",
+	"image",
+	"media_text",
+	"rich_text",
+] satisfies Array<MergeableBlock["type"]>);
+
+/**
+ * Whether the unified editor owns a block, i.e. edits it as a node inside a document rather than as
+ * a panel of its own. Nested types like `accordion_item` are carried by their container.
+ */
+export function isMergeableBlock<T extends { type: string }>(
+	block: T,
+): block is Extract<T, { type: MergeableBlock["type"] }> {
+	return mergeableBlockTypes.has(block.type);
+}
+
 /**
  * Merges an ordered sequence of content blocks into a single Tiptap document. Typed blocks become
  * custom nodes; rich_text blocks contribute their child nodes directly. The result is used as the

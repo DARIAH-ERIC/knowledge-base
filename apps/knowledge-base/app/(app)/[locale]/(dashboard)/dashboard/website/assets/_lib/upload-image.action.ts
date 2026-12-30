@@ -13,7 +13,11 @@ import * as v from "valibot";
 import type { UploadedAsset } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/media-library-asset";
 import { UploadImageInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/website/assets/_lib/upload-image.schema";
 import { imageGridOptions } from "@/config/assets.config";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { canUploadAssets } from "@/lib/auth/asset-permissions";
 import { uploadAsset } from "@/lib/data/assets";
 import { db } from "@/lib/db";
@@ -25,56 +29,59 @@ import { createServerAction } from "@/lib/server/create-server-action";
 export const uploadImageAction = createServerAction<
 	UploadedAsset,
 	GetValidationErrors<typeof UploadImageInputSchema>
->({ requireAuth: true }, async function uploadImageAction(state, formData, { user }) {
-	const locale = await getLocale();
-	const t = await getExtracted();
+>(
+	{ access: "signed-in" },
+	async function uploadImageAction(state, formData, { user, realUser, isImpersonating }) {
+		const locale = await getLocale();
+		const t = await getExtracted();
 
-	assert(user != null);
-	// Returned as an error rather than redirected, so a form the media library sits in survives.
-	if (!(await canUploadAssets(user))) {
-		return createActionStateError({ message: t("You are not allowed to upload files.") });
-	}
+		assert(user != null);
+		// Returned as an error rather than redirected, so a form the media library sits in survives.
+		if (!(await canUploadAssets(user))) {
+			return createActionStateError({ message: t("You are not allowed to upload files.") });
+		}
 
-	const validation = await v.safeParseAsync(UploadImageInputSchema, getFormDataValues(formData), {
-		lang: getIntlLanguage(locale),
-	});
-
-	if (!validation.success) {
-		const errors = v.flatten<typeof UploadImageInputSchema>(validation.issues);
-		return createActionStateError({
-			formData,
-			message: errors.root ?? t("Invalid or missing fields."),
-			validationErrors: errors.nested,
+		const validation = await v.safeParseAsync(UploadImageInputSchema, getFormDataValues(formData), {
+			lang: getIntlLanguage(locale),
 		});
-	}
 
-	const { file, licenseId, prefix, label, alt, caption } = validation.output;
+		if (!validation.success) {
+			const errors = v.flatten<typeof UploadImageInputSchema>(validation.issues);
+			return createActionStateError({
+				formData,
+				message: errors.root ?? t("Invalid or missing fields."),
+				validationErrors: errors.nested,
+			});
+		}
 
-	const { id, key } = await uploadAsset({ file, licenseId, prefix, label, alt, caption });
-	const { url } = images.generateSignedImageUrl({ key, options: imageGridOptions });
+		const { file, licenseId, prefix, label, alt, caption } = validation.output;
 
-	await recordAuditEvent(db, {
-		actorUserId: user.id,
-		action: "create",
-		subjectType: "assets",
-		subjectId: id,
-		subjectLabel: label ?? file.name,
-		summary: getAuditSummaryFromFormData(formData),
-	});
+		const { id, key } = await uploadAsset({ file, licenseId, prefix, label, alt, caption });
+		const { url } = images.generateSignedImageUrl({ key, options: imageGridOptions });
 
-	revalidatePath("/[locale]/dashboard/website/assets", "page");
-	revalidatePath("/[locale]/dashboard/administrator/persons", "layout");
+		await recordAuditEvent(db, {
+			...getAuditActor({ user, realUser, isImpersonating }),
+			action: "create",
+			subjectType: "assets",
+			subjectId: id,
+			subjectLabel: label ?? file.name,
+			summary: getAuditSummaryFromFormData(formData),
+		});
 
-	return createActionStateSuccess({
-		message: t("Successfully uploaded file."),
-		data: {
-			id,
-			key,
-			url,
-			alt: alt ?? null,
-			caption: caption ?? null,
-			licenseId: licenseId ?? null,
-			mimeType: file.type,
-		},
-	});
-});
+		revalidatePath("/[locale]/dashboard/website/assets", "page");
+		revalidatePath("/[locale]/dashboard/administrator/persons", "layout");
+
+		return createActionStateSuccess({
+			message: t("Successfully uploaded file."),
+			data: {
+				id,
+				key,
+				url,
+				alt: alt ?? null,
+				caption: caption ?? null,
+				licenseId: licenseId ?? null,
+				mimeType: file.type,
+			},
+		});
+	},
+);

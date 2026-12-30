@@ -5,9 +5,9 @@ import * as schema from "@dariah-eric/database/schema";
 import { describe, expect, it } from "vitest";
 
 import { createPublishedDocument } from "@/lib/data/entity-lifecycle";
-import { mergeEntities } from "@/lib/data/entity-merge";
+import { mergeEntitiesForAdmin } from "@/lib/data/entity-merge";
 import type { Transaction } from "@/lib/db";
-import { eq, sql } from "@/lib/db/sql";
+import { eq, inArray, sql } from "@/lib/db/sql";
 import { withTransaction } from "@/test/lib/with-transaction";
 
 type Tx = Transaction;
@@ -60,7 +60,7 @@ async function countProjectUnits(tx: Tx, projectDocumentId: string): Promise<num
 		.then((r) => r[0]?.n ?? 0);
 }
 
-describe("mergeEntities", () => {
+describe("mergeEntitiesForAdmin", () => {
 	it("re-points project→unit relations onto the target, deduping collisions, and deletes the source", async () => {
 		await withTransaction(async (tx) => {
 			const typeId = await getProjectTypeId(tx);
@@ -78,7 +78,7 @@ describe("mergeEntities", () => {
 				{ projectDocumentId: target.documentId, unitDocumentId: unitA, roleId },
 			]);
 
-			await mergeEntities(tx, source.documentId, target.documentId);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source.documentId, target.documentId);
 
 			// Source document is fully gone.
 			expect(
@@ -121,7 +121,7 @@ describe("mergeEntities", () => {
 
 			const targetBefore = await countProjectUnits(tx, target.documentId);
 
-			await mergeEntities(tx, source.documentId, target.documentId);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source.documentId, target.documentId);
 
 			expect(await countProjectUnits(tx, target.documentId)).toBe(targetBefore);
 			expect(
@@ -145,7 +145,7 @@ describe("mergeEntities", () => {
 				{ entityId: targetId, relatedEntityId: otherId, position: 0 }, // collides with (target, other)
 			]);
 
-			await mergeEntities(tx, sourceId, targetId);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, sourceId, targetId);
 
 			const rows = await tx
 				.select({
@@ -171,6 +171,109 @@ describe("mergeEntities", () => {
 		});
 	});
 
+	it("keeps the stable links of a documents and policies entry", async () => {
+		await withTransaction(async (tx) => {
+			const type = await tx.query.entityTypes.findFirst({
+				where: { type: "documents_policies" },
+				columns: { id: true },
+			});
+			assert(type, "documents_policies entity type not found in database");
+			const source = await createPublishedDocument(tx, type.id, `merge-src-${randomUUID()}`);
+			const target = await createPublishedDocument(tx, type.id, `merge-tgt-${randomUUID()}`);
+			await tx
+				.delete(schema.documentPolicyAliases)
+				.where(
+					inArray(schema.documentPolicyAliases.key, ["statutes", "internal-rules-of-procedure"]),
+				);
+			await tx.insert(schema.documentPolicyAliases).values([
+				{ key: "statutes", entityId: source.documentId },
+				{ key: "internal-rules-of-procedure", entityId: target.documentId },
+			]);
+
+			const { summary } = await mergeEntitiesForAdmin(
+				{ role: "admin" },
+				tx,
+				source.documentId,
+				target.documentId,
+			);
+
+			const aliases = await tx.query.documentPolicyAliases.findMany({
+				columns: { key: true, entityId: true },
+				orderBy: { key: "asc" },
+			});
+			expect.soft(aliases).toStrictEqual([
+				{ key: "internal-rules-of-procedure", entityId: target.documentId },
+				{ key: "statutes", entityId: target.documentId },
+			]);
+			expect.soft(summary).toStrictEqual({ document_policy_aliases: 1 });
+		});
+	});
+
+	it("lists an organisational unit once per role on a service both units were linked to", async () => {
+		await withTransaction(async (tx) => {
+			const [entityType, serviceType, status, roles] = await Promise.all([
+				tx.query.entityTypes.findFirst({
+					where: { type: "organisational_units" },
+					columns: { id: true },
+				}),
+				tx.query.serviceTypes.findFirst({ columns: { id: true } }),
+				tx.query.serviceStatuses.findFirst({ columns: { id: true } }),
+				tx.query.organisationalUnitServiceRoles.findMany({ columns: { id: true, role: true } }),
+			]);
+			assert(entityType);
+			assert(serviceType);
+			assert(status);
+			const owner = roles.find((role) => role.role === "service_owner")?.id;
+			const provider = roles.find((role) => role.role === "service_provider")?.id;
+			assert(owner);
+			assert(provider);
+
+			const source = await createPublishedDocument(tx, entityType.id, `merge-src-${randomUUID()}`);
+			const target = await createPublishedDocument(tx, entityType.id, `merge-tgt-${randomUUID()}`);
+			const [shared, other] = await tx
+				.insert(schema.services)
+				.values(
+					["shared", "other"].map((name) => {
+						return { name, statusId: status.id, typeId: serviceType.id };
+					}),
+				)
+				.returning({ id: schema.services.id });
+			assert(shared);
+			assert(other);
+
+			const link = (serviceId: string, organisationalUnitDocumentId: string, roleId: string) => {
+				return { serviceId, organisationalUnitDocumentId, roleId };
+			};
+			await tx.insert(schema.servicesToOrganisationalUnits).values([
+				link(shared.id, target.documentId, provider),
+				link(shared.id, source.documentId, provider),
+				// Another role, or another service: not a duplicate.
+				link(shared.id, source.documentId, owner),
+				link(other.id, source.documentId, provider),
+			]);
+
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source.documentId, target.documentId);
+
+			const links = await tx
+				.select({
+					serviceId: schema.servicesToOrganisationalUnits.serviceId,
+					roleId: schema.servicesToOrganisationalUnits.roleId,
+				})
+				.from(schema.servicesToOrganisationalUnits)
+				.where(
+					eq(schema.servicesToOrganisationalUnits.organisationalUnitDocumentId, target.documentId),
+				);
+			expect(links).toHaveLength(3);
+			expect(links).toEqual(
+				expect.arrayContaining([
+					{ serviceId: shared.id, roleId: provider },
+					{ serviceId: shared.id, roleId: owner },
+					{ serviceId: other.id, roleId: provider },
+				]),
+			);
+		});
+	});
+
 	it("re-points the report rows of an overlapping person↔org relation onto the relation it duplicates", async () => {
 		await withTransaction(async (tx) => {
 			const { source, target, sourceRelationId, targetRelationId, workingGroupReportId } =
@@ -184,7 +287,7 @@ describe("mergeEntities", () => {
 				chairRole: "is_chair_of",
 			});
 
-			const result = await mergeEntities(tx, source, target);
+			const result = await mergeEntitiesForAdmin({ role: "admin" }, tx, source, target);
 
 			expect(await tx.query.entities.findFirst({ where: { id: source } })).toBeUndefined();
 			// The chair now points at the target's relation; the report still lists the person.
@@ -218,7 +321,7 @@ describe("mergeEntities", () => {
 				{ workingGroupReportId, personToOrgUnitId: targetRelationId, chairRole: "is_chair_of" },
 			]);
 
-			await mergeEntities(tx, source, target);
+			await mergeEntitiesForAdmin({ role: "admin" }, tx, source, target);
 
 			// Re-pointing the source's row would list the target relation twice (and trip the unique key),
 			// so it collapses into the row the report already had.
@@ -245,7 +348,7 @@ describe("mergeEntities", () => {
 				},
 			]);
 
-			await expect(mergeEntities(tx, source, target)).rejects.toThrow(
+			await expect(mergeEntitiesForAdmin({ role: "admin" }, tx, source, target)).rejects.toThrow(
 				"frozen-report-role-conflict",
 			);
 
@@ -284,7 +387,7 @@ describe("mergeEntities", () => {
 				},
 			]);
 
-			await expect(mergeEntities(tx, source, target)).rejects.toThrow(
+			await expect(mergeEntitiesForAdmin({ role: "admin" }, tx, source, target)).rejects.toThrow(
 				"frozen-report-role-conflict",
 			);
 

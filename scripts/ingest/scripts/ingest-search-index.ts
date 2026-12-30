@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import { parseArgs } from "node:util";
 
 import { assert, log } from "@acdh-oeaw/lib";
 import { createDariahCampusClient } from "@dariah-eric/client-campus";
@@ -57,8 +58,18 @@ const searchService = createSearchService({
 	],
 });
 
+/** `--use-cache` uses the responses of an earlier run, for local development. */
+const { values } = parseArgs({
+	/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
+	args: process.argv.slice(2).filter((arg) => arg !== "--"),
+	options: {
+		"use-cache": { type: "boolean", default: false },
+	},
+});
+
 const cache = createCacheService({
 	cacheDir: path.join(process.cwd(), ".cache"),
+	shouldRead: values["use-cache"],
 });
 
 assert(env.CAMPUS_API_BASE_URL, "Missing environment variable: `CAMPUS_API_BASE_URL`.");
@@ -128,13 +139,19 @@ async function main(): Promise<void> {
 
 	const resources = await searchResources.syncSearchResources({ cache });
 
-	log.success(
+	log.info(
 		`Synced ${String(resources.count)} external resources to resources and website indexes with ${String(resources.failedCount)} stale-delete failures.`,
 	);
 
 	const website = await websiteSearchIndex.syncWebsiteSearchIndex();
 
-	log.success(`Synced ${String(website.count)} website entity documents.`);
+	log.info(
+		`Synced ${String(website.count)} website entity documents with ${String(website.failedCount)} stale-delete failures.`,
+	);
+
+	if (resources.failedCount > 0 || website.failedCount > 0) {
+		throw new Error("Some outdated documents could not be deleted from the search index.");
+	}
 
 	log.success("Successfully ingested data.");
 }

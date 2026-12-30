@@ -9,6 +9,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { createServerAction } from "@/lib/server/create-server-action";
 
 export const regenerateRecoveryCodeAction = createServerAction(
+	{ access: "public" },
 	async function regenerateRecoveryCodeAction() {
 		const t = await getExtracted();
 

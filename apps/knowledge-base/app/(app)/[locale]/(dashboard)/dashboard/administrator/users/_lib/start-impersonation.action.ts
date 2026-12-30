@@ -35,6 +35,7 @@ export async function startImpersonationAction(id: string): Promise<void> {
 		 * the admin in `impersonatedByUserId`.
 		 */
 		actorUserId: realUser.id,
+		impersonatedByUserId: null,
 		action: "impersonation_start",
 		subjectType: "users",
 		subjectId: id,

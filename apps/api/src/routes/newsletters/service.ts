@@ -121,7 +121,8 @@ export async function subscribeToNewsletter(params: SubscribeToNewsletterParams)
 		const error = result.error;
 
 		if (HttpError.is(error)) {
-			const status = error.response.status;
+			const { status } = error.response;
+			let responseStatus = status;
 			let message = STATUS_CODES[status] ?? STATUS_CODES[500];
 			let data: MailchimpErrorResponse | undefined;
 
@@ -130,6 +131,8 @@ export async function subscribeToNewsletter(params: SubscribeToNewsletterParams)
 					data = (await error.response.json()) as MailchimpErrorResponse;
 
 					if (status === 400 && data.title === "Member Exists") {
+						/** The website shows its own message for this status. */
+						responseStatus = 409;
 						message = "Already subscribed";
 					}
 
@@ -154,7 +157,7 @@ export async function subscribeToNewsletter(params: SubscribeToNewsletterParams)
 				"Newsletter subscription failed",
 			);
 
-			throw new HTTPException(status as ContentfulStatusCode, {
+			throw new HTTPException(responseStatus as ContentfulStatusCode, {
 				cause: error,
 				message,
 			});

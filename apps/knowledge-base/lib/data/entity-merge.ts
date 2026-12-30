@@ -1,7 +1,9 @@
 import { assert } from "@acdh-oeaw/lib";
+import type { User } from "@dariah-eric/auth";
 import * as schema from "@dariah-eric/database/schema";
 import slugify from "@sindresorhus/slugify";
 
+import { assertAdminUser } from "@/lib/data/assert-admin-user";
 import { deleteDocumentRelations, getDocumentVersions } from "@/lib/data/entity-lifecycle";
 import {
 	type AdaptedEntityType,
@@ -57,11 +59,14 @@ async function loadMergeableEntity(tx: Transaction, documentId: string): Promise
  * The caller is responsible for re-indexing the entity afterwards: the slug is part of the public
  * URL, so any external link to the old slug will 404 once this commits.
  */
-export async function updateEntitySlug(
+export async function updateEntitySlugForAdmin(
+	currentUser: Pick<User, "role">,
 	tx: Transaction,
 	documentId: string,
 	rawSlug: string,
 ): Promise<UpdatedEntitySlug> {
+	assertAdminUser(currentUser);
+
 	const entity = await loadMergeableEntity(tx, documentId);
 
 	const slug = slugify(rawSlug);
@@ -523,6 +528,40 @@ async function assertNoFrozenReportRoleConflicts(
 }
 
 /**
+ * Move the links between services and an organisational unit. A service both units were linked to
+ * in the same role keeps one link: the table has no unique key, so the unit would be listed twice.
+ */
+async function repointServicesToOrganisationalUnits(
+	tx: Transaction,
+	source: string,
+	target: string,
+	summary: MergeSummary,
+): Promise<void> {
+	addToMergeSummary(
+		summary,
+		"services_to_organisational_units",
+		await tx.execute<never>(sql`
+			delete from services_to_organisational_units src
+			where src.organisational_unit_document_id = ${source} and exists (
+				select 1 from services_to_organisational_units tgt
+				where tgt.organisational_unit_document_id = ${target}
+					and tgt.service_id = src.service_id
+					and tgt.role_id = src.role_id
+			)
+		`),
+	);
+
+	addToMergeSummary(
+		summary,
+		"services_to_organisational_units",
+		await tx
+			.update(schema.servicesToOrganisationalUnits)
+			.set({ organisationalUnitDocumentId: target })
+			.where(eq(schema.servicesToOrganisationalUnits.organisationalUnitDocumentId, source)),
+	);
+}
+
+/**
  * Re-point the remaining document-level references that are updated in place (they own child rows
  * or have no dedup concern). A rare unique collision here — e.g. both source and target already
  * hold a report in the same campaign — aborts the whole merge with a friendly "record conflict"
@@ -535,13 +574,14 @@ async function repointInPlaceReferences(
 	target: string,
 	summary: MergeSummary,
 ): Promise<void> {
+	// Deleting the source would delete its stable links with it, without an error.
 	addToMergeSummary(
 		summary,
-		"services_to_organisational_units",
+		"document_policy_aliases",
 		await tx
-			.update(schema.servicesToOrganisationalUnits)
-			.set({ organisationalUnitDocumentId: target })
-			.where(eq(schema.servicesToOrganisationalUnits.organisationalUnitDocumentId, source)),
+			.update(schema.documentPolicyAliases)
+			.set({ entityId: target })
+			.where(eq(schema.documentPolicyAliases.entityId, source)),
 	);
 
 	addToMergeSummary(
@@ -667,11 +707,14 @@ async function deleteSourceDocument(
  * Runs inside the caller's transaction. The caller must re-index the target and remove the source
  * from the website search index afterwards.
  */
-export async function mergeEntities(
+export async function mergeEntitiesForAdmin(
+	currentUser: Pick<User, "role">,
 	tx: Transaction,
 	sourceId: string,
 	targetId: string,
 ): Promise<MergeEntitiesResult> {
+	assertAdminUser(currentUser);
+
 	assert(sourceId !== targetId, "Cannot merge an entity into itself.");
 
 	const [source, target] = await Promise.all([
@@ -693,6 +736,7 @@ export async function mergeEntities(
 	await repointOrganisationalUnitsRelations(tx, sourceId, targetId, summary);
 	await repointArticleContributors(tx, sourceId, targetId, summary);
 	await repointPersonsToOrganisationalUnits(tx, sourceId, targetId, summary);
+	await repointServicesToOrganisationalUnits(tx, sourceId, targetId, summary);
 	await repointInPlaceReferences(tx, sourceId, targetId, summary);
 
 	await deleteSourceDocument(tx, sourceId, source.type);

@@ -80,7 +80,7 @@ export function SheetContent({
 		<AriaSheetOverlay
 			{...props}
 			{...overlay}
-			className={cx("z-50", overlay?.className)}
+			className={cx("group/sheet-overlay z-50", overlay?.className)}
 			position={position}
 			preventDismissal={preventDismissal}
 			snapPoints={snapPoints}
@@ -122,6 +122,13 @@ export function SheetContent({
 					className={twJoin(
 						"peer/dialog group/dialog relative flex flex-col overflow-hidden outline-hidden [--gutter:--spacing(6)] max-block-[calc(var(--visual-viewport-height)-var(--sheet-gap))]",
 						"[&>form]:flex [&>form]:flex-1 [&>form]:flex-col [&>form]:min-block-0",
+						/**
+						 * React-aria only makes the page behind the sheet inert once the sheet has slid in, and
+						 * by then takes a dialog opened from the sheet for a part of that page. So nothing in
+						 * the sheet can be clicked before. The sheet itself still takes the click, which would
+						 * otherwise land outside of it and close it.
+						 */
+						"group-entering/sheet-overlay:pointer-events-none",
 					)}
 					data-slot="dialog"
 					role={role}

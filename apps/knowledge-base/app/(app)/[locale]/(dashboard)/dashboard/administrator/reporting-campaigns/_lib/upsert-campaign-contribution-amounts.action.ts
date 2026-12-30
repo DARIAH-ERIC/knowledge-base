@@ -5,12 +5,14 @@ import { reportingCampaignContributionRoleEnum } from "@dariah-eric/database/sch
 import { getExtracted } from "next-intl/server";
 
 import { checkCampaignEditable } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness";
+import { removeClearedCampaignAmounts } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/remove-cleared-campaign-amounts";
 import { UpsertCampaignContributionAmountsActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/upsert-campaign-contribution-amounts.schema";
+import { inArray } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const upsertCampaignContributionAmountsAction = createMutationAction({
 	schema: UpsertCampaignContributionAmountsActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "update", subjectType: "reporting_campaigns" },
 	revalidate: "/[locale]/dashboard/administrator/reporting-campaigns",
 
@@ -39,6 +41,16 @@ export const upsertCampaignContributionAmountsAction = createMutationAction({
 					set: { amount },
 				});
 		}
+
+		await removeClearedCampaignAmounts(tx, {
+			campaignId: input.id,
+			cleared: inArray(
+				schema.reportingCampaignContributionAmounts.roleType,
+				reportingCampaignContributionRoleEnum.filter((key) => amounts[key] == null),
+			),
+			isRequired: true,
+			table: schema.reportingCampaignContributionAmounts,
+		});
 
 		return { subjectId: id, successMessage: t("Saved.") };
 	},

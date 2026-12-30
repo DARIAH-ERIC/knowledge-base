@@ -8,7 +8,11 @@ import { revalidatePath } from "next/cache";
 import * as v from "valibot";
 
 import { CreateUnitRelationActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/_lib/create-unit-relation.schema";
-import { getAuditSummaryFromFormData, recordAuditEvent } from "@/lib/audit/audit-log";
+import {
+	getAuditActor,
+	getAuditSummaryFromFormData,
+	recordAuditEvent,
+} from "@/lib/audit/audit-log";
 import { db } from "@/lib/db";
 import { isExclusionViolation } from "@/lib/db/errors";
 import { eq, sql } from "@/lib/db/sql";
@@ -18,8 +22,8 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
 
 /** Uses createServerAction because the success response carries typed data. */
 export const createUnitRelationAction = createServerAction(
-	{ requireAdmin: true },
-	async function createUnitRelationAction(state, formData, { user }) {
+	{ access: "admin" },
+	async function createUnitRelationAction(state, formData, { user, realUser, isImpersonating }) {
 		const locale = await getLocale();
 		const t = await getExtracted();
 
@@ -75,7 +79,7 @@ export const createUnitRelationAction = createServerAction(
 					.then((rows) => rows[0]!);
 
 				await recordAuditEvent(tx, {
-					actorUserId: user?.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "create",
 					subjectType: "unit_relations",
 					subjectId: row.id,

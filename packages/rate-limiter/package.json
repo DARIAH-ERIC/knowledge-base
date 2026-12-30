@@ -18,6 +18,10 @@
 		"test": "vitest run",
 		"types:check": "tsc --noEmit"
 	},
+	"dependencies": {
+		"@dariah-eric/env": "workspace:^",
+		"valibot": "catalog:"
+	},
 	"devDependencies": {
 		"@dariah-eric/configs": "workspace:^",
 		"@types/node": "catalog:",

@@ -5,6 +5,7 @@ import {
 import * as v from "valibot";
 
 import { ContentBlockInputSchema } from "@/lib/content-block-input";
+import { RorInputSchema } from "@/lib/external-identifier-input";
 import { OptionalSummaryInputSchema } from "@/lib/summary-input";
 
 export const UpdateEricActionInputSchema = v.object({
@@ -13,7 +14,7 @@ export const UpdateEricActionInputSchema = v.object({
 	summary: OptionalSummaryInputSchema,
 	acronym: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
 	email: v.nullish(v.pipe(v.string(), v.email()), null),
-	ror: v.nullish(v.pipe(v.string(), v.nonEmpty()), null),
+	ror: v.nullish(RorInputSchema, null),
 	sshocMarketplaceActorId: v.nullish(
 		v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1)),
 		null,

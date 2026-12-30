@@ -21,6 +21,7 @@ export async function endImpersonation(params: {
 
 	await recordAuditEvent(db, {
 		actorUserId: realUser.id,
+		impersonatedByUserId: null,
 		action: "impersonation_end",
 		subjectType: "users",
 		subjectId: impersonatedUser.id,

@@ -1,5 +1,6 @@
 import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
+import { type SearchResourcesParams, createFilter, resourcesCollection } from "@dariah-eric/search";
 import { faker as f } from "@faker-js/faker";
 import slugify from "@sindresorhus/slugify";
 import { v7 as uuidv7 } from "uuid";
@@ -18,8 +19,9 @@ vi.mock("@/services/search", () => {
 			collections: {
 				resources: {
 					// oxlint-disable-next-line typescript/require-await -- mocks an async api.
-					search: async ({ filterBy }: { filterBy?: string }) => {
-						const ids = filterBy?.match(/id:\[([^\]]+)\]/)?.[1]?.split(",") ?? [];
+					search: async ({ filterBy }: SearchResourcesParams) => {
+						const filter = createFilter(resourcesCollection, (f) => filterBy?.(f));
+						const ids = Array.from(filter?.matchAll(/`([^`]+)`/g) ?? [], (match) => match[1]!);
 
 						return {
 							isErr: () => false,

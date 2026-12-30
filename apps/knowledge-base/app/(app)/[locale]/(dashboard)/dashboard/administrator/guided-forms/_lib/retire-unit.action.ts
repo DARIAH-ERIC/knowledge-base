@@ -4,7 +4,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { RetireUnitActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/guided-forms/_lib/retire-unit.schema";
-import { recordAuditEvent } from "@/lib/audit/audit-log";
+import { getAuditActor, recordAuditEvent } from "@/lib/audit/audit-log";
 import { inArray } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
 import { UserFacingError } from "@/lib/user-facing-error";
@@ -17,19 +17,22 @@ import { dispatchWebhook } from "@/lib/webhook/dispatch-webhook";
  * members, coordinators, or contacts are still recorded as current. Ending those one by one across
  * several screens is what produces that state; ending them together is the whole point here.
  *
+ * The relations have to belong to the unit: the ids come from the form, and the audit log names the
+ * unit as the one which was closed.
+ *
  * Only relations that are still open are touched — an already-ended row keeps the end date it has,
  * which may well be the correct earlier one.
  */
 export const retireUnitAction = createMutationAction({
 	schema: RetireUnitActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "close", subjectType: "organisational_units" },
 	revalidate: [
 		"/[locale]/dashboard/administrator",
 		"/[locale]/dashboard/administrator/guided-forms",
 	],
 
-	async mutate(tx, input, { user }) {
+	async mutate(tx, input, { user, realUser, isImpersonating }) {
 		const t = await getExtracted();
 
 		let closedUnitRelations = 0;
@@ -38,10 +41,14 @@ export const retireUnitAction = createMutationAction({
 		if (input.unitRelationIds.length > 0) {
 			const rows = await tx.query.organisationalUnitsRelations.findMany({
 				where: { id: { in: input.unitRelationIds } },
-				columns: { id: true, duration: true },
+				columns: { id: true, duration: true, unitDocumentId: true },
 			});
 
 			for (const row of rows) {
+				if (row.unitDocumentId !== input.unitDocumentId) {
+					throw new UserFacingError("relation-not-endable");
+				}
+
 				if (row.duration.end != null) {
 					continue;
 				}
@@ -56,7 +63,7 @@ export const retireUnitAction = createMutationAction({
 					.where(inArray(schema.organisationalUnitsRelations.id, [row.id]));
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "relation_end",
 					subjectType: "unit_relations",
 					subjectId: row.id,
@@ -70,10 +77,14 @@ export const retireUnitAction = createMutationAction({
 		if (input.personRelationIds.length > 0) {
 			const rows = await tx.query.personsToOrganisationalUnits.findMany({
 				where: { id: { in: input.personRelationIds } },
-				columns: { id: true, duration: true },
+				columns: { id: true, duration: true, organisationalUnitDocumentId: true },
 			});
 
 			for (const row of rows) {
+				if (row.organisationalUnitDocumentId !== input.unitDocumentId) {
+					throw new UserFacingError("relation-not-endable");
+				}
+
 				if (row.duration.end != null) {
 					continue;
 				}
@@ -88,7 +99,7 @@ export const retireUnitAction = createMutationAction({
 					.where(inArray(schema.personsToOrganisationalUnits.id, [row.id]));
 
 				await recordAuditEvent(tx, {
-					actorUserId: user.id,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: "relation_end",
 					subjectType: "contributions",
 					subjectId: row.id,
@@ -115,6 +126,6 @@ export const retireUnitAction = createMutationAction({
 	},
 
 	async postCommit() {
-		await dispatchWebhook({ tags: ["persons", "members-partners"] });
+		await dispatchWebhook({ tags: ["persons", "members-partners", "working-groups"] });
 	},
 });

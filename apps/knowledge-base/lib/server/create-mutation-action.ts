@@ -12,6 +12,7 @@ import * as v from "valibot";
 
 import {
 	type AuditLogAction,
+	getAuditActor,
 	getAuditSummaryFromFormData,
 	recordAuditEvent,
 } from "@/lib/audit/audit-log";
@@ -19,6 +20,7 @@ import { resolveAuditSubjectLabel } from "@/lib/data/audit-log";
 import { type Transaction, db } from "@/lib/db";
 import { type IntlLocale, getIntlLanguage } from "@/lib/i18n/locales";
 import { redirect } from "@/lib/navigation/navigation";
+import type { ActionAccess } from "@/lib/server/action-access";
 import { type ServerAction, createServerAction } from "@/lib/server/create-server-action";
 
 /**
@@ -87,14 +89,7 @@ interface BaseCreateMutationActionOptions<
 	TContext extends MutationContext,
 > {
 	schema: TSchema;
-	requireAdmin?: boolean;
-	requireAuth?: boolean;
-	/**
-	 * Refuses the action while impersonating. For anything that mutates the credential behind the
-	 * session, which must never be applied to the impersonated user's account. Implies
-	 * `requireAuth`.
-	 */
-	requireNoImpersonation?: boolean;
+	access: ActionAccess;
 	audit: {
 		action: AuditLogAction;
 		subjectType: string;
@@ -142,37 +137,26 @@ interface BaseCreateMutationActionOptions<
 	}) => Promise<ActionState | undefined>;
 }
 
-export interface CreateMutationActionOptions<
+export interface CreatePublicMutationActionOptions<
 	TSchema extends v.GenericSchema,
 	TSuccessData = unknown,
 > extends BaseCreateMutationActionOptions<TSchema, TSuccessData, MutationContext> {
-	requireAdmin?: false;
-	requireAuth?: false;
+	access: "public";
 }
 
 export interface CreateAuthenticatedMutationActionOptions<
 	TSchema extends v.GenericSchema,
 	TSuccessData = unknown,
 > extends BaseCreateMutationActionOptions<TSchema, TSuccessData, AuthenticatedMutationContext> {
-	requireAdmin?: boolean;
-	requireAuth: true;
-}
-
-export interface CreateAdminMutationActionOptions<
-	TSchema extends v.GenericSchema,
-	TSuccessData = unknown,
-> extends BaseCreateMutationActionOptions<TSchema, TSuccessData, AuthenticatedMutationContext> {
-	requireAdmin: true;
-	requireAuth?: boolean;
+	access: Exclude<ActionAccess, "public">;
 }
 
 export type AnyCreateMutationActionOptions<
 	TSchema extends v.GenericSchema,
 	TSuccessData = unknown,
 > =
-	| CreateMutationActionOptions<TSchema, TSuccessData>
 	| CreateAuthenticatedMutationActionOptions<TSchema, TSuccessData>
-	| CreateAdminMutationActionOptions<TSchema, TSuccessData>;
+	| CreatePublicMutationActionOptions<TSchema, TSuccessData>;
 
 /**
  * Bundles the standard create/update server-action shape: rate-limit + auth + parse + transaction
@@ -185,9 +169,7 @@ export function createMutationAction<TSchema extends v.GenericSchema, TSuccessDa
 ): ServerAction {
 	return createServerAction(
 		{
-			requireAdmin: opts.requireAdmin,
-			requireAuth: opts.requireAuth,
-			requireNoImpersonation: opts.requireNoImpersonation,
+			access: opts.access,
 			isDelete: opts.audit.action === "delete",
 		},
 		async (state, formData, { user, realUser, isImpersonating }) => {
@@ -229,8 +211,7 @@ export function createMutationAction<TSchema extends v.GenericSchema, TSuccessDa
 						? mutationResult.subjectLabel
 						: await resolveAuditSubjectLabel(opts.audit.subjectType, mutationResult.subjectId, tx);
 				await recordAuditEvent(tx, {
-					actorUserId: user?.id,
-					impersonatedByUserId: isImpersonating ? realUser?.id : null,
+					...getAuditActor({ user, realUser, isImpersonating }),
 					action: opts.audit.action,
 					subjectType: opts.audit.subjectType,
 					subjectId: mutationResult.subjectId,

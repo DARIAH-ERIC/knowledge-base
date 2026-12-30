@@ -24,6 +24,7 @@ import {
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/image-select-field";
 import { RichTextContentBlocksField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/rich-text-content-blocks-field";
 import { SocialMediaRelationsFields } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/social-media-relations-fields";
+import { SshocActorIdField } from "@/app/(app)/[locale]/(dashboard)/dashboard/_components/sshoc-actor-id-field";
 import type { ServerAction } from "@/lib/server/create-server-action";
 
 interface EricFormProps {
@@ -101,19 +102,7 @@ export function EricForm(props: Readonly<EricFormProps>): ReactNode {
 						<FieldError />
 					</TextField>
 
-					<TextField
-						defaultValue={
-							eric.sshocMarketplaceActorId != null
-								? String(eric.sshocMarketplaceActorId)
-								: undefined
-						}
-						name="sshocMarketplaceActorId"
-						type="number"
-					>
-						<Label>{t("SSHOC actor ID")}</Label>
-						<Input />
-						<FieldError />
-					</TextField>
+					<SshocActorIdField defaultValue={eric.sshocMarketplaceActorId} />
 
 					<TextField defaultValue={eric.summary ?? undefined} name="summary">
 						<Label>{t("Summary")}</Label>

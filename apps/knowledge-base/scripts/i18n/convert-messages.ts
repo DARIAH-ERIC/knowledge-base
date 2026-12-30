@@ -26,4 +26,5 @@ async function main() {
 
 main().catch((error: unknown) => {
 	log.error("Failed to convert i18n messages.\n", error);
+	process.exitCode = 1;
 });

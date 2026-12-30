@@ -11,7 +11,7 @@ import { createMutationAction } from "@/lib/server/create-mutation-action";
 
 export const createWorkingGroupReportAction = createMutationAction({
 	schema: CreateWorkingGroupReportActionInputSchema,
-	requireAdmin: true,
+	access: "admin",
 	audit: { action: "create", subjectType: "working_group_reports" },
 	revalidate: "/[locale]/dashboard/administrator/working-group-reports",
 	redirect: "/dashboard/administrator/working-group-reports",

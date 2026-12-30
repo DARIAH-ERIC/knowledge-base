@@ -20,7 +20,7 @@ import {
 	selectedImageWith,
 	toSelectedImage,
 } from "@/lib/data/selected-image";
-import { db } from "@/lib/db";
+import { type Transaction, db } from "@/lib/db";
 import { matchesAllTerms } from "@/lib/db/search";
 import { and, count, desc, eq, like } from "@/lib/db/sql";
 import { type FocalPoint, toFocalPoint } from "@/lib/focal-point";
@@ -71,9 +71,12 @@ export async function getAssets(params: GetAssetsParams) {
 }
 
 /** Looks up the storage key and download metadata for a single asset, or `null` if it is gone. */
-export async function getAssetForDownload(
+export async function getAssetDownloadForAdmin(
+	currentUser: Pick<User, "role">,
 	id: string,
 ): Promise<{ key: string; filename: string | null; mimeType: string } | null> {
+	assertAdminUser(currentUser);
+
 	const [asset] = await db
 		.select({
 			key: schema.assets.key,
@@ -318,10 +321,10 @@ interface UpdateAssetMetadataParams {
 	focalPoint?: FocalPoint | null;
 }
 
-export async function updateAssetMetadata(params: UpdateAssetMetadataParams) {
+export async function updateAssetMetadata(tx: Transaction, params: UpdateAssetMetadataParams) {
 	const { id, label, alt, caption, licenseId, focalPoint } = params;
 
-	await db
+	await tx
 		.update(schema.assets)
 		.set({
 			label,

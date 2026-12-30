@@ -21,6 +21,7 @@ interface MaintenanceDashboardProps {
 	mutuallyExclusiveRelations: ReactNode;
 	pairedRelations: ReactNode;
 	richText: ReactNode;
+	textLinks: ReactNode;
 	unitRelationRequirements: ReactNode;
 	unusedAssets: ReactNode;
 	unusedSocialMedia: ReactNode;
@@ -37,6 +38,7 @@ export function MaintenanceDashboard(props: Readonly<MaintenanceDashboardProps>)
 		mutuallyExclusiveRelations,
 		pairedRelations,
 		richText,
+		textLinks,
 		unitRelationRequirements,
 		unusedAssets,
 		unusedSocialMedia,
@@ -69,6 +71,7 @@ export function MaintenanceDashboard(props: Readonly<MaintenanceDashboardProps>)
 							<Tab id="country-membership">{t("Country membership")}</Tab>
 							<Tab id="inactive-unit-relations">{t("Inactive units")}</Tab>
 							<Tab id="web-addresses">{t("Web addresses")}</Tab>
+							<Tab id="text-links">{t("Links in texts")}</Tab>
 						</TabList>
 
 						<TabPanel id="paired-relations" className="flex flex-col gap-y-(--layout-padding)">
@@ -138,6 +141,16 @@ export function MaintenanceDashboard(props: Readonly<MaintenanceDashboardProps>)
 							</p>
 
 							{webAddresses}
+						</TabPanel>
+
+						<TabPanel id="text-links" className="flex flex-col gap-y-(--layout-padding)">
+							<p className="text-sm text-balance text-muted-fg">
+								{t(
+									"Links in texts, captions and buttons whose address was saved without https:// (or without mailto: for an email address), so that they lead to a page which does not exist. To correct one, open the link in the editor, apply it again, and save. The address is then completed as suggested. For a button of a hero, saving is enough. Texts in reports are not checked.",
+								)}
+							</p>
+
+							{textLinks}
 						</TabPanel>
 					</Tabs>
 				</TabPanel>
