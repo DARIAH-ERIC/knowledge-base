@@ -304,3 +304,25 @@ describe("deduplication of assets", () => {
 		timeout,
 	);
 });
+
+/** Without `--apply`, so nothing is deleted. */
+describe("cleanup of unused assets", () => {
+	it(
+		"fails for a mistyped option, instead of continuing without a backup",
+		async () => {
+			const script = path.join(root, "scripts/maintenance/scripts/clean-unused-assets.ts");
+
+			const { exitCode, output } = await run(tsx, [script, "--bakcup"], {
+				S3_ACCESS_KEY: "test",
+				S3_BUCKET_NAME: "test",
+				S3_HOST: "127.0.0.1",
+				S3_PORT: "1",
+				S3_SECRET_KEY: "test",
+			});
+
+			expect(output).not.toContain("unused asset(s)");
+			expect(exitCode).toBe(1);
+		},
+		timeout,
+	);
+});
