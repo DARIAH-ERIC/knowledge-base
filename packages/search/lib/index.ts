@@ -4,8 +4,8 @@ import {
 	type DocumentOf,
 	type DocumentSchema,
 	type Fields,
-	type QueryField,
-	type SortField,
+	type Filter,
+	type FilterBuilder,
 	createTypesenseIndexClient,
 	createTypesenseSearchClient,
 } from "@acdh-oeaw/typesense-lib";
@@ -17,13 +17,19 @@ import { websiteCollection } from "./collections/website";
 import { SearchError } from "./errors";
 import type { SearchCollectionParams, SearchResult } from "./search";
 
+export { createFilter } from "@acdh-oeaw/typesense-lib";
 export type {
 	ResourceDocument,
 	ResourceItem,
 	ResourceSearchResult,
 	SearchResourcesParams,
 } from "./collections/resources";
-export { resourceServiceKinds, resourceSources, resourceTypes } from "./collections/resources";
+export {
+	resourcesCollection,
+	resourceServiceKinds,
+	resourceSources,
+	resourceTypes,
+} from "./collections/resources";
 export type {
 	SearchWebsiteParams,
 	WebsiteDocument,
@@ -81,7 +87,7 @@ export function createSearchService(params: CreateSearchServiceParams) {
 
 		return {
 			search(
-				searchParams: SearchCollectionParams<QueryField<TFields>, SortField<TFields>>,
+				searchParams: SearchCollectionParams<TFields>,
 			): Promise<Result<SearchResult<Document>, SearchError>> {
 				const { filterBy, page = 1, perPage = 20, query, queryBy, sortBy } = searchParams;
 
@@ -92,7 +98,7 @@ export function createSearchService(params: CreateSearchServiceParams) {
 							.search({
 								q: query,
 								queryBy: queryBy ?? definition.queryFields,
-								filterBy: filterBy != null ? (f) => f.raw(filterBy) : undefined,
+								filterBy,
 								sortBy: sortBy?.map(({ field, direction }) => {
 									return { field, order: direction };
 								}),
@@ -118,12 +124,14 @@ export function createSearchService(params: CreateSearchServiceParams) {
 			 * The ids of all documents which match the filter, also of those with an unexpected shape, so
 			 * that they can be deleted. Needs an api key with the action `documents:export`.
 			 */
-			getIds(filterBy: string): Promise<Result<Set<string>, SearchError>> {
+			getIds(
+				filterBy: (f: FilterBuilder<TFields>) => Filter,
+			): Promise<Result<Set<string>, SearchError>> {
 				return Result.tryPromise({
 					async try() {
 						const documents = indexClient
 							.collection(definition, { name })
-							.export({ filterBy: (f) => f.raw(filterBy), includeFields: ["id"] });
+							.export({ filterBy, includeFields: ["id"] });
 						const ids = new Set<string>();
 
 						for await (const document of documents) {

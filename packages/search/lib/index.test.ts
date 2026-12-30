@@ -39,7 +39,8 @@ describe("search", () => {
 		await using server = await createTestServer(() => createSearchResponse([]));
 
 		const result = await createService(server).collections.resources.search({
-			filterBy: "type:=software && working_groups:=[`bibliographical-data`]",
+			filterBy: (f) =>
+				f.and(f.eq("type", "software"), f.in("working_groups", ["bibliographical-data"])),
 			page: 2,
 			perPage: 50,
 			query: "text",
@@ -60,8 +61,33 @@ describe("search", () => {
 		expect(searchParams.get("page")).toBe("2");
 		expect(searchParams.get("per_page")).toBe("50");
 		expect(searchParams.get("filter_by")).toContain(
-			"type:=software && working_groups:=[`bibliographical-data`]",
+			"type:=`software` && working_groups:=[`bibliographical-data`]",
 		);
+	});
+
+	it("keeps special characters of values together", async () => {
+		await using server = await createTestServer(() => createSearchResponse([]));
+
+		await createService(server).collections.resources.search({
+			filterBy: (f) => f.in("id", ["hal:a,b", "hal:c] || type:=[service"]),
+			query: "*",
+		});
+
+		expect(server.requests[0]?.searchParams.get("filter_by")).toBe(
+			"id:=[`hal:a,b`, `hal:c] || type:=[service`]",
+		);
+	});
+
+	it("returns an error for a value which cannot be escaped, without a request", async () => {
+		await using server = await createTestServer(() => createSearchResponse([]));
+
+		const result = await createService(server).collections.resources.search({
+			filterBy: (f) => f.eq("working_groups", "a`b"),
+			query: "*",
+		});
+
+		expect(result.isErr() && result.error.cause).toMatchObject({ name: "FilterValueError" });
+		expect(server.requests).toHaveLength(0);
 	});
 
 	it("searches all text fields by default", async () => {
@@ -175,12 +201,29 @@ describe("getIds", () => {
 					: { body: '{"id":"a"}\n{"id":"b"}' },
 			);
 
-			const result = await createService(server).collections[collection].getIds("source:=zenodo");
+			const { resources, website } = createService(server).collections;
+			const result =
+				collection === "resources"
+					? await resources.getIds((f) => f.eq("source", "zenodo"))
+					: await website.getIds((f) => f.eq("source", "zenodo"));
 
 			expect(result.unwrap()).toEqual(new Set(["a", "b"]));
 			expect(server.requests[1]?.path).toBe(`/collections/test-${collection}/documents/export`);
-			expect(server.requests[1]?.searchParams.get("filter_by")).toContain("source:=zenodo");
+			expect(server.requests[1]?.searchParams.get("filter_by")).toBe("source:=`zenodo`");
 			expect(server.requests[1]?.searchParams.get("include_fields")).toBe("id");
 		},
 	);
+
+	it("returns an error for a value which cannot be escaped, without a request", async () => {
+		await using server = await createTestServer(() => {
+			return { body: '{"id":"a"}' };
+		});
+
+		const result = await createService(server).collections.website.getIds((f) =>
+			f.eq("entity_id", "a`b"),
+		);
+
+		expect(result.isErr() && result.error.cause).toMatchObject({ name: "FilterValueError" });
+		expect(server.requests).toHaveLength(0);
+	});
 });

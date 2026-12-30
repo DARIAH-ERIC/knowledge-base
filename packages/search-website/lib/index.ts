@@ -2110,8 +2110,8 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 
 		const currentDocumentIds = new Set(documents.map((document) => document.id));
 
-		const existingResult = await searchService.collections.website.getIds(
-			"source:=dariah-knowledge-base",
+		const existingResult = await searchService.collections.website.getIds((f) =>
+			f.eq("source", "dariah-knowledge-base"),
 		);
 
 		if (existingResult.isErr()) {
@@ -2150,7 +2150,9 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 	 * this asks the index itself.
 	 */
 	async function getIndexedDocumentIdsForEntity(entityId: string): Promise<Array<string>> {
-		const result = await searchService.collections.website.getIds(`entity_id:=${entityId}`);
+		const result = await searchService.collections.website.getIds((f) =>
+			f.eq("entity_id", entityId),
+		);
 
 		if (result.isErr()) {
 			throw result.error;

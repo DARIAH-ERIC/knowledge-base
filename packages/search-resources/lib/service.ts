@@ -127,8 +127,6 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 		orgUnits,
 	} = params;
 
-	const externalSourcesFilter = `source:[${resourceSources.join(",")}]`;
-
 	async function fetchSearchIndexResourceSourceData(
 		options?: FetchSearchResourcesParams,
 	): Promise<SearchIndexResourceSourceData> {
@@ -246,8 +244,8 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 		const resources = createResourceDocuments(sourceData);
 		const websiteDocuments = createWebsiteResourceDocuments(resources);
 		const [existingResourceIdsResult, existingWebsiteIdsResult] = await Promise.all([
-			searchService.collections.resources.getIds(externalSourcesFilter),
-			searchService.collections.website.getIds(externalSourcesFilter),
+			searchService.collections.resources.getIds((f) => f.in("source", resourceSources)),
+			searchService.collections.website.getIds((f) => f.in("source", resourceSources)),
 		]);
 
 		if (existingResourceIdsResult.isErr()) {

@@ -1,9 +1,4 @@
-import {
-	type DocumentOf,
-	type QueryField,
-	type SortField,
-	defineCollection,
-} from "@acdh-oeaw/typesense-lib";
+import { type DocumentOf, defineCollection } from "@acdh-oeaw/typesense-lib";
 import * as v from "valibot";
 
 import type { SearchCollectionParams, SearchItem, SearchResult } from "../search";
@@ -69,11 +64,6 @@ export interface WebsiteEntityDocument extends WebsiteDocument {
 	type: WebsiteEntityType;
 }
 
-type WebsiteFields = (typeof websiteCollection)["fields"];
-
-export type SearchWebsiteParams = SearchCollectionParams<
-	QueryField<WebsiteFields>,
-	SortField<WebsiteFields>
->;
+export type SearchWebsiteParams = SearchCollectionParams<(typeof websiteCollection)["fields"]>;
 export type WebsiteItem = SearchItem<WebsiteDocument>;
 export type WebsiteSearchResult = SearchResult<WebsiteDocument>;

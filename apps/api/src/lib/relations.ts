@@ -293,7 +293,7 @@ export async function getRelatedResources(db: Database | Transaction, entityId: 
 	const result = await search.collections.resources.search({
 		query: "*",
 		queryBy: ["label"],
-		filterBy: `id:[${ids.join(",")}]`,
+		filterBy: (f) => f.in("id", ids),
 		perPage: ids.length,
 	});
 
