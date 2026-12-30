@@ -498,6 +498,21 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
         ],
         "type": "string",
       },
+      "ConflictResponse": {
+        "description": "Conflict response",
+        "properties": {
+          "message": {
+            "examples": [
+              "Conflict",
+            ],
+            "type": "string",
+          },
+        },
+        "required": [
+          "message",
+        ],
+        "type": "object",
+      },
       "Contributor": {
         "description": "Contributor",
         "properties": {
@@ -26006,6 +26021,16 @@ exports[`openapi > GET /docs/openapi.json > should match the api contract snapsh
               },
             },
             "description": "Unauthorized",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponse",
+                },
+              },
+            },
+            "description": "Conflict",
           },
           "500": {
             "content": {
