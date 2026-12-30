@@ -1,10 +1,5 @@
 import { TaggedError } from "better-result";
 
-export class SearchConnectionError extends TaggedError("SearchConnectionError")<{
-	readonly cause?: unknown;
-	readonly message?: string;
-}> {}
-
 export class SearchError extends TaggedError("SearchError")<{
 	readonly cause?: unknown;
 	readonly message?: string;

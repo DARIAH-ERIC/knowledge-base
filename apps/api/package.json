@@ -48,7 +48,6 @@
 		"hono-rate-limiter": "catalog:",
 		"nodemailer": "catalog:",
 		"pino": "catalog:",
-		"typesense": "catalog:",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

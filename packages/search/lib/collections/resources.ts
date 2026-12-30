@@ -1,36 +1,12 @@
 import {
-	type CollectionDocument,
-	type CollectionFacetableFieldName,
-	type CollectionFilterableFieldName,
-	type CollectionSearchableFieldName,
-	type CollectionSortableFieldName,
+	type DocumentOf,
+	type QueryField,
+	type SortField,
 	defineCollection,
-} from "../schema";
-import type { SearchCollectionParams, SearchFacet, SearchItem, SearchResult } from "../search";
+} from "@acdh-oeaw/typesense-lib";
+import * as v from "valibot";
 
-export const resourcesCollection = defineCollection({
-	fields: [
-		{ name: "id", type: "string", index: false },
-		{ name: "source", type: "string", index: true, facet: true },
-		{ name: "source_id", type: "string", index: false },
-		{ name: "source_updated_at", type: "int64", index: true, optional: true, sort: true },
-		{ name: "national_consortia", type: "string[]", index: true, facet: true, optional: true },
-		{ name: "working_groups", type: "string[]", index: true, facet: true, optional: true },
-		{ name: "institutions", type: "string[]", index: true, facet: true, optional: true },
-		{ name: "upstream_sources", type: "string[]", index: true, facet: true, optional: true },
-		{ name: "imported_at", type: "int64", index: false },
-		{ name: "type", type: "string", index: true, facet: true },
-		{ name: "label", type: "string", index: true, sort: true },
-		{ name: "description", type: "string", index: true },
-		{ name: "keywords", type: "string[]", index: true, facet: true },
-		{ name: "kind", type: "string", index: false, optional: true },
-		{ name: "source_url", type: "string", index: false, optional: true },
-		{ name: "links", type: "string[]", index: false },
-		{ name: "authors", type: "string[]", index: false, optional: true },
-		{ name: "year", type: "int32", index: true, facet: true, optional: true },
-		{ name: "pid", type: "string", index: false, optional: true },
-	] as const,
-});
+import type { SearchCollectionParams, SearchItem, SearchResult } from "../search";
 
 export const resourceSources = [
 	"dariah-campus",
@@ -55,91 +31,112 @@ export type ResourceType = (typeof resourceTypes)[number];
 export const resourceServiceKinds = ["community", "core"] as const;
 export type ResourceServiceKind = (typeof resourceServiceKinds)[number];
 
-interface ResourceDocumentBase extends CollectionDocument<typeof resourcesCollection> {
-	type: ResourceType;
-	source: ResourceSource;
+/**
+ * Typesense leaves out fields which are `null`, so search results get the `null` from here. The
+ * client only adds it for indexed fields.
+ */
+function nullable<const Schema extends v.GenericSchema>(schema: Schema) {
+	return v.nullish(schema, null);
+}
+
+/** The lists are always written, but the fields are optional in the collections on the server. */
+function list() {
+	return v.nullish(v.array(v.string()), []);
+}
+
+const base = {
+	id: v.string(),
+	source_id: v.string(),
+	source_updated_at: v.nullish(v.pipe(v.number(), v.integer())),
+	imported_at: v.pipe(v.number(), v.integer()),
+	label: v.string(),
+	description: v.string(),
+	keywords: v.array(v.string()),
 	/** Link to the resource's details page on the ingest source (e.g. its sshoc or zenodo page). */
-	source_url: string | null;
-}
+	source_url: nullable(v.string()),
+	links: v.array(v.string()),
+	national_consortia: list(),
+	working_groups: list(),
+	institutions: list(),
+};
 
-export interface PublicationResourceDocument extends ResourceDocumentBase {
-	type: "publication";
-	kind: string | null;
-	source: "episciences" | "hal" | "open-aire" | "zenodo" | "zotero";
-	national_consortia: Array<string>;
-	working_groups: Array<string>;
-	institutions: Array<string>;
-	upstream_sources: Array<string> | null;
-	authors: Array<string>;
-	year: number | null;
-	pid: string | null;
-}
+const withoutPublicationDetails = {
+	upstream_sources: nullable(v.null()),
+	authors: nullable(v.null()),
+	year: nullable(v.null()),
+	pid: nullable(v.null()),
+};
 
-export interface ServiceResourceDocument extends ResourceDocumentBase {
-	type: "service";
-	kind: ResourceServiceKind;
-	source: "ssh-open-marketplace";
-	national_consortia: Array<string>;
-	working_groups: Array<string>;
-	institutions: Array<string>;
-	upstream_sources: null;
-	authors: null;
-	year: null;
-	pid: null;
-}
+const publicationDetails = {
+	year: nullable(v.pipe(v.number(), v.integer())),
+	pid: nullable(v.string()),
+};
 
-export interface SoftwareResourceDocument extends ResourceDocumentBase {
-	type: "software";
-	kind: null;
-	source: "ssh-open-marketplace";
-	national_consortia: Array<string>;
-	working_groups: Array<string>;
-	institutions: Array<string>;
-	upstream_sources: null;
-	authors: null;
-	year: null;
-	pid: null;
-}
+export const resourcesCollection = defineCollection({
+	name: "resources",
+	documentSchema: v.variant("type", [
+		v.object({
+			...base,
+			...publicationDetails,
+			type: v.literal("publication"),
+			kind: nullable(v.string()),
+			source: v.picklist(["episciences", "hal", "open-aire", "zenodo", "zotero"]),
+			upstream_sources: nullable(v.array(v.string())),
+			authors: v.array(v.string()),
+		}),
+		v.object({
+			...base,
+			...withoutPublicationDetails,
+			type: v.literal("service"),
+			kind: v.picklist(resourceServiceKinds),
+			source: v.literal("ssh-open-marketplace"),
+		}),
+		v.object({
+			...base,
+			...withoutPublicationDetails,
+			type: v.literal("software"),
+			kind: nullable(v.null()),
+			source: v.literal("ssh-open-marketplace"),
+		}),
+		v.object({
+			...base,
+			...publicationDetails,
+			type: v.literal("training-material"),
+			kind: nullable(v.null()),
+			source: v.picklist(["dariah-campus", "ssh-open-marketplace"]),
+			upstream_sources: list(),
+			authors: nullable(v.array(v.string())),
+		}),
+		v.object({
+			...base,
+			...withoutPublicationDetails,
+			type: v.literal("workflow"),
+			kind: nullable(v.null()),
+			source: v.literal("ssh-open-marketplace"),
+		}),
+	]),
+	fields: {
+		source: { facet: true },
+		source_updated_at: {},
+		national_consortia: { facet: true },
+		working_groups: { facet: true },
+		institutions: { facet: true },
+		upstream_sources: { facet: true },
+		type: { facet: true },
+		label: { sort: true },
+		description: {},
+		keywords: { facet: true },
+		year: { type: "int32", facet: true },
+	},
+});
 
-export interface TrainingMaterialResourceDocument extends ResourceDocumentBase {
-	type: "training-material";
-	kind: null;
-	source: "dariah-campus" | "ssh-open-marketplace";
-	national_consortia: Array<string>;
-	working_groups: Array<string>;
-	institutions: Array<string>;
-	upstream_sources: Array<string>;
-	authors: Array<string> | null;
-	year: number | null;
-	pid: string | null;
-}
+export type ResourceDocument = DocumentOf<typeof resourcesCollection>;
 
-export interface WorkflowResourceDocument extends ResourceDocumentBase {
-	type: "workflow";
-	kind: null;
-	source: "ssh-open-marketplace";
-	national_consortia: Array<string>;
-	working_groups: Array<string>;
-	institutions: Array<string>;
-	upstream_sources: null;
-	authors: null;
-	year: null;
-	pid: null;
-}
+type ResourceFields = (typeof resourcesCollection)["fields"];
 
-export type ResourceDocument =
-	| PublicationResourceDocument
-	| ServiceResourceDocument
-	| SoftwareResourceDocument
-	| TrainingMaterialResourceDocument
-	| WorkflowResourceDocument;
-
-export type ResourceSearchField = CollectionSearchableFieldName<typeof resourcesCollection>;
-export type ResourceFilterField = CollectionFilterableFieldName<typeof resourcesCollection>;
-export type ResourceSortField = CollectionSortableFieldName<typeof resourcesCollection>;
-export type ResourceFacetField = CollectionFacetableFieldName<typeof resourcesCollection>;
-
-export type SearchResourcesParams = SearchCollectionParams<typeof resourcesCollection>;
+export type SearchResourcesParams = SearchCollectionParams<
+	QueryField<ResourceFields>,
+	SortField<ResourceFields>
+>;
 export type ResourceItem = SearchItem<ResourceDocument>;
-export type ResourceFacet = SearchFacet;
-export type ResourceSearchResult = SearchResult<ResourceDocument, ResourceFacetField>;
+export type ResourceSearchResult = SearchResult<ResourceDocument>;

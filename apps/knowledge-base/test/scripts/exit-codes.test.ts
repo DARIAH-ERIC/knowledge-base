@@ -101,17 +101,9 @@ describe("search index scripts", () => {
 			request.resume();
 			response.setHeader("content-type", "application/json");
 
-			if (request.method === "GET" && pathname.endsWith("/documents/search")) {
-				response.end(
-					JSON.stringify({
-						facet_counts: [],
-						found: 1,
-						hits: [{ document: { id: "outdated" }, highlight: {} }],
-						out_of: 1,
-						page: 1,
-						request_params: { collection_name: "website", per_page: 250, q: "*" },
-					}),
-				);
+			if (request.method === "GET" && pathname.endsWith("/documents/export")) {
+				response.setHeader("content-type", "text/plain");
+				response.end('{"id":"outdated"}');
 			} else if (request.method === "POST" && pathname.endsWith("/documents/import")) {
 				response.setHeader("content-type", "text/plain");
 				response.end('{"success":true}');
@@ -158,7 +150,7 @@ describe("search index scripts", () => {
 		return run(tsx, [path.join(root, `scripts/ingest/scripts/${name}.ts`), ...args], env);
 	}
 
-	/** One curriculum, because the search server refuses to import nothing. */
+	/** One curriculum, because importing nothing is an error. */
 	async function writeCache(): Promise<void> {
 		const curriculum = {
 			id: "test",
