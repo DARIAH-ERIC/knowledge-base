@@ -646,18 +646,18 @@ describe("only the launch and close actions change a campaign's status", () => {
 	it("updates the year but ignores a submitted status", async () => {
 		await withAdminTransaction(async (tx) => {
 			const year = unusedYear();
-			const closed = await seedCampaign(tx, "closed", year);
+			const draft = await seedCampaign(tx, "draft", year);
 
 			const state = await updateReportingCampaignAction(
 				createActionStateInitial(),
-				toFormData({ id: closed, year: String(year + 1), status: "draft" }),
+				toFormData({ id: draft, year: String(year + 1), status: "open" }),
 			);
 			expect(state.status, JSON.stringify(state)).toBe("success");
 			const updated = await tx.query.reportingCampaigns.findFirst({
-				where: { id: closed },
+				where: { id: draft },
 				columns: { status: true, year: true },
 			});
-			expect(updated).toEqual({ status: "closed", year: year + 1 });
+			expect(updated).toEqual({ status: "draft", year: year + 1 });
 		});
 	});
 });
@@ -904,6 +904,45 @@ describe("launching a campaign creates its reports", () => {
 			expect(await getStatus(tx, draft)).toBe("draft");
 			expect(await getCountryReports(tx, draft)).toHaveLength(0);
 			expect(await getWorkingGroupReports(tx, draft)).toHaveLength(1);
+		});
+	});
+});
+
+describe("the year of a campaign", () => {
+	async function getYear(tx: Tx, id: string): Promise<number | undefined> {
+		const row = await tx.query.reportingCampaigns.findFirst({
+			where: { id },
+			columns: { year: true },
+		});
+		return row?.year;
+	}
+
+	it("can be changed before the launch", async () => {
+		await withAdminTransaction(async (tx) => {
+			const id = await seedCampaign(tx, "draft", 3001);
+
+			const state = await updateReportingCampaignAction(
+				createActionStateInitial(),
+				toFormData({ id, year: "3002" }),
+			);
+
+			expect(state.status, JSON.stringify(state)).toBe("success");
+			expect(await getYear(tx, id)).toBe(3002);
+		});
+	});
+
+	/** The reports of the campaign were created for its year. */
+	it.each(["open", "closed"] as const)("cannot be changed when it is %s", async (status) => {
+		await withAdminTransaction(async (tx) => {
+			const id = await seedCampaign(tx, status, 3001);
+
+			const state = await updateReportingCampaignAction(
+				createActionStateInitial(),
+				toFormData({ id, year: "3002" }),
+			);
+
+			expect(state.status).toBe("error");
+			expect(await getYear(tx, id)).toBe(3001);
 		});
 	});
 });
