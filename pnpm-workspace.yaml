@@ -161,9 +161,6 @@ lockfile:
 
 minimumReleaseAge: 720
 
-minimumReleaseAgeExclude:
-  - "@acdh-oeaw/typesense-lib@0.3.0"
-
 patchedDependencies:
   next: patches/next.patch
 
