@@ -139,4 +139,15 @@ describe("syncSearchResources", () => {
 
 		expect([...resources.ids]).toEqual(indexed);
 	});
+
+	it("deletes the missing documents when forced to", async () => {
+		const { resources, service } = setup({
+			curricula: ["5"],
+			indexed: [...campusIds, "zenodo:1"],
+		});
+
+		await service.syncSearchResources({ force: true });
+
+		expect([...resources.ids]).toEqual(["dariah-campus:5"]);
+	});
 });

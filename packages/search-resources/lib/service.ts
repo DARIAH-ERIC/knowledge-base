@@ -6,6 +6,7 @@ import type { ZenodoClient } from "@dariah-eric/client-zenodo";
 import type { ZoteroClient } from "@dariah-eric/client-zotero";
 import {
 	type ResourceDocument,
+	type ResourceSource,
 	type SearchService,
 	type WebsiteDocument,
 	resourceSources,
@@ -49,6 +50,11 @@ export interface FetchSearchResourcesParams {
 	cache?: SearchResourcesCache;
 }
 
+export interface SyncSearchResourcesParams extends FetchSearchResourcesParams {
+	/** Also sync when a source has far fewer documents than before. */
+	force?: boolean;
+}
+
 export interface SyncSearchResourcesResult {
 	count: number;
 	/**
@@ -66,6 +72,34 @@ export interface SyncSearchResourcesResult {
 export interface StaleDocumentDeletion {
 	collection: string;
 	documentId: string;
+}
+
+/**
+ * Throws when a source has less than half the documents it has in the index. More likely than such
+ * a drop is that the source has only returned a part of its documents, and all others would be
+ * deleted.
+ */
+function checkMissingDocuments(
+	existingIdsBySource: Map<ResourceSource, Set<string>>,
+	documents: Array<ResourceDocument>,
+): void {
+	const drops: Array<string> = [];
+
+	for (const [source, existingIds] of existingIdsBySource) {
+		const ids = new Set(
+			documents.filter((document) => document.source === source).map((document) => document.id),
+		);
+
+		if (ids.size < existingIds.size / 2) {
+			drops.push(`${source} (${String(ids.size)} instead of ${String(existingIds.size)})`);
+		}
+	}
+
+	if (drops.length > 0) {
+		throw new Error(
+			`Did not sync external resources, because too many documents are missing: ${drops.join(", ")}. If this is correct, run \`data:ingest:search:resources\` with \`--force\`.`,
+		);
+	}
 }
 
 function getOrFetch<T, FetchError, CacheError>(
@@ -237,22 +271,41 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 		return failedDeletions;
 	}
 
+	async function getExistingResourceIdsBySource(): Promise<Map<ResourceSource, Set<string>>> {
+		return new Map(
+			await Promise.all(
+				resourceSources.map(async (source) => {
+					const result = await searchService.collections.resources.getIds((f) =>
+						f.eq("source", source),
+					);
+
+					if (result.isErr()) {
+						throw result.error;
+					}
+
+					return [source, result.value] as const;
+				}),
+			),
+		);
+	}
+
 	async function syncSearchResources(
-		options?: FetchSearchResourcesParams,
+		options?: SyncSearchResourcesParams,
 	): Promise<SyncSearchResourcesResult> {
 		const sourceData = await fetchSearchIndexResourceSourceData(options);
 		const resources = createResourceDocuments(sourceData);
 		const websiteDocuments = createWebsiteResourceDocuments(resources);
-		const [existingResourceIdsResult, existingWebsiteIdsResult] = await Promise.all([
-			searchService.collections.resources.getIds((f) => f.in("source", resourceSources)),
+		const [existingResourceIdsBySource, existingWebsiteIdsResult] = await Promise.all([
+			getExistingResourceIdsBySource(),
 			searchService.collections.website.getIds((f) => f.in("source", resourceSources)),
 		]);
 
-		if (existingResourceIdsResult.isErr()) {
-			throw existingResourceIdsResult.error;
-		}
 		if (existingWebsiteIdsResult.isErr()) {
 			throw existingWebsiteIdsResult.error;
+		}
+
+		if (options?.force !== true) {
+			checkMissingDocuments(existingResourceIdsBySource, resources);
 		}
 
 		const resourcesIngestResult = await search.collections.resources.ingest(resources);
@@ -271,7 +324,9 @@ export function createSearchResourcesService(params: CreateSearchResourcesServic
 			deleteDocument(documentId) {
 				return search.collections.resources.delete(documentId);
 			},
-			existingDocumentIds: existingResourceIdsResult.value,
+			existingDocumentIds: new Set(
+				[...existingResourceIdsBySource.values()].flatMap((ids) => [...ids]),
+			),
 			logContext: "resource",
 		});
 		const websiteFailedDeletions = await deleteStaleDocuments({

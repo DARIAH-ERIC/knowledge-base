@@ -22,6 +22,7 @@ export type {
 	ResourceDocument,
 	ResourceItem,
 	ResourceSearchResult,
+	ResourceSource,
 	SearchResourcesParams,
 } from "./collections/resources";
 export {

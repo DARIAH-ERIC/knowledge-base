@@ -251,7 +251,11 @@ describe("search index scripts", () => {
 		async () => {
 			await writeCache();
 
-			const { exitCode, output } = await runIngest("ingest-search-index-resources", "--use-cache");
+			const { exitCode, output } = await runIngest(
+				"ingest-search-index-resources",
+				"--use-cache",
+				"--force",
+			);
 
 			expect(output).toContain('"failedCount": 2');
 			expect(exitCode).toBe(1);
@@ -264,7 +268,7 @@ describe("search index scripts", () => {
 		async () => {
 			await writeCache();
 
-			const { exitCode, output } = await runIngest("ingest-search-index", "--use-cache");
+			const { exitCode, output } = await runIngest("ingest-search-index", "--use-cache", "--force");
 
 			expect(output).toContain("Synced 1 external resources");
 			expect(output).not.toContain("Successfully ingested data.");

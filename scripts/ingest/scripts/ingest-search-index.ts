@@ -58,11 +58,15 @@ const searchService = createSearchService({
 	],
 });
 
-/** `--use-cache` uses the responses of an earlier run, for local development. */
+/**
+ * `--use-cache` uses the responses of an earlier run, for local development. `--force` also syncs
+ * external resources when a source has far fewer than before.
+ */
 const { values } = parseArgs({
 	/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
 	args: process.argv.slice(2).filter((arg) => arg !== "--"),
 	options: {
+		force: { type: "boolean", default: false },
 		"use-cache": { type: "boolean", default: false },
 	},
 });
@@ -137,7 +141,10 @@ async function main(): Promise<void> {
 		orgUnits,
 	});
 
-	const resources = await searchResources.syncSearchResources({ cache });
+	const resources = await searchResources.syncSearchResources({
+		cache,
+		force: values.force,
+	});
 
 	log.info(
 		`Synced ${String(resources.count)} external resources to resources and website indexes with ${String(resources.failedCount)} stale-delete failures.`,
