@@ -196,6 +196,16 @@ describe("search index scripts", () => {
 	);
 
 	it(
+		"accepts options after the separator which pnpm passes on",
+		async () => {
+			const { output } = await runIngest("ingest-search-index-entities", "--", "--entityIds", ",");
+
+			expect(output).toContain("Expected at least one entity id in --entityIds.");
+		},
+		timeout,
+	);
+
+	it(
 		"fails when an outdated entity cannot be deleted",
 		async () => {
 			const { exitCode, output } = await runIngest("ingest-search-index-entities", "--all");
@@ -228,6 +238,67 @@ describe("search index scripts", () => {
 
 			expect(output).toContain("Synced 1 external resources");
 			expect(output).not.toContain("Successfully ingested data.");
+			expect(exitCode).toBe(1);
+		},
+		timeout,
+	);
+});
+
+describe("audit of duplicate entities", () => {
+	it(
+		"accepts options after the separator which pnpm passes on",
+		async () => {
+			const script = path.join(root, "scripts/audit/scripts/audit-duplicate-entities.ts");
+
+			const { output } = await run(tsx, [script, "--", "--min-score", "high"]);
+
+			expect(output).toContain('Invalid --min-score: "high" is not a number.');
+		},
+		timeout,
+	);
+});
+
+/** Without `--apply`, so nothing is changed. */
+describe("deduplication of assets", () => {
+	function runDeduplicate(...args: Array<string>): Promise<RunResult> {
+		return run(
+			tsx,
+			[path.join(root, "scripts/maintenance/scripts/deduplicate-assets.ts"), ...args],
+			{
+				S3_ACCESS_KEY: "test",
+				S3_BUCKET_NAME: "test",
+				S3_HOST: "127.0.0.1",
+				S3_PORT: "1",
+				S3_SECRET_KEY: "test",
+			},
+		);
+	}
+
+	it.each([
+		["separated by a space", ["--key", "images/test"]],
+		["separated by an equals sign", ["--key=images/test"]],
+		["after the separator which pnpm passes on", ["--", "--key", "images/test"]],
+	])(
+		"only includes duplicates of a key: %s",
+		async (_, args) => {
+			const { exitCode, output } = await runDeduplicate(...args);
+
+			expect(output).toContain('Only includes duplicates with key "images/test".');
+			expect(exitCode).toBe(0);
+		},
+		timeout,
+	);
+
+	it.each([
+		["a mistyped option", ["--kye", "images/test"]],
+		["an option without a value", ["--label"]],
+		["an option with an empty value", ["--label="]],
+	])(
+		"fails for %s, instead of including all duplicates",
+		async (_, args) => {
+			const { exitCode, output } = await runDeduplicate(...args);
+
+			expect(output).not.toContain("duplicate asset(s)");
 			expect(exitCode).toBe(1);
 		},
 		timeout,
