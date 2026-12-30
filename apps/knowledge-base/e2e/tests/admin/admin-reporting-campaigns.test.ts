@@ -202,6 +202,10 @@ test.describe("reporting campaigns admin", () => {
 		await expect(campaignsPage.page.getByText(/This campaign is closed\./)).toBeVisible();
 		await expect(campaignsPage.page.getByLabel("Small events", { exact: true })).toBeDisabled();
 		await expect(campaignsPage.page.getByRole("button", { name: "Save" })).toBeHidden();
+
+		await campaignsPage.gotoSettings(campaignId!);
+		await expect(campaignsPage.page.getByLabel("Year", { exact: true })).toBeDisabled();
+		await expect(campaignsPage.page.getByRole("button", { name: "Save" })).toBeHidden();
 	});
 
 	test("should delete a reporting campaign", async ({ createAdminReportingCampaignsPage, db }) => {

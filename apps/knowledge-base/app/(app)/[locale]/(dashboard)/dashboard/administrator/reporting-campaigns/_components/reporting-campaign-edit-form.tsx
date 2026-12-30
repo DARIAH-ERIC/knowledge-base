@@ -7,7 +7,7 @@ import { ReportingCampaignForm } from "@/app/(app)/[locale]/(dashboard)/dashboar
 import { updateReportingCampaignAction } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/update-reporting-campaign.action";
 
 interface ReportingCampaignEditFormProps {
-	campaign: Pick<schema.ReportingCampaign, "id" | "year">;
+	campaign: Pick<schema.ReportingCampaign, "id" | "status" | "year">;
 }
 
 export function ReportingCampaignEditForm(
@@ -15,5 +15,11 @@ export function ReportingCampaignEditForm(
 ): ReactNode {
 	const { campaign } = props;
 
-	return <ReportingCampaignForm campaign={campaign} formAction={updateReportingCampaignAction} />;
+	return (
+		<ReportingCampaignForm
+			campaign={campaign}
+			formAction={updateReportingCampaignAction}
+			isReadOnly={campaign.status !== "draft"}
+		/>
+	);
 }

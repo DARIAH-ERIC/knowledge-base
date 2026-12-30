@@ -103,6 +103,29 @@ export async function checkCampaignReadyToOpen(
 	});
 }
 
+/** The reports of a campaign are created for its year when it is launched. */
+export async function checkCampaignYearEditable(
+	campaignId: string,
+): Promise<ActionState | undefined> {
+	const t = await getExtracted();
+	const campaign = await db.query.reportingCampaigns.findFirst({
+		where: { id: campaignId },
+		columns: { status: true },
+	});
+
+	if (campaign == null) {
+		return createActionStateError({ message: t("Campaign not found.") });
+	}
+
+	if (campaign.status !== "draft") {
+		return createActionStateError({
+			message: t("The year can only be changed before the campaign is launched."),
+		});
+	}
+
+	return undefined;
+}
+
 /**
  * A closed campaign's amounts and questions are what its reports were assessed against, and the
  * operational cost is recomputed on every read, so changing them would rewrite past results.

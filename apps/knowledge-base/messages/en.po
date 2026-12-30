@@ -144,6 +144,11 @@ msgctxt "ui.0BUTMv"
 msgid "Search..."
 msgstr ""
 
+#: ../../packages/ui/lib/command-menu.tsx
+msgctxt "ui.l_bdoV"
+msgid "Close (Esc)"
+msgstr "Close (Esc)"
+
 #: ../../packages/ui/lib/date-picker.tsx
 msgctxt "ui.WZXD9N"
 msgid "Date picker"
@@ -7283,6 +7288,12 @@ msgstr ""
 msgctxt "VXxUj1"
 msgid "New reporting campaign"
 msgstr ""
+
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/reporting-campaign-form.tsx
+#: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/campaign-readiness.ts
+msgctxt "FHcvU_"
+msgid "The year can only be changed before the campaign is launched."
+msgstr "The year can only be changed before the campaign is launched."
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_components/reporting-campaign-form.tsx
 msgctxt "0UUTND"
