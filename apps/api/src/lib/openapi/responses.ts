@@ -54,6 +54,23 @@ export const NOT_FOUND = {
 	},
 };
 
+export const CONFLICT = {
+	409: {
+		description: STATUS_CODES[409]!,
+		content: {
+			"application/json": {
+				schema: resolver(
+					v.pipe(
+						v.object({ message: v.pipe(v.string(), v.examples([STATUS_CODES[409]!])) }),
+						v.description("Conflict response"),
+						v.metadata({ ref: "ConflictResponse" }),
+					),
+				),
+			},
+		},
+	},
+};
+
 export const INTERNAL_SERVER_ERROR = {
 	500: {
 		description: STATUS_CODES[500]!,

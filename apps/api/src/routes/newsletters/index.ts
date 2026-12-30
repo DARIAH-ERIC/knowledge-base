@@ -4,7 +4,12 @@ import { HTTPException } from "hono/http-exception";
 import { createRouter } from "@/lib/factory";
 import { describeRoute } from "@/lib/openapi/describe-route";
 import { resolver } from "@/lib/openapi/resolver";
-import { BAD_REQUEST, INTERNAL_SERVER_ERROR, UNAUTHORIZED } from "@/lib/openapi/responses";
+import {
+	BAD_REQUEST,
+	CONFLICT,
+	INTERNAL_SERVER_ERROR,
+	UNAUTHORIZED,
+} from "@/lib/openapi/responses";
 import { validate, validator } from "@/lib/openapi/validator";
 import { GetNewsletters, SubscribeNewsletter } from "@/routes/newsletters/schemas";
 import { getNewsletters, subscribeToNewsletter } from "@/routes/newsletters/service";
@@ -76,6 +81,7 @@ export const router = createRouter()
 				},
 				...BAD_REQUEST,
 				...UNAUTHORIZED,
+				...CONFLICT,
 				...INTERNAL_SERVER_ERROR,
 			},
 			security: [{ apiAccessToken: [] }],
