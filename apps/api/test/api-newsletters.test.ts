@@ -207,24 +207,62 @@ describe("newsletters", () => {
 	});
 
 	describe("POST /api/newsletters/subscribe", () => {
-		it("should limit requests of a client which sends different forwarded addresses", async () => {
-			const client = createTestClient(undefined as never);
+		describe("rate limit", () => {
+			const limit = 10;
 
-			async function request(address: string, index: number) {
+			beforeEach(() => {
+				mailchimp.subscribe.mockResolvedValue(
+					Result.ok({ data: { email_address: "test@example.com" }, headers: new Headers() }),
+				);
+			});
+
+			async function request(requestHeaders: Record<string, string>) {
+				const client = createTestClient(undefined as never);
 				const response = await client.newsletters.subscribe.$post(
 					{ json: { email: "test@example.com" } },
-					{ headers: { "x-forwarded-for": `198.51.100.${String(index)}, ${address}` } },
+					{ headers: requestHeaders },
 				);
 
 				return response.status as number;
 			}
 
-			for (let index = 0; index < 10; index += 1) {
-				expect(await request("192.0.2.1", index)).toBe(401);
-			}
+			it("should count requests of the website per visitor", async () => {
+				/** The website sends all requests from the same address. */
+				const website = { ...headers, "x-forwarded-for": "192.0.2.10" };
 
-			expect(await request("192.0.2.1", 10)).toBe(429);
-			expect(await request("192.0.2.2", 10)).toBe(401);
+				for (let index = 0; index < limit; index += 1) {
+					expect(await request({ ...website, "x-client-ip": "203.0.113.1" })).toBe(201);
+				}
+
+				expect(await request({ ...website, "x-client-ip": "203.0.113.1" })).toBe(429);
+				expect(await request({ ...website, "x-client-ip": "203.0.113.2" })).toBe(201);
+			});
+
+			it("should not count requests without a valid access token", async () => {
+				const visitor = { "x-client-ip": "203.0.113.3", "x-forwarded-for": "192.0.2.11" };
+
+				for (let index = 0; index <= limit; index += 1) {
+					expect(await request({ ...visitor, "x-api-access-token": "invalid" })).toBe(401);
+				}
+
+				expect(await request({ ...visitor, ...headers })).toBe(201);
+			});
+
+			it("should count requests without a visitor per client, whatever addresses it forwards", async () => {
+				function forward(address: string, index: number) {
+					return {
+						...headers,
+						"x-forwarded-for": `198.51.100.${String(index)}, ${address}`,
+					};
+				}
+
+				for (let index = 0; index < limit; index += 1) {
+					expect(await request(forward("192.0.2.1", index))).toBe(201);
+				}
+
+				expect(await request(forward("192.0.2.1", limit))).toBe(429);
+				expect(await request(forward("192.0.2.2", limit))).toBe(201);
+			});
 		});
 
 		it("should require the api access token header", async () => {
