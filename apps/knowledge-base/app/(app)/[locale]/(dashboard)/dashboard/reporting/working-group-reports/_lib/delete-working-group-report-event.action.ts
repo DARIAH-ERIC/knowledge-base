@@ -3,7 +3,7 @@
 import * as schema from "@dariah-eric/database/schema";
 import * as v from "valibot";
 
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import { workingGroupReportRevalidatePaths } from "@/lib/data/reporting-urls";
 import { and, eq } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
@@ -31,7 +31,12 @@ export const deleteWorkingGroupReportEventAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "working_group_report",
+			id: input.workingGroupReportId,
+		});
+
 		const { eventId, workingGroupReportId } = input;
 
 		// Scope by both ids so a row can only be removed via the report it belongs to (the authz check is

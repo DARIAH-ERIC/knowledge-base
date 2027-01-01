@@ -31,7 +31,7 @@ export const updateEntitySlugAction = createCommandAction({
 	): Promise<UpdateEntitySlugResult> {
 		// Capture the pre-change website document (read outside the tx, so it still reflects the old
 		// slug) so we can drop the stale `type:slug` entry once the new slug commits.
-		const previousDescriptor = await getWebsiteDocumentDescriptorByEntityId(documentId);
+		const previousDescriptor = await getWebsiteDocumentDescriptorByEntityId(documentId, tx);
 
 		const entity = await updateEntitySlugForAdmin(user, tx, documentId, slug);
 

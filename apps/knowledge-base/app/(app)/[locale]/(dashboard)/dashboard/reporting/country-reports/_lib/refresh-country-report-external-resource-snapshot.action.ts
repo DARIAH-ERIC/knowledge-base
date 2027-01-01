@@ -3,7 +3,7 @@
 import { getExtracted } from "next-intl/server";
 
 import { RefreshCountryReportExternalResourceSnapshotActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/refresh-country-report-external-resource-snapshot.schema";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import {
 	type ReportExternalResourceSnapshotSection,
 	refreshCountryExternalResourceSnapshot,
@@ -48,6 +48,12 @@ export const refreshCountryReportExternalResourceSnapshotAction = createMutation
 			capturedByUserId: ctx.user.id,
 			countryReportId: input.countryReportId,
 			section: input.section,
+		});
+
+		// Last, so that the report is not locked during the search requests. Throwing rolls back the refresh.
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "country_report",
+			id: input.countryReportId,
 		});
 
 		return {
