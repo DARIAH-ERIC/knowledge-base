@@ -17,6 +17,8 @@ interface ErrorMessages {
 	frozenReportRoleConflict: string;
 	imageBlockWithoutAsset: string;
 	campaignAmountRequired: string;
+	campaignNotLaunchable: string;
+	otherCampaignOpen: string;
 	invitationEmailNotSent: string;
 	invitationNotPending: string;
 	invalidData: string;
@@ -98,6 +100,12 @@ export async function getUserFacingErrorMessage(
 			}
 			case "campaign-amount-required": {
 				return messages.campaignAmountRequired;
+			}
+			case "campaign-not-launchable": {
+				return messages.campaignNotLaunchable;
+			}
+			case "other-campaign-open": {
+				return messages.otherCampaignOpen;
 			}
 			case "invitation-email-not-sent": {
 				return messages.invitationEmailNotSent;
@@ -222,6 +230,10 @@ async function getErrorMessages(options: GetUserFacingErrorMessageOptions): Prom
 		),
 		campaignAmountRequired: t(
 			"This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted.",
+		),
+		campaignNotLaunchable: t("Campaign cannot be launched."),
+		otherCampaignOpen: t(
+			"Another campaign is still open. Close it before launching another campaign.",
 		),
 		invitationEmailNotSent: t("The invitation email could not be sent. Please try again."),
 		invitationNotPending: t("This user has already accepted their invitation."),
