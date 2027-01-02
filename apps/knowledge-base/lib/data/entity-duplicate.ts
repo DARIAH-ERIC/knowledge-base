@@ -7,6 +7,7 @@ import {
 	cloneVersionContent,
 	createDraftDocumentWithSlug,
 	getDocumentVersions,
+	lockDocument,
 } from "@/lib/data/entity-lifecycle";
 import {
 	type AdaptedEntityType,
@@ -389,6 +390,8 @@ export async function duplicateEntityForAdmin(
 	assertAdminUser(currentUser);
 
 	const source = await loadDuplicableEntity(tx, sourceId);
+
+	await lockDocument(tx, sourceId);
 
 	const { draftId, publishedId } = await getDocumentVersions(tx, sourceId);
 	// Prefer the published version: it is the canonical public state, and an in-flight draft may hold
