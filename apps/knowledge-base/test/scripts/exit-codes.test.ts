@@ -231,12 +231,31 @@ describe("search index scripts", () => {
 		timeout,
 	);
 
+	/** The search server has a document of each source, and the cache only one of dariah-campus. */
+	it.each(["ingest-search-index", "ingest-search-index-resources"])(
+		"%s refuses to delete most documents of a source",
+		async (name) => {
+			await writeCache();
+
+			const { exitCode, output } = await runIngest(name, "--use-cache");
+
+			expect(output).toContain("zenodo (0 instead of 1)");
+			expect(output).toContain("--force");
+			expect(exitCode).toBe(1);
+		},
+		timeout,
+	);
+
 	it(
 		"fails when an outdated resource cannot be deleted",
 		async () => {
 			await writeCache();
 
-			const { exitCode, output } = await runIngest("ingest-search-index-resources", "--use-cache");
+			const { exitCode, output } = await runIngest(
+				"ingest-search-index-resources",
+				"--use-cache",
+				"--force",
+			);
 
 			expect(output).toContain('"failedCount": 2');
 			expect(exitCode).toBe(1);
@@ -249,7 +268,7 @@ describe("search index scripts", () => {
 		async () => {
 			await writeCache();
 
-			const { exitCode, output } = await runIngest("ingest-search-index", "--use-cache");
+			const { exitCode, output } = await runIngest("ingest-search-index", "--use-cache", "--force");
 
 			expect(output).toContain("Synced 1 external resources");
 			expect(output).not.toContain("Successfully ingested data.");

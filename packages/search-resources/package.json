@@ -17,6 +17,7 @@
 		"format:fix": "oxfmt --write",
 		"lint:check": "oxlint --report-unused-disable-directives --type-aware --type-check",
 		"lint:fix": "oxlint --fix --report-unused-disable-directives --type-aware --type-check",
+		"test": "vitest run",
 		"types:check": "tsc --noEmit"
 	},
 	"devDependencies": {
@@ -40,7 +41,8 @@
 		"strip-markdown": "catalog:",
 		"tsdown": "catalog:",
 		"typescript": "catalog:",
-		"unified": "catalog:"
+		"unified": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"@acdh-oeaw/lib": "catalog:",

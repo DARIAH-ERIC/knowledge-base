@@ -15,6 +15,7 @@ export {
 	type CreateSearchResourcesServiceParams,
 	type FetchSearchResourcesParams,
 	type SearchResourcesCache,
+	type SyncSearchResourcesParams,
 	type SyncSearchResourcesResult,
 } from "./service";
 export { loadOrgUnitLookups } from "./org-units";

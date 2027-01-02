@@ -15,11 +15,15 @@ import { createSearchAdminService } from "@dariah-eric/search/admin";
 import { env } from "../config/env.config.ts";
 import { createCacheService } from "../lib/cache/index.ts";
 
-/** `--use-cache` uses the responses of an earlier run, for local development. */
+/**
+ * `--use-cache` uses the responses of an earlier run, for local development. `--force` also syncs
+ * external resources when a source has far fewer than before.
+ */
 const { values } = parseArgs({
 	/** `pnpm run` passes on the `--` before the options, after which `parseArgs` reads no options. */
 	args: process.argv.slice(2).filter((arg) => arg !== "--"),
 	options: {
+		force: { type: "boolean", default: false },
 		"use-cache": { type: "boolean", default: false },
 	},
 });
@@ -122,7 +126,10 @@ async function main(): Promise<void> {
 		orgUnits,
 	});
 
-	const result = await searchResources.syncSearchResources({ cache });
+	const result = await searchResources.syncSearchResources({
+		cache,
+		force: values.force,
+	});
 
 	if (result.failedCount > 0) {
 		process.exitCode = 1;
