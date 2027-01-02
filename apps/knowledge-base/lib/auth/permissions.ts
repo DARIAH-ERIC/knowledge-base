@@ -4,9 +4,11 @@ import * as schema from "@dariah-eric/database/schema";
 import { getLocale } from "next-intl/server";
 
 import { jointResearchCommitteeSlug } from "@/lib/data/governance-body-slugs";
+import { type ReportResource, lockReport } from "@/lib/data/report-lock";
 import { type Database, type Transaction, db } from "@/lib/db";
 import { and, eq, inArray, sql } from "@/lib/db/sql";
 import { redirect } from "@/lib/navigation/navigation";
+import { UserFacingError } from "@/lib/user-facing-error";
 
 /**
  * Read executor for permission checks. Defaults to the shared `db`; tests pass a (rolled-back)
@@ -527,10 +529,6 @@ export async function assertCanCreateSocialMedia(user: User): Promise<void> {
 	}
 }
 
-export type ReportResource =
-	| { type: "country_report"; id: string }
-	| { type: "working_group_report"; id: string };
-
 /**
  * Whether a report's _content_ may be edited right now. Distinct from `can(update)` (who may edit):
  * reporters and NCs may only edit while the report is a `draft` and its campaign is `open`; once it
@@ -562,5 +560,26 @@ export async function assertReportEditable(user: User, resource: ReportResource)
 	if (!(await isReportEditable(user, resource))) {
 		const locale = await getLocale();
 		redirect({ href: "/dashboard", locale });
+	}
+}
+
+/**
+ * Repeats the check of {@link assertReportEditable} inside the transaction of a mutation, and keeps
+ * the report and its campaign locked until it is committed. Without it, an edit could still be
+ * written after the report was submitted or the campaign closed.
+ */
+export async function assertReportStillEditable(
+	tx: Transaction,
+	user: User,
+	resource: ReportResource,
+): Promise<void> {
+	if (user.role === "admin") {
+		return;
+	}
+
+	const report = await lockReport(tx, resource);
+
+	if (report?.status !== "draft" || report.campaignStatus !== "open") {
+		throw new UserFacingError("report-not-editable");
 	}
 }

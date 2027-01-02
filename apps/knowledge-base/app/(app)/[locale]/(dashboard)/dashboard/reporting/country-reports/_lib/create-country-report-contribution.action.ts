@@ -6,7 +6,7 @@ import { createActionStateError } from "@dariah-eric/next-lib/actions";
 import { getExtracted } from "next-intl/server";
 
 import { CreateCountryReportContributionActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/create-country-report-contribution.schema";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import { getManualContributionCandidateForReport } from "@/lib/data/report-contributions";
 import { countryReportRevalidatePaths } from "@/lib/data/reporting-urls";
 import { db } from "@/lib/db";
@@ -55,12 +55,18 @@ export const createCountryReportContributionAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "country_report",
+			id: input.countryReportId,
+		});
+
 		const t = await getExtracted();
 
 		const candidate = await getManualContributionCandidateForReport(
 			input.countryReportId,
 			input.personToOrgUnitId,
+			tx,
 		);
 		assert(candidate, "Contribution is not eligible.");
 

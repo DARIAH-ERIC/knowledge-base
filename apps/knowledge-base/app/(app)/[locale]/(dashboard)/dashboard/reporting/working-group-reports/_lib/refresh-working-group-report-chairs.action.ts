@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { RefreshWorkingGroupReportChairsActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/refresh-working-group-report-chairs.schema";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import { workingGroupReportRevalidatePaths } from "@/lib/data/reporting-urls";
 import { getWorkingGroupChairCandidates } from "@/lib/data/working-group-report-chairs";
 import { eq } from "@/lib/db/sql";
@@ -30,7 +30,12 @@ export const refreshWorkingGroupReportChairsAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "working_group_report",
+			id: input.workingGroupReportId,
+		});
+
 		const t = await getExtracted();
 		const report = await tx.query.workingGroupReports.findFirst({
 			where: { id: input.workingGroupReportId },

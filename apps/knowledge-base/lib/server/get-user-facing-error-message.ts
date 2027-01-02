@@ -33,6 +33,9 @@ interface ErrorMessages {
 	relationEndBeforeStart: string;
 	relationNotEndable: string;
 	relationPeriodOverlap: string;
+	reportNotAcceptable: string;
+	reportNotEditable: string;
+	reportNotSubmittable: string;
 	richTextEmbeddedMedia: string;
 	serviceKpiConflict: string;
 	slugTooLong: string;
@@ -131,6 +134,15 @@ export async function getUserFacingErrorMessage(
 			}
 			case "relation-period-overlap": {
 				return messages.relationPeriodOverlap;
+			}
+			case "report-not-acceptable": {
+				return messages.reportNotAcceptable;
+			}
+			case "report-not-editable": {
+				return messages.reportNotEditable;
+			}
+			case "report-not-submittable": {
+				return messages.reportNotSubmittable;
 			}
 			case "rich-text-embedded-media": {
 				return messages.richTextEmbeddedMedia;
@@ -245,6 +257,15 @@ async function getErrorMessages(options: GetUserFacingErrorMessageOptions): Prom
 		),
 		recordNotFound: t("This record no longer exists. Refresh the page and try again."),
 		recordConflict: t("This record conflicts with an existing record."),
+		reportNotAcceptable: t(
+			"Only a submitted report can be accepted. Refresh the page and try again.",
+		),
+		reportNotEditable: t(
+			"This report can no longer be edited, because it was submitted or its campaign was closed. Refresh the page.",
+		),
+		reportNotSubmittable: t(
+			"Only a draft report in an open campaign can be submitted. Refresh the page and try again.",
+		),
 		serviceKpiConflict: t(
 			"Both services have a value for the same KPI in the same country report. Remove the duplicate KPIs from that report, then merge.",
 		),

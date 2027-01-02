@@ -108,7 +108,11 @@ export const contentBlocks = p.snakeCase.table(
 		position: p.integer("position").notNull(),
 		...f.timestamps(),
 	},
-	(t) => [p.index("content_blocks_parent_block_id_idx").on(t.parentBlockId)],
+	(t) => [
+		/** Every query which loads, copies or deletes the content of a version selects by field. */
+		p.index("content_blocks_field_id_position_idx").on(t.fieldId, t.position),
+		p.index("content_blocks_parent_block_id_idx").on(t.parentBlockId),
+	],
 );
 
 export type ContentBlock = typeof contentBlocks.$inferSelect;

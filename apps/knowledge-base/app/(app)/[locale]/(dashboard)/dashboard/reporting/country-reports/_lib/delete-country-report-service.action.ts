@@ -3,7 +3,7 @@
 import * as schema from "@dariah-eric/database/schema";
 import * as v from "valibot";
 
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import { countryReportRevalidatePaths } from "@/lib/data/reporting-urls";
 import { and, eq } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
@@ -26,7 +26,12 @@ export const deleteCountryReportServiceAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "country_report",
+			id: input.countryReportId,
+		});
+
 		const { membershipId, countryReportId } = input;
 
 		const membership = await tx.query.countryReportServices.findFirst({

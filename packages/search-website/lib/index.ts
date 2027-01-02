@@ -1,5 +1,5 @@
 import { log } from "@acdh-oeaw/lib";
-import type { Database } from "@dariah-eric/database";
+import type { Database, Transaction } from "@dariah-eric/database";
 import { isCurrentDuration } from "@dariah-eric/database/duration";
 import {
 	annotatePlaceholderValues,
@@ -539,8 +539,9 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 
 	async function getWebsiteDocumentDescriptorByEntityId(
 		entityId: string,
+		queryDb: Database | Transaction = db,
 	): Promise<WebsiteDocumentDescriptor | null> {
-		const entity = await db.query.entities.findFirst({
+		const entity = await queryDb.query.entities.findFirst({
 			where: {
 				id: entityId,
 			},
@@ -595,7 +596,7 @@ export function createWebsiteSearchIndexService(params: CreateWebsiteSearchIndex
 				// Classify by unit type rather than by the members-and-partners / working-groups views,
 				// so institutions and national consortia are recognised too. Whether a unit actually
 				// warrants a document is decided when its documents are built.
-				const unit = await db.query.organisationalUnits.findFirst({
+				const unit = await queryDb.query.organisationalUnits.findFirst({
 					where: {
 						entityVersion: {
 							entityId,

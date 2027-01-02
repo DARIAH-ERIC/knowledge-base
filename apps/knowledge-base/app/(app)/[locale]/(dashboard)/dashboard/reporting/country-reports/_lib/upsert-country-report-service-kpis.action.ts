@@ -10,7 +10,7 @@ import {
 	getResourceIntensiveServiceIds,
 	maxResourceIntensiveServices,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/resource-intensive-services";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import { countryReportRevalidatePaths } from "@/lib/data/reporting-urls";
 import { db } from "@/lib/db";
 import { and, eq, inArray } from "@/lib/db/sql";
@@ -81,7 +81,9 @@ export const upsertCountryReportServiceKpisAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, { type: "country_report", id: input.id });
+
 		const t = await getExtracted();
 
 		const memberships = await findServiceMemberships(tx, input.id);

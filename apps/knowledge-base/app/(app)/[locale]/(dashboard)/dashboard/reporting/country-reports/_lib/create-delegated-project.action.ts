@@ -5,7 +5,7 @@ import { getExtracted } from "next-intl/server";
 import * as v from "valibot";
 
 import { CreateProjectActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/projects/_lib/create-project.schema";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import { createProjectDraft } from "@/lib/data/create-project-draft";
 import { arePublishedOrganisationalUnitDocuments } from "@/lib/data/organisational-units";
 import { countryReportRevalidatePaths } from "@/lib/data/reporting-urls";
@@ -67,7 +67,12 @@ export const createDelegatedProjectAction = createMutationAction({
 			locale: ctx.locale,
 		});
 	},
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "country_report",
+			id: input.countryReportId,
+		});
+
 		const t = await getExtracted();
 
 		const { documentId } = await createProjectDraft(tx, {

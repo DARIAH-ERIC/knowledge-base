@@ -27,10 +27,15 @@ export const endContributionAction = createCommandAction({
 		}
 
 		// Admins always pass; delegated callers may only manage people on units they are scoped to edit.
-		await assertCan(ctx.user, "update", {
-			type: "organisational_unit",
-			id: contribution.organisationalUnitDocumentId,
-		});
+		await assertCan(
+			ctx.user,
+			"update",
+			{
+				type: "organisational_unit",
+				id: contribution.organisationalUnitDocumentId,
+			},
+			tx,
+		);
 
 		if (end < contribution.duration.start) {
 			throw new UserFacingError("relation-end-before-start");

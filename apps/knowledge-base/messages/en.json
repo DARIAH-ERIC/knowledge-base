@@ -1822,6 +1822,7 @@
   "G5W8LK": "This entity is published, so its address can only be changed by an administrator on the Maintenance page.",
   "yXo2s3": "This record no longer exists. Refresh the page and try again.",
   "FhIASk": "This record conflicts with an existing record.",
+  "w81YtQ": "This report can no longer be edited, because it was submitted or its campaign was closed. Refresh the page.",
   "Hr85CO": "Both services have a value for the same KPI in the same country report. Remove the duplicate KPIs from that report, then merge.",
   "paaApZ": "This slug is too long to be used as a web address. Please shorten it.",
   "Jl3xT-": "Both accounts have a value for the same KPI in the same country report. Remove the duplicate KPIs from that report, then merge.",

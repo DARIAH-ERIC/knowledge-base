@@ -3,7 +3,7 @@
 import { getExtracted } from "next-intl/server";
 
 import { RefreshWorkingGroupReportExternalResourceSnapshotActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/refresh-working-group-report-external-resource-snapshot.schema";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import {
 	type ReportExternalResourceSnapshotSection,
 	refreshWorkingGroupExternalResourceSnapshot,
@@ -54,6 +54,12 @@ export const refreshWorkingGroupReportExternalResourceSnapshotAction = createMut
 			capturedByUserId: ctx.user.id,
 			section: input.section,
 			workingGroupReportId: input.workingGroupReportId,
+		});
+
+		// Last, so that the report is not locked during the search requests. Throwing rolls back the refresh.
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "working_group_report",
+			id: input.workingGroupReportId,
 		});
 
 		return {
