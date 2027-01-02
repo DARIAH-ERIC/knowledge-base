@@ -8,12 +8,14 @@ import {
 	canManageAdminAccounts,
 	countAdminManagers,
 	isRemovingAdminManagementPrivilege,
+	lockAdminManagers,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/users/_lib/admin-management";
 import { UpdateUserActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/users/_lib/update-user.schema";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { eq } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
+import { UserFacingError } from "@/lib/user-facing-error";
 
 export const updateUserAction = createMutationAction({
 	schema: UpdateUserActionInputSchema,
@@ -78,8 +80,33 @@ export const updateUserAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
 		const canManageAdminsFlag = input.role === "admin" && input.canManageAdmins === "true";
+
+		// Checked again under a lock, because other admins may have changed since `preCheck` ran.
+		await lockAdminManagers(tx);
+
+		const existing = await tx.query.users.findFirst({
+			where: { id: input.id },
+			columns: { role: true, canManageAdmins: true },
+		});
+		if (existing == null) {
+			throw new UserFacingError("record-not-found");
+		}
+
+		if (existing.role === "admin" && !canManageAdminAccounts(ctx.user)) {
+			throw new UserFacingError("admin-account-change-not-allowed");
+		}
+
+		if (
+			isRemovingAdminManagementPrivilege(existing, {
+				role: input.role,
+				canManageAdmins: canManageAdminsFlag,
+			}) &&
+			(await countAdminManagers(tx)) <= 1
+		) {
+			throw new UserFacingError("last-admin-manager");
+		}
 
 		await tx
 			.update(schema.users)

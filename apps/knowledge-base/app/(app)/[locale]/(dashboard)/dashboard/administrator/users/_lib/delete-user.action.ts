@@ -6,6 +6,7 @@ import * as schema from "@dariah-eric/database/schema";
 import {
 	canManageAdminAccounts,
 	countAdminManagers,
+	lockAdminManagers,
 } from "@/app/(app)/[locale]/(dashboard)/dashboard/administrator/users/_lib/admin-management";
 import { eq } from "@/lib/db/sql";
 import { createCommandAction } from "@/lib/server/create-command-action";
@@ -23,6 +24,8 @@ export const deleteUserAction = createCommandAction({
 		if (currentUser.id === id) {
 			throw new UserFacingError("own-account-deletion");
 		}
+
+		await lockAdminManagers(tx);
 
 		const user = await tx.query.users.findFirst({
 			where: { id },

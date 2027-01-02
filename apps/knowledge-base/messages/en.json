@@ -1806,6 +1806,7 @@
   "Jfqrmj": "An embed block has no URL or title. Fill in both, or remove the block.",
   "p94UAR": "An image block has no image from the media library. Pick an image for it, or remove the block.",
   "gUlafC": "This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted.",
+  "qISi6Y": "Another campaign is still open. Close it before launching another campaign.",
   "bK-L0p": "The invitation email could not be sent. Please try again.",
   "hxkVK5": "This user has already accepted their invitation.",
   "KdI727": "The text contains an image or other media that cannot be stored there, for example an image pasted from another website, or media inside a list, quote or table. Upload images to the media library and add media as separate blocks, or remove it.",

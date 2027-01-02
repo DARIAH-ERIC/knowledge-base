@@ -7417,6 +7417,7 @@ msgid "Added."
 msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/administrator/reporting-campaigns/_lib/launch-reporting-campaign.action.ts
+#: lib/server/get-user-facing-error-message.ts
 msgctxt "wT08X5"
 msgid "Campaign cannot be launched."
 msgstr ""
@@ -10648,6 +10649,11 @@ msgstr ""
 msgctxt "gUlafC"
 msgid "This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted."
 msgstr "This campaign is open, so its amounts can be changed but not removed. Enter 0 if nothing should be counted."
+
+#: lib/server/get-user-facing-error-message.ts
+msgctxt "qISi6Y"
+msgid "Another campaign is still open. Close it before launching another campaign."
+msgstr "Another campaign is still open. Close it before launching another campaign."
 
 #: lib/server/get-user-facing-error-message.ts
 msgctxt "bK-L0p"

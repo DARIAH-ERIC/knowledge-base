@@ -1,6 +1,5 @@
 "use server";
 
-import { assert } from "@acdh-oeaw/lib";
 import * as schema from "@dariah-eric/database/schema";
 import { createActionStateError } from "@dariah-eric/next-lib/actions";
 import { getExtracted } from "next-intl/server";
@@ -14,8 +13,9 @@ import {
 	getReportingWorkingGroups,
 } from "@/lib/data/reporting-campaign-readiness";
 import { db } from "@/lib/db";
-import { eq } from "@/lib/db/sql";
+import { and, eq, sql } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
+import { UserFacingError } from "@/lib/user-facing-error";
 
 const InputSchema = v.object({ id: v.pipe(v.string(), v.uuid()) });
 
@@ -49,12 +49,27 @@ export const launchReportingCampaignAction = createMutationAction({
 	},
 
 	async mutate(tx, input) {
+		// Only one launch at a time, and checked again under the lock: another campaign may have been
+		// launched since `preCheck` ran.
+		await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('reporting_campaign_launch'))`);
+
+		if ((await findOtherOpenCampaign(input.id, tx)) != null) {
+			throw new UserFacingError("other-campaign-open");
+		}
+
 		const [campaign] = await tx
 			.update(schema.reportingCampaigns)
 			.set({ status: "open" })
-			.where(eq(schema.reportingCampaigns.id, input.id))
+			.where(
+				and(
+					eq(schema.reportingCampaigns.id, input.id),
+					eq(schema.reportingCampaigns.status, "draft"),
+				),
+			)
 			.returning({ id: schema.reportingCampaigns.id, year: schema.reportingCampaigns.year });
-		assert(campaign);
+		if (campaign == null) {
+			throw new UserFacingError("campaign-not-launchable");
+		}
 
 		// Every country and working group that reports for the campaign year gets a draft report, so
 		// coordinators and chairs can start as soon as the campaign is open. Reports are created one at
