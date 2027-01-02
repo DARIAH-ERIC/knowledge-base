@@ -592,6 +592,23 @@ export async function getDocumentSlug(tx: Transaction, documentId: string): Prom
 	return document.slug;
 }
 
+/**
+ * Locks a document until the transaction ends, so that saving, publishing, discarding and
+ * duplicating it run one after the other. Publishing copies the draft block by block in separate
+ * queries: without the lock, a save in between replaces the blocks, and the published version ends
+ * up with empty ones.
+ *
+ * Take the lock before reading the versions of the document. `no key update` does not block
+ * relations of other documents to this one.
+ */
+export async function lockDocument(tx: Transaction, documentId: string): Promise<void> {
+	await tx
+		.select({ id: schema.entities.id })
+		.from(schema.entities)
+		.where(eq(schema.entities.id, documentId))
+		.for("no key update");
+}
+
 /** Return the draft and published version IDs for a document (either may be null). */
 export async function getDocumentVersions(
 	tx: Transaction,
@@ -683,6 +700,8 @@ export async function ensureDraftVersion(
 	documentId: string,
 	adapter: EntityLifecycleAdapter,
 ): Promise<string> {
+	await lockDocument(tx, documentId);
+
 	const { draftId, publishedId } = await getDocumentVersions(tx, documentId);
 
 	if (draftId != null) {
@@ -724,6 +743,8 @@ export async function publishVersionForAdmin(
 	adapter: EntityLifecycleAdapter,
 ): Promise<string> {
 	assertAdminUser(currentUser);
+
+	await lockDocument(tx, documentId);
 
 	const { draftId, publishedId } = await getDocumentVersions(tx, documentId);
 	assert(draftId, "Cannot publish: no draft version exists for this document.");
@@ -771,6 +792,8 @@ export async function discardDraftVersionForAdmin(
 	adapter: EntityLifecycleAdapter,
 ): Promise<void> {
 	assertAdminUser(currentUser);
+
+	await lockDocument(tx, documentId);
 
 	const { draftId, publishedId } = await getDocumentVersions(tx, documentId);
 	if (draftId == null) {
