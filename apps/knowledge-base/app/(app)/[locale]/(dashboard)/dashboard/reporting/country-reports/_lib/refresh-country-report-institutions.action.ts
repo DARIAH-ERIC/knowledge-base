@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { RefreshCountryReportInstitutionsActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/refresh-country-report-institutions.schema";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import { countryReportRevalidatePaths } from "@/lib/data/reporting-urls";
 import { getCurrentPartnerInstitutions } from "@/lib/data/unit-relations";
 import { eq } from "@/lib/db/sql";
@@ -29,7 +29,12 @@ export const refreshCountryReportInstitutionsAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "country_report",
+			id: input.countryReportId,
+		});
+
 		const t = await getExtracted();
 
 		const report = await tx.query.countryReports.findFirst({
@@ -43,6 +48,7 @@ export const refreshCountryReportInstitutionsAction = createMutationAction({
 		const partners = await getCurrentPartnerInstitutions(
 			report.countryDocumentId,
 			report.campaign.year,
+			tx,
 		);
 
 		// Replace the snapshot wholesale so it mirrors the current partner-institution relations.

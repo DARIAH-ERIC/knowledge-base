@@ -36,10 +36,15 @@ export const deleteContributionAction = createCommandAction({
 		}
 
 		// Admins always pass; delegated callers may only manage people on units they are scoped to edit.
-		await assertCan(ctx.user, "update", {
-			type: "organisational_unit",
-			id: contribution.organisationalUnitDocumentId,
-		});
+		await assertCan(
+			ctx.user,
+			"update",
+			{
+				type: "organisational_unit",
+				id: contribution.organisationalUnitDocumentId,
+			},
+			tx,
+		);
 
 		await assertNotReferencedByReports(tx, { type: "contributions", ids: [id] });
 

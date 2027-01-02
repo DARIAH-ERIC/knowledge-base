@@ -12,8 +12,9 @@ import {
 	getCountryReportEditHrefById,
 } from "@/lib/data/reporting-urls";
 import { db } from "@/lib/db";
-import { eq } from "@/lib/db/sql";
+import { and, eq } from "@/lib/db/sql";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
+import { UserFacingError } from "@/lib/user-facing-error";
 
 const InputSchema = v.object({ id: v.pipe(v.string(), v.uuid()) });
 
@@ -51,15 +52,22 @@ export const confirmCountryReportAction = createMutationAction<
 	},
 
 	async mutate(tx, input) {
-		await tx
+		// The status is part of the condition, because it may have changed since `preCheck` ran.
+		const [accepted] = await tx
 			.update(schema.countryReports)
 			.set({ status: "accepted" })
-			.where(eq(schema.countryReports.id, input.id));
+			.where(
+				and(eq(schema.countryReports.id, input.id), eq(schema.countryReports.status, "submitted")),
+			)
+			.returning({ id: schema.countryReports.id });
+		if (accepted == null) {
+			throw new UserFacingError("report-not-acceptable");
+		}
 
 		return {
 			subjectId: input.id,
 			auditSummary: { status: "accepted" },
-			successData: { href: await getCountryReportEditHrefById(input.id, "confirm") },
+			successData: { href: await getCountryReportEditHrefById(input.id, "confirm", tx) },
 		};
 	},
 });

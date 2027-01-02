@@ -5,7 +5,7 @@ import * as schema from "@dariah-eric/database/schema";
 import { getExtracted } from "next-intl/server";
 
 import { RefreshCountryReportContributionsActionInputSchema } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/refresh-country-report-contributions.schema";
-import { assertCan, assertReportEditable } from "@/lib/auth/permissions";
+import { assertCan, assertReportEditable, assertReportStillEditable } from "@/lib/auth/permissions";
 import {
 	getSnapshotContributionCandidates,
 	snapshotCompensationRoles,
@@ -31,7 +31,12 @@ export const refreshCountryReportContributionsAction = createMutationAction({
 		return undefined;
 	},
 
-	async mutate(tx, input) {
+	async mutate(tx, input, ctx) {
+		await assertReportStillEditable(tx, ctx.user, {
+			type: "country_report",
+			id: input.countryReportId,
+		});
+
 		const t = await getExtracted();
 
 		const report = await tx.query.countryReports.findFirst({
@@ -45,6 +50,7 @@ export const refreshCountryReportContributionsAction = createMutationAction({
 		const candidates = await getSnapshotContributionCandidates(
 			report.countryDocumentId,
 			report.campaign.year,
+			tx,
 		);
 		const candidateIds = candidates.map((candidate) => candidate.personToOrgUnitId);
 

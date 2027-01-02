@@ -7,6 +7,7 @@ import { getExtracted } from "next-intl/server";
 import * as v from "valibot";
 
 import { assertCan } from "@/lib/auth/permissions";
+import { lockReport } from "@/lib/data/report-lock";
 import {
 	getWorkingGroupReportEditHrefById,
 	workingGroupReportRevalidatePaths,
@@ -15,6 +16,7 @@ import { db } from "@/lib/db";
 import { eq } from "@/lib/db/sql";
 import { sendReportSubmittedNotification } from "@/lib/email/send-report-submitted-notification";
 import { createMutationAction } from "@/lib/server/create-mutation-action";
+import { UserFacingError } from "@/lib/user-facing-error";
 
 const InputSchema = v.object({ id: v.pipe(v.string(), v.uuid()) });
 
@@ -53,6 +55,13 @@ export const submitWorkingGroupReportAction = createMutationAction<
 	},
 
 	async mutate(tx, input) {
+		// Checked again under a lock: the report may have been submitted, or its campaign closed, since
+		// `preCheck` ran.
+		const locked = await lockReport(tx, { type: "working_group_report", id: input.id });
+		if (locked?.status !== "draft" || locked.campaignStatus !== "open") {
+			throw new UserFacingError("report-not-submittable");
+		}
+
 		const report = await tx.query.workingGroupReports.findFirst({
 			where: { id: input.id },
 			columns: { id: true },
@@ -71,7 +80,7 @@ export const submitWorkingGroupReportAction = createMutationAction<
 			subjectId: input.id,
 			auditSummary: { status: "submitted" },
 			successData: {
-				href: await getWorkingGroupReportEditHrefById(input.id, "confirm"),
+				href: await getWorkingGroupReportEditHrefById(input.id, "confirm", tx),
 				name: report?.workingGroup?.name ?? null,
 				year: report?.campaign.year ?? null,
 			},

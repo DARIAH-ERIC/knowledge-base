@@ -9038,6 +9038,7 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/confirm-country-report.action.ts
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/confirm-working-group-report.action.ts
+#: lib/server/get-user-facing-error-message.ts
 msgctxt "RCzYOb"
 msgid "Only a submitted report can be accepted. Refresh the page and try again."
 msgstr ""
@@ -9132,6 +9133,7 @@ msgstr ""
 
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/country-reports/_lib/submit-country-report.action.ts
 #: app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/submit-working-group-report.action.ts
+#: lib/server/get-user-facing-error-message.ts
 msgctxt "fGcSMi"
 msgid "Only a draft report in an open campaign can be submitted. Refresh the page and try again."
 msgstr ""
@@ -10726,6 +10728,11 @@ msgstr ""
 msgctxt "FhIASk"
 msgid "This record conflicts with an existing record."
 msgstr ""
+
+#: lib/server/get-user-facing-error-message.ts
+msgctxt "w81YtQ"
+msgid "This report can no longer be edited, because it was submitted or its campaign was closed. Refresh the page."
+msgstr "This report can no longer be edited, because it was submitted or its campaign was closed. Refresh the page."
 
 #: lib/server/get-user-facing-error-message.ts
 msgctxt "Hr85CO"

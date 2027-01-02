@@ -35,7 +35,7 @@ export const mergeEntitiesAction = createCommandAction({
 		{ user },
 	): Promise<MergeEntitiesActionResult> {
 		// Capture the source's website document before it is deleted (read outside the tx).
-		const sourceDescriptor = await getWebsiteDocumentDescriptorByEntityId(sourceId);
+		const sourceDescriptor = await getWebsiteDocumentDescriptorByEntityId(sourceId, tx);
 
 		// Snapshot the source's label before the merge deletes it: the audit subject is the entity
 		// that goes away, so the wrapper's own (post-mutate) resolution would find nothing left and

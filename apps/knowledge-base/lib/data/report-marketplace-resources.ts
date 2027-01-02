@@ -8,7 +8,7 @@ import {
 	resourcesCollection,
 } from "@dariah-eric/search";
 
-import { type Transaction, db } from "@/lib/db";
+import { type Database, type Transaction, db } from "@/lib/db";
 import { and, eq, sql } from "@/lib/db/sql";
 import { search } from "@/lib/search";
 
@@ -71,8 +71,9 @@ interface ResourceSnapshotCapture {
 export async function getCountryConsortiumSlugs(
 	countryDocumentId: string,
 	year: number,
+	queryDb: Database | Transaction = db,
 ): Promise<Array<string>> {
-	const rows = await db
+	const rows = await queryDb
 		.select({ slug: schema.entities.slug })
 		.from(schema.organisationalUnitsRelations)
 		.innerJoin(
@@ -116,8 +117,11 @@ export async function getCountryConsortiumSlugs(
 }
 
 /** Slug of the working group document used in resource search facets. */
-export async function getWorkingGroupSlug(workingGroupDocumentId: string): Promise<string | null> {
-	const rows = await db
+export async function getWorkingGroupSlug(
+	workingGroupDocumentId: string,
+	queryDb: Database | Transaction = db,
+): Promise<string | null> {
+	const rows = await queryDb
 		.select({ slug: schema.entities.slug })
 		.from(schema.entities)
 		.where(eq(schema.entities.id, workingGroupDocumentId))
@@ -313,11 +317,12 @@ function getSearchBaseParams(): Omit<SearchResourcesParams, "filterBy"> {
 }
 
 async function getCountryExternalResourceSnapshotCapture(
+	tx: Transaction,
 	countryDocumentId: string,
 	year: number,
 	section: (typeof countryExternalResourceSnapshotSections)[number],
 ): Promise<ResourceSnapshotCapture> {
-	const consortiumSlugs = await getCountryConsortiumSlugs(countryDocumentId, year);
+	const consortiumSlugs = await getCountryConsortiumSlugs(countryDocumentId, year, tx);
 
 	switch (section) {
 		case "country_sshoc_resources": {
@@ -366,11 +371,12 @@ async function getCountryExternalResourceSnapshotCapture(
 }
 
 async function getWorkingGroupExternalResourceSnapshotCapture(
+	tx: Transaction,
 	workingGroupDocumentId: string,
 	year: number,
 	section: (typeof workingGroupExternalResourceSnapshotSections)[number],
 ): Promise<ResourceSnapshotCapture> {
-	const slug = await getWorkingGroupSlug(workingGroupDocumentId);
+	const slug = await getWorkingGroupSlug(workingGroupDocumentId, tx);
 	const workingGroupSlugs = slug == null ? [] : [slug];
 
 	switch (section) {
@@ -512,6 +518,7 @@ export async function refreshCountryExternalResourceSnapshot(
 	assert(report, "Country report not found.");
 
 	const capture = await getCountryExternalResourceSnapshotCapture(
+		tx,
 		report.countryDocumentId,
 		report.campaign.year,
 		params.section,
@@ -542,6 +549,7 @@ export async function refreshWorkingGroupExternalResourceSnapshot(
 	assert(report, "Working group report not found.");
 
 	const capture = await getWorkingGroupExternalResourceSnapshotCapture(
+		tx,
 		report.workingGroupDocumentId,
 		report.campaign.year,
 		params.section,
