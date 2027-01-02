@@ -1590,6 +1590,8 @@ async function main() {
 					workingGroupDocumentId: workingGroupEntityId,
 					status: "draft",
 					numberOfMembers: 18,
+					numberOfWomen: 9,
+					numberOfMen: 7,
 				})
 				.onConflictDoUpdate({
 					target: [
@@ -1599,6 +1601,8 @@ async function main() {
 					set: {
 						status: "draft",
 						numberOfMembers: 18,
+						numberOfWomen: 9,
+						numberOfMen: 7,
 					},
 				})
 				.returning({ id: schema.workingGroupReports.id });

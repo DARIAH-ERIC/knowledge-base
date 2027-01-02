@@ -1,6 +1,7 @@
 import { getFormatter } from "next-intl/server";
 import type { NextRequest } from "next/server";
 
+import { getShareOfMembers } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/gender-balance";
 import { getWorkingGroupReportDataForUser } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/get-working-group-report-summary-data";
 import { fetchBrandLogo } from "@/app/api/reporting/_lib/report-logo";
 import { type ReportBlock, createReportPdf } from "@/app/api/reporting/_lib/report-pdf";
@@ -115,7 +116,25 @@ export async function GET(
 				{ kind: "heading", text: "Working group data" },
 				{
 					kind: "definitionList",
-					rows: [{ label: "Number of members", value: value(summary.numberOfMembers) }],
+					rows: [
+						{ label: "Number of members", value: value(summary.numberOfMembers) },
+						...(
+							[
+								["Number of women", summary.genderBalance.women],
+								["Number of men", summary.genderBalance.men],
+								["Other or not disclosed", summary.genderBalance.otherOrNotDisclosed],
+							] as const
+						).map(([label, count]) => {
+							const share = getShareOfMembers(count, summary.numberOfMembers);
+							return {
+								label,
+								value:
+									share != null
+										? `${value(count)} (${format.number(share, { style: "percent", maximumFractionDigits: 0 })})`
+										: value(count),
+							};
+						}),
+					],
 				},
 			];
 

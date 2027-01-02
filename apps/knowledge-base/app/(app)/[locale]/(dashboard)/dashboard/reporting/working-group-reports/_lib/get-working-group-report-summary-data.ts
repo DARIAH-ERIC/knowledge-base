@@ -3,6 +3,7 @@ import type { User } from "@dariah-eric/auth";
 import { isEmptyRichTextDocument } from "@dariah-eric/database/rich-text";
 
 import type { WorkingGroupReportSummaryData } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_components/working-group-report-summary";
+import { getGenderBalance } from "@/app/(app)/[locale]/(dashboard)/dashboard/reporting/working-group-reports/_lib/gender-balance";
 import { type Action, can } from "@/lib/auth/permissions";
 import { getWorkingGroupReportChairs } from "@/lib/data/working-group-report-chairs";
 import { db } from "@/lib/db";
@@ -34,6 +35,8 @@ async function getWorkingGroupReportData(id: string): Promise<WorkingGroupReport
 			id: true,
 			status: true,
 			numberOfMembers: true,
+			numberOfWomen: true,
+			numberOfMen: true,
 			campaignId: true,
 			workingGroupDocumentId: true,
 		},
@@ -76,6 +79,7 @@ async function getWorkingGroupReportData(id: string): Promise<WorkingGroupReport
 		campaign: report.campaign,
 		summary: {
 			numberOfMembers: report.numberOfMembers,
+			genderBalance: getGenderBalance(report),
 			chairs: chairs.map((chair) => {
 				return {
 					id: chair.id,

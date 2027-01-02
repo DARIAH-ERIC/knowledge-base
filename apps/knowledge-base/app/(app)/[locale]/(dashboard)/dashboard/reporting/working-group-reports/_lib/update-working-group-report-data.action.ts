@@ -30,6 +30,8 @@ export const updateWorkingGroupReportDataAction = createMutationAction({
 			.update(schema.workingGroupReports)
 			.set({
 				numberOfMembers: input.numberOfMembers ?? null,
+				numberOfWomen: input.numberOfWomen ?? null,
+				numberOfMen: input.numberOfMen ?? null,
 			})
 			.where(eq(schema.workingGroupReports.id, input.id));
 
